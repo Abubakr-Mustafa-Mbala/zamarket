@@ -102,7 +102,7 @@ test('the showroom shows only what ZaMarket lists: no public "send us your car" 
   assert.doesNotMatch(m, /Selling a vehicle\?|Send us your car|Tell us what you want/)
   assert.match(m, /No vehicles listed right now/)
   assert.match(m, /<h1>ZaMarket Motors<\/h1>/)
-  assert.match(m, /'Featured vehicles'/)
+  assert.match(m, /' for sale'/)
   assert.doesNotMatch(m, /Listed by ZaMarket for sellers we know|Every vehicle here is listed by/)
 })
 
@@ -230,4 +230,17 @@ test('standout features follow the priority list and use only what is recorded',
   assert.deepEqual(standoutFeatures({ features: [] }, 5), [])
   assert.deepEqual(standoutFeatures({ features: ['Air conditioning', 'Power steering'] }, 5).length, 2)
   assert.ok(rankFeatures(['A', 'a', ' ']).length === 1)
+})
+
+test('Motors polish: every car shown with a count, the banner names its car, Request a viewing first, swipe in the gallery, highlights; blurred sides kept', () => {
+  const m = read('src/pages/public/Motors.jsx')
+  assert.match(m, /const shown = list/)
+  assert.match(m, /vx-banner-pick/)
+  const v = read('src/components/vehicle/VehiclePage.jsx')
+  assert.match(v, /Request a viewing/)
+  assert.match(v, /const viewingQ = 'Is it still available\? When can I come and see it\?'/)
+  assert.match(v, /onTouchStart=/)
+  assert.match(v, /e\.key === 'ArrowLeft'/)
+  assert.match(v, /<h2>Highlights<\/h2>/)
+  assert.match(v, /className="vx-gallery-blur"/)
 })

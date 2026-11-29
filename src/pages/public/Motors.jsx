@@ -4,7 +4,8 @@ import { supabase } from '../../lib/supabase'
 import { useSeo } from '../../lib/seo'
 import { Loading } from '../../components/ui'
 import VehicleCard from '../../components/vehicle/VehicleCard'
-import { vehicleOf, bodyGroup, BODY_GROUPS, filterVehicles, sortVehicles, TRANSMISSIONS, FUELS } from '../../lib/vehicle'
+import { vehicleOf, vehicleTitle, bodyGroup, BODY_GROUPS, filterVehicles, sortVehicles, TRANSMISSIONS, FUELS } from '../../lib/vehicle'
+import { money } from '../../lib/format'
 import '../../motors.css'
 
 const PRICE_STEPS = [50000, 100000, 150000, 200000, 300000, 500000, 800000]
@@ -51,10 +52,12 @@ export default function Motors() {
   const groups = useMemo(() => BODY_GROUPS.filter((g) => (cars || []).some((p) => (bodyGroup(vehicleOf(p).body || p.category) || 'Cars') === g)), [cars])
   const list = useMemo(() => sortVehicles(filterVehicles(cars, f), sort), [cars, params]) // eslint-disable-line react-hooks/exhaustive-deps
   const filtersOn = Boolean(f.make || f.maxPrice || f.transmission || f.fuel || f.minYear || f.q || f.group !== 'All')
-  const [all, setAll] = useState(false)
-  const shown = filtersOn || all ? list : list.slice(0, 6)
-  const bannerPhoto = (cars || []).map((p) => (Array.isArray(p.images) ? p.images[0] : null)).find((u) => typeof u === 'string' && /^https?:\/\//i.test(u))
-  const clearAll = () => { setParams(new URLSearchParams(), { replace: true }); setAll(false) }
+  // Every vehicle is shown; the count says how many.
+  const shown = list
+  // The banner shows one real car: its photo, name and price, linking to it.
+  const bannerCar = (cars || []).find((p) => p.status !== 'out_of_stock' && Array.isArray(p.images) && typeof p.images[0] === 'string' && /^https?:\/\//i.test(p.images[0]))
+  const bannerPhoto = bannerCar?.images[0]
+  const clearAll = () => { setParams(new URLSearchParams(), { replace: true }) }
 
   return (
     <div className="vx vx-showroom">
@@ -63,8 +66,13 @@ export default function Motors() {
           <h1>ZaMarket Motors</h1>
           <p>Quality vehicles in Zambia</p>
         </div>
-        <div className="vx-banner-car" aria-hidden="true">
+        <div className="vx-banner-car" aria-hidden={bannerCar ? undefined : 'true'}>
           {bannerPhoto ? <img src={bannerPhoto} alt="" /> : BANNER_CAR}
+          {bannerCar && (
+            <Link className="vx-banner-pick" to={`/p/${bannerCar.slug || bannerCar.id}`} aria-label={`${vehicleTitle(vehicleOf(bannerCar), bannerCar.name)}, ${money(bannerCar.price, { whole: true })}`}>
+              <span>{vehicleOf(bannerCar).model || vehicleTitle(vehicleOf(bannerCar), bannerCar.name)}</span><b>{money(bannerCar.price, { whole: true })} ›</b>
+            </Link>
+          )}
         </div>
       </section>
 
@@ -91,10 +99,8 @@ export default function Motors() {
           ) : (
             <section className="vx-list" aria-labelledby="vx-list-title">
               <div className="vx-list-head">
-                <h2 id="vx-list-title">{filtersOn ? `${list.length} vehicle${list.length === 1 ? '' : 's'}` : 'Featured vehicles'}</h2>
-                {filtersOn
-                  ? <button type="button" className="vx-viewall" onClick={clearAll}>Clear filters</button>
-                  : list.length > shown.length && <button type="button" className="vx-viewall" onClick={() => setAll(true)}>View all {list.length}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
+                <h2 id="vx-list-title">{`${list.length} vehicle${list.length === 1 ? '' : 's'}${filtersOn ? ' match' : ' for sale'}`}</h2>
+                {filtersOn && <button type="button" className="vx-viewall" onClick={clearAll}>Clear filters</button>}
               </div>
               {shown.length
                 ? <div className="vx-grid">{shown.map((p) => <VehicleCard key={p.id} p={p} />)}</div>

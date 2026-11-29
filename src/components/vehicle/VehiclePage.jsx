@@ -12,7 +12,7 @@ import VehicleCard from './VehicleCard'
 import { useVehicleContact, askOnWhatsApp } from './contact'
 import AffiliateTools, { PhotoSaver } from './AffiliateTools'
 import { VI, FACT_ICON } from './icons'
-import { vehicleOf, vehicleTitle, vehicleFacts, bodyGroup, QUICK_QUESTIONS, priceNote } from '../../lib/vehicle'
+import { vehicleOf, vehicleTitle, vehicleFacts, bodyGroup, QUICK_QUESTIONS, priceNote, standoutFeatures } from '../../lib/vehicle'
 import '../../motors.css'
 
 const photosOf = (p) => (Array.isArray(p?.images) ? p.images : []).filter((s) => typeof s === 'string' && /^https?:\/\//i.test(s))
@@ -23,13 +23,24 @@ function Gallery({ p, title }) {
   const photos = photosOf(p)
   const [i, setI] = useState(0)
   const [open, setOpen] = useState(false)
+  const [touch, setTouch] = useState(null)
   useEffect(() => { setI(0) }, [p.id])
   if (!photos.length) {
     return <div className="vx-gallery vx-gallery-empty">{VI.camera}<span>The seller's photos will appear here.</span></div>
   }
   const cur = photos[Math.min(i, photos.length - 1)]
+  const step = (d) => setI((n) => (n + d + photos.length) % photos.length)
+  // Swipe left and right on a phone; arrow keys on a computer.
+  const onEnd = (e) => {
+    if (!touch || photos.length < 2) return setTouch(null)
+    const dx = e.changedTouches[0].clientX - touch.x
+    const dy = e.changedTouches[0].clientY - touch.y
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) { e.preventDefault(); step(dx < 0 ? 1 : -1) }
+    setTouch(null)
+  }
   return (
-    <div className="vx-gallery">
+    <div className="vx-gallery" onTouchStart={(e) => setTouch({ x: e.touches[0].clientX, y: e.touches[0].clientY })} onTouchEnd={onEnd}
+      onKeyDown={(e) => { if (photos.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1) } }}>
       <button type="button" className="vx-gallery-main" onClick={() => setOpen(true)} aria-label={`Open photo ${i + 1} of ${photos.length} full screen`}>
         <img className="vx-gallery-blur" src={cur} alt="" aria-hidden="true" />
         <img className="vx-gallery-img" src={cur} alt={`${title}, photo ${i + 1} of ${photos.length}`} fetchPriority="high" />
@@ -38,8 +49,8 @@ function Gallery({ p, title }) {
       </button>
       {photos.length > 1 && (
         <>
-          <button type="button" className="vx-gallery-nav prev" onClick={() => setI((n) => (n - 1 + photos.length) % photos.length)} aria-label="Previous photo">‹</button>
-          <button type="button" className="vx-gallery-nav next" onClick={() => setI((n) => (n + 1) % photos.length)} aria-label="Next photo">›</button>
+          <button type="button" className="vx-gallery-nav prev" onClick={() => step(-1)} aria-label="Previous photo">‹</button>
+          <button type="button" className="vx-gallery-nav next" onClick={() => step(1)} aria-label="Next photo">›</button>
           <div className="vx-thumbs" aria-label="All photos">
             {photos.map((src, k) => (
               <button type="button" key={`${src}-${k}`} className={k === i ? 'on' : ''} onClick={() => setI(k)} aria-label={`Show photo ${k + 1}`} aria-pressed={k === i}>
@@ -69,6 +80,10 @@ export function VehicleView({ p, preview = false, onAsk, onRegister, contact, si
   const affiliate = role === 'reseller' && profile?.partner?.code
   const sub = [v.variant && !title.includes(v.variant) ? v.variant : null, v.body, v.colour].filter(Boolean).join(' · ')
   const ask = (q) => onAsk?.(q)
+  // The main action: a viewing request on WhatsApp with the car's name, price
+  // and link already written; ZaMarket still confirms the time.
+  const viewingQ = 'Is it still available? When can I come and see it?'
+  const highlights = standoutFeatures(v, 4)
   // Count the view and the taps on WhatsApp and phone links (anonymous).
   useEffect(() => { if (!preview && p.id) track('view', { product: p.id, ref: contact?.ref }) }, [p.id, preview]) // eslint-disable-line react-hooks/exhaustive-deps
   const countTap = (e) => {
@@ -116,8 +131,11 @@ export function VehicleView({ p, preview = false, onAsk, onRegister, contact, si
           ) : (
             <>
               <div className="vx-contact">
+                {wa
+                  ? <a className="vx-btn primary big" href={wa(viewingQ)} target="_blank" rel="noreferrer">{VI.year}Request a viewing</a>
+                  : <button type="button" className="vx-btn primary big" onClick={() => ask(viewingQ)}>{VI.year}Request a viewing</button>}
                 {wa && <a className="vx-btn wa big" href={wa()} target="_blank" rel="noreferrer">{VI.whatsapp}Ask on WhatsApp</a>}
-                <button type="button" className={`vx-btn ${wa ? 'ghost' : 'primary'} big`} onClick={() => ask('')}>{VI.chat}{wa ? 'Request a call back' : 'Ask about this vehicle'}</button>
+                <button type="button" className="vx-btn ghost big" onClick={() => ask('')}>{VI.chat}{wa ? 'Request a call back' : 'Ask about this vehicle'}</button>
                 {contact?.phone && !preview && <a className="vx-btn ghost big" href={`tel:${contact.phone.replace(/\s+/g, '')}`}>{VI.phone}Call {contact.phone}</a>}
               </div>
               <div className="vx-quick">
@@ -146,6 +164,13 @@ export function VehicleView({ p, preview = false, onAsk, onRegister, contact, si
       </div>
 
       <div className="vx-details">
+        {highlights.length > 0 && (
+          <section className="vx-card-block vx-highlights-block">
+            <h2>Highlights</h2>
+            <ul className="vx-highlights">{highlights.map((f) => <li key={f}>{VI.check}<span>{f}</span></li>)}</ul>
+          </section>
+        )}
+
         <section className="vx-card-block">
           <h2>Specifications</h2>
           {rest.length ? (
@@ -155,9 +180,9 @@ export function VehicleView({ p, preview = false, onAsk, onRegister, contact, si
           ) : <p className="vx-muted">The seller has not given the specifications yet. Ask and we will find out.</p>}
         </section>
 
-        {v.features.length > 0 && (
+        {v.features.length > highlights.length && (
           <section className="vx-card-block">
-            <h2>Features</h2>
+            <h2>All features</h2>
             <ul className="vx-features">{v.features.map((f) => <li key={f}>{VI.check}{f}</li>)}</ul>
           </section>
         )}
@@ -178,7 +203,9 @@ export function VehicleView({ p, preview = false, onAsk, onRegister, contact, si
             {p.vendor_name ? <div><dt>{VI.condition}Listed by</dt><dd>{p.vendor_slug && !preview ? <Link to={`/${p.vendor_slug}`}>{p.vendor_name}</Link> : p.vendor_name}</dd></div>
               : <div><dt>{VI.condition}Listed by</dt><dd>ZaMarket Motors, for the owner</dd></div>}
           </dl>
-          {!sold && <button type="button" className="vx-btn ghost" onClick={() => ask('Can I come and see it? When?')}>Arrange a viewing</button>}
+          {!sold && (wa
+            ? <a className="vx-btn ghost" href={wa(viewingQ)} target="_blank" rel="noreferrer">Request a viewing</a>
+            : <button type="button" className="vx-btn ghost" onClick={() => ask(viewingQ)}>Request a viewing</button>)}
         </section>
 
       </div>
@@ -193,10 +220,10 @@ export function VehicleView({ p, preview = false, onAsk, onRegister, contact, si
       {!sold && (
         <div className={`vx-sticky ${preview ? 'is-preview' : ''}`}>
           <div><span>Asking price</span><strong>{money(p.price, { whole: true })}</strong></div>
+          {wa && <a className="vx-btn wa icon" href={wa()} target="_blank" rel="noreferrer" aria-label="Ask on WhatsApp">{VI.whatsapp}</a>}
           {wa
-            ? <a className="vx-btn wa" href={wa()} target="_blank" rel="noreferrer">{VI.whatsapp}WhatsApp</a>
-            : null}
-          <button type="button" className={`vx-btn ${wa ? 'ghost' : 'primary'}`} onClick={() => ask('')}>{wa ? 'Call me back' : 'Ask'}</button>
+            ? <a className="vx-btn primary" href={wa(viewingQ)} target="_blank" rel="noreferrer">Request a viewing</a>
+            : <button type="button" className="vx-btn primary" onClick={() => ask(viewingQ)}>Request a viewing</button>}
         </div>
       )}
     </div>

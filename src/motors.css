@@ -827,3 +827,20 @@ button.vx-sound-add { background: transparent; font: inherit; font-weight: 800; 
 .vx-video-pick button.sug { outline: 2px solid rgba(252, 199, 101, .6); }
 .vx-video-sug { position: absolute; top: 6px; left: 6px; z-index: 1; font-style: normal; font-size: .62rem; font-weight: 800; padding: 3px 7px; border-radius: 999px; background: #FCC765; color: #1a1300; }
 @media (max-width: 560px) { .vx-choose-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Motors polish: the banner's car, quieter card buttons, highlights, the
+   viewing button first, an icon-only WhatsApp button in the sticky bar. */
+.vx-banner-car .vx-banner-pick { position: absolute; right: 10px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 20px); padding: 4px 10px; border-radius: 999px;
+  background: rgba(14, 16, 19, .72); color: #fff; text-decoration: none; font-size: .74rem; line-height: 1.3; white-space: nowrap; }
+.vx-banner-pick span { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.vx-banner-pick b { color: #c9bcff; font-weight: 800; }
+.vx-card-actions { gap: 8px; padding: 2px 16px 16px; }
+.vx-card-actions .vx-btn { min-height: 40px; border-radius: 12px; font-size: .88rem; }
+.vx-card-actions .vx-btn.wa { background: transparent; color: #4ade80; box-shadow: inset 0 0 0 1.5px rgba(74, 222, 128, .55); }
+.vx-card-actions .vx-btn.wa svg { width: 18px; height: 18px; }
+.vx-highlights { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vx-highlights li { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 14px; background: var(--vx-panel-2); font-weight: 700; font-size: .95rem; min-width: 0; }
+.vx-highlights li span { min-width: 0; overflow-wrap: anywhere; }
+.vx-highlights svg { color: var(--vx-ok); flex: 0 0 auto; }
+.vx-sticky .vx-btn.icon { width: 44px; padding: 0; justify-content: center; }
+.vx-sticky .vx-btn.icon svg { width: 22px; height: 22px; }
