@@ -1356,13 +1356,14 @@ function drawEnd(ctx, t, end, hero = null) {
     const top = ctx.createLinearGradient(0, 0, 0, 260)
     top.addColorStop(0, 'rgba(14,16,19,.55)'); top.addColorStop(1, 'rgba(14,16,19,0)')
     ctx.fillStyle = top; ctx.fillRect(0, 0, W, 260)
-    // Logo and name, as on every scene.
-    ctx.textAlign = 'left'; ctx.font = '900 52px Inter, Arial, sans-serif'
+    // The logo and name, big and centred: the last thing people see.
+    ctx.textAlign = 'left'; ctx.font = '900 80px Inter, Arial, sans-serif'
     const za = ctx.measureText('Za').width; const bw = ctx.measureText('ZaMarket').width
-    ctx.fillStyle = 'rgba(14,16,19,.6)'; roundRect(ctx, 48, 70, bw + 160, 84, 42); ctx.fill()
-    brandMark(ctx, 70, 82, 60)
-    ctx.fillStyle = '#A892FF'; ctx.fillText('Za', 146, 113)
-    ctx.fillStyle = '#fff'; ctx.fillText('Market', 146 + za, 113)
+    const mark = 92; const lw = mark + 24 + bw; const lx = (W - lw) / 2
+    ctx.fillStyle = 'rgba(14,16,19,.7)'; roundRect(ctx, lx - 40, 70, lw + 80, 140, 70); ctx.fill()
+    brandMark(ctx, lx, 94, mark)
+    ctx.fillStyle = '#A892FF'; ctx.fillText('Za', lx + mark + 24, 142)
+    ctx.fillStyle = '#fff'; ctx.fillText('Market', lx + mark + 24 + za, 142)
     ctx.textAlign = 'center'
     if (end.title) {
       let size = 66
