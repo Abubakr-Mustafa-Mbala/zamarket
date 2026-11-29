@@ -154,3 +154,11 @@ test('car videos: every feature said once in groups; the AI looks the model up a
   assert.match(src, /Cover EVERY feature in the listing/)
   assert.match(read('src/pages/admin/VideoMaker.jsx'), /task: 'car_research'/)
 })
+
+test('recruiting videos explain how people earn, with an honest example and no product commission named', () => {
+  const lv = read('src/lib/listingVideo.js')
+  assert.match(lv, /kicker: 'How it adds up'/)
+  assert.match(lv, /An example · each product pays differently/)
+  assert.match(lv, /lines: \['Ask K500\.', 'Receive K500\.'\]/)
+  assert.match(read('src/pages/admin/VideoMaker.jsx'), /typicalCommission/)
+})

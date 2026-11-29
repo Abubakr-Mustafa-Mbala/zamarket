@@ -97,14 +97,20 @@ export default function VideoMaker() {
     setItems(null); setPick(null)
     if (kind === 'market') {
       Promise.all([
-        supabase.from('public_products').select('images,offering_type').eq('status', 'published').order('created_at', { ascending: false }).limit(80),
+        supabase.from('public_products').select('images,offering_type,price,commission_type,commission_value').eq('status', 'published').order('created_at', { ascending: false }).limit(80),
         supabase.from('meal_deals').select('cover_url').eq('status', 'published'),
       ]).then(([{ data: ps }, { data: ds }]) => {
         const first = (list) => [...new Set((list || []).map((p) => (p.images || [])[0]).filter(Boolean))]
         const cars = first((ps || []).filter((p) => p.offering_type === 'vehicle')).slice(0, 8)
         const products = first((ps || []).filter((p) => p.offering_type !== 'vehicle')).slice(0, 10)
         const lunch = (ds || []).map((d) => d.cover_url).filter(Boolean).slice(0, 4)
-        setItems(MARKET_TOPICS.map(([topic, name, desc, url]) => ({ id: topic, slug: `zamarket-${topic}`, topic, name, desc, link: url, cars, products, lunch, images: [...products, ...cars, ...lunch].slice(0, 1) })))
+        // What a sale typically pays an affiliate today (the middle value
+        // across the shop's products), for the recruiting video's example.
+        const pays = (p) => (p.commission_type === 'fixed' ? Number(p.commission_value) : Number(p.price) * Number(p.commission_value) / 100) || 0
+        const shopPays = (ps || []).filter((p) => p.offering_type !== 'vehicle').map(pays).filter((x) => x > 0).sort((a, b) => a - b)
+        const typicalCommission = shopPays.length ? shopPays[Math.floor(shopPays.length / 2)] : 0
+        const carCommission = (ps || []).some((p) => p.offering_type === 'vehicle' && pays(p) > 0)
+        setItems(MARKET_TOPICS.map(([topic, name, desc, url]) => ({ id: topic, slug: `zamarket-${topic}`, topic, name, desc, link: url, cars, products, lunch, typicalCommission, carCommission, images: [...products, ...cars, ...lunch].slice(0, 1) })))
       }, () => setItems([]))
       return
     }
