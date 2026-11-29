@@ -122,3 +122,9 @@ test('a failed checkout is kept for the team and the customer can send the order
   assert.match(c, /ORDER FAILED \(\$\{why\}\)/)
   assert.match(c, /Send this order on WhatsApp instead/)
 })
+
+test('the admin top bar has a search that finds any tool (leads, coupons, blog…)', () => {
+  const s = read('src/components/AdminSearch.jsx')
+  for (const t of ["'leads', 'Leads'", "'coupons', 'Coupons'", "'blog', 'Blog (Journal)'", "e.key === 'k' && (e.ctrlKey || e.metaKey)"]) assert.ok(s.includes(t), t)
+  assert.match(read('src/components/Shell.jsx'), /<AdminSearch nav=/)
+})

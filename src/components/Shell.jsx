@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth'
 import { Loading } from './ui'
 import ErrorBoundary from './ErrorBoundary'
 import ActionBell from './ActionBell'
+import AdminSearch from './AdminSearch'
 import Icon from '../lib/icons'
 
 const I = {
@@ -241,6 +242,7 @@ export default function Shell({ kind }) {
       <div className="main">
         <header className="topbar">
           <div className="workspace-current"><span className="workspace-top-kicker">ZAMARKET / {roleName.toUpperCase()}</span><strong>{navTitle}</strong></div>
+          {kind === 'staff' && <AdminSearch nav={(marketer ? MARKETING_NAV : STAFF_NAV).filter((n) => !n.founder || isFounder)} />}
           <div className="workspace-top-actions"><Link className="workspace-store-link" to="/"><Icon.house /> <span>View store</span></Link><ActionBell /><AccountMenu kind={kind} profile={profile} roleName={roleName} isFounder={isFounder} signOut={signOut} /></div>
           {kind === 'staff' && !marketer && (
             <div className="mode-switch">
