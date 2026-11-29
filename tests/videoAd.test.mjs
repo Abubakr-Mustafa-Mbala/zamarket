@@ -171,3 +171,9 @@ test('car videos walk round the car: each photo used once, features never repeat
   assert.match(fn, /40 to 60 seconds, never longer/)
   assert.match(fn, /never the same photo twice/)
 })
+
+test('car videos show each feature on its own photo, in sync, each photo once', () => {
+  const lv = read('src/lib/listingVideo.js')
+  assert.match(lv, /Features seen in the same photo are said together in one scene/)
+  assert.match(lv, /const SHOW_SAY = \{/)
+})

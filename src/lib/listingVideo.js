@@ -33,7 +33,7 @@ export function videoScript(item, kind = 'product', link = '') {
     // Every listed feature, grouped by what it does for the driver: one scene
     // per group (comfort, safety, tech…), each saying something new.
     const groups = featureGroups(v)
-    groups.forEach((g) => slides.push({ kicker: g.kicker, line: g.shown.join(' · ') + (g.more ? ' + more' : ''), sub: '', say: g.say, feats: g.all }))
+    groups.forEach((g) => slides.push({ kicker: g.kicker, line: g.shown.join(' · ') + (g.more ? ' + more' : ''), sub: '', say: g.say, feats: g.all, fgroup: g.group }))
     const voice = slides.map((x) => x.say).filter(Boolean).join(' ')
     return { ...finish(slides, photos, voice, captionFor(title, price, note, feats, link, ['#ZaMarketMotors', '#CarsForSaleZambia', '#Lusaka'])), end: { cta: 'Enquire on ZaMarket Motors', foot: 'Ask about it · viewings arranged', title, price: [price, note].filter(Boolean).join(' · ') } }
   }
@@ -1707,7 +1707,7 @@ export function videoParts(item, kind = 'product', link = '') {
   return { photos, blocks, starter, end: base.end, caption: base.caption, endSay: base.endSay }
 }
 
-const KEEP = ['feats', 'lines', 'tiles', 'items', 'line2', 'punch', 'slot', 'ask', 'when', 'order', 'area', 'note', 'rows', 'photos', 'week', 'pkgs', 'next', 'demo', 'how', 'step', 'steps', 'fixed', 'mood', 'sfx']
+const KEEP = ['feats', 'fgroup', 'lines', 'tiles', 'items', 'line2', 'punch', 'slot', 'ask', 'when', 'order', 'area', 'note', 'rows', 'photos', 'week', 'pkgs', 'next', 'demo', 'how', 'step', 'steps', 'fixed', 'mood', 'sfx']
 const clean = (sc) => ({ type: sc.type || '', kicker: sc.kicker || '', line: sc.line || '', sub: sc.sub || '', say: sc.say || '', ...Object.fromEntries(KEEP.filter((k) => sc[k] != null).map((k) => [k, sc[k]])) })
 
 // A new scene from a block, on a chosen photo.
@@ -1746,38 +1746,67 @@ export function applyPhotoMatch(scenes, match, images, { extra = [], most = 10, 
   // the video walks round the whole car instead of showing the steering
   // wheel five times; nothing is said twice.
   if (scenes.some((sc) => Array.isArray(sc.feats))) {
-    const used = new Set()
+    // A car: every feature is shown on the photo that shows it, in time with
+    // the words ("leather seats" over the seats, "exhaust" over the exhaust).
+    // Features seen in the same photo are said together in one scene, so no
+    // photo and no feature comes twice. Features no photo shows are said once,
+    // on an "Also has" card. The rest of the photos walk round the car.
     const kindOf = new Map((match.photos || []).map((p) => [p.index, p.kind]))
     const rankOf = (i) => { const k = KIND_ORDER.indexOf(kindOf.get(i) || 'other'); return k < 0 ? 99 : k }
-    const order = images.map((u, i) => ({ u, i })).filter((x) => x.u && kindOf.get(x.i) !== 'document').sort((a, b) => rankOf(a.i) - rankOf(b.i)).map((x) => x.u)
-    const cover = url(match.cover) || order[0] || null
-    const next = () => order.find((u) => !used.has(u)) || null
-    let out = scenes.map((sc, idx) => {
+    const groupOf = new Map()
+    for (const sc of scenes) for (const f of sc.feats || []) groupOf.set(f.toLowerCase(), sc.fgroup || 'other')
+    const listed = scenes.flatMap((sc) => sc.feats || [])
+    const byPhoto = new Map()
+    const unseenF = []
+    const firstSure = (f) => { const m = byFeature.get(f); return m && m.photo >= 0 && url(m.photo) ? m : null }
+    for (const f of listed) {
+      const m = firstSure(f)
+      if (!m) { unseenF.push(f); continue }
+      if (!byPhoto.has(m.photo)) byPhoto.set(m.photo, { feats: [], sure: true })
+      byPhoto.get(m.photo).feats.push(f)
+      if (m.sure !== 'yes') byPhoto.get(m.photo).sure = false
+    }
+    for (const f of extra) {
+      if (!(Number.isInteger(f.photo) && url(f.photo)) || listed.some((x) => x.toLowerCase() === f.feature.toLowerCase())) continue
+      if (!byPhoto.has(f.photo)) byPhoto.set(f.photo, { feats: [], sure: true, seen: true })
+      byPhoto.get(f.photo).feats.push(f.feature)
+    }
+    const cover = url(match.cover)
+    const used = new Set()
+    const head = scenes.filter((sc) => !Array.isArray(sc.feats) && (sc.line || sc.kicker || sc.type)).map((sc, idx) => {
       if (idx === 0 && !sc.type && cover) { used.add(cover); return { ...sc, photo: cover } }
-      if (!Array.isArray(sc.feats)) { if (sc.photo && (sc.line || sc.kicker || sc.type)) used.add(sc.photo); return sc }
-      const shown = sc.feats.map((f) => byFeature.get(f)).filter((m) => m && m.photo >= 0 && url(m.photo) && !used.has(url(m.photo)))
-      const pick = shown.find((m) => m.sure === 'yes') || shown[0]
-      const photo = pick ? url(pick.photo) : next()
-      if (photo) used.add(photo)
-      return { ...sc, photo: photo || sc.photo, ...(pick ? { checked: pick.sure === 'yes', ai: pick.sure } : {}) }
+      if (sc.photo) used.add(sc.photo)
+      return sc
     })
-    // Features the AI saw that you kept: only with a photo not used yet.
-    const extras = extra.filter((f) => url(f.photo) && !used.has(url(f.photo))).slice(0, 2)
-      .map((f) => { used.add(url(f.photo)); return { id: sceneId(), kicker: '', line: f.feature, sub: '', say: `${f.feature}.`, photo: url(f.photo), feature: true, checked: true, ai: 'yes', seen: true } })
-    const lastGroup = out.reduce((n, sc, i) => (Array.isArray(sc.feats) ? i : n), -1)
-    out.splice(lastGroup + 1, 0, ...extras)
-    // Plain photo scenes: a different side of the car each time.
-    const plainScene = (sc) => !sc.type && !sc.line && !sc.kicker
+    // The title photo may also show features: keep its own scene for them
+    // only if no other photo shows them (never the same photo twice).
+    // Best features first (the listing's own ranking), each photo once.
+    const best = (g) => Math.min(...g.feats.map((f) => { const k = listed.indexOf(f); return k < 0 ? 99 : k }))
+    const shows = [...byPhoto.entries()].filter(([i]) => !used.has(url(i))).sort((a, b) => best(a[1]) - best(b[1]))
+    for (const [i, g] of [...byPhoto.entries()].filter(([i]) => used.has(url(i)))) unseenF.push(...g.feats)
+    const lower = (x) => (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)
+    const the = (f) => `the ${lower(f)}`
+    let lastKind = ''
+    const featureScenes = shows.map(([i, g], n) => {
+      const photo = url(i); used.add(photo)
+      // The kind of feature most of this photo's features are.
+      const count = {}
+      for (const f of g.feats) { const k = groupOf.get(f.toLowerCase()) || 'other'; count[k] = (count[k] || 0) + 1 }
+      const kind = Object.keys(count).sort((a, b) => count[b] - count[a])[0]
+      const [kicker, sayOne] = SHOW_SAY[kind] || SHOW_SAY.other
+      // The same kind twice in a row: the second one just carries on.
+      const sayIt = n > 0 && kind === lastKind ? (l) => `And ${l}.` : sayOne
+      lastKind = kind
+      return { id: sceneId(), kicker: n === 0 ? 'Highlights' : kicker, line: g.feats.slice(0, 3).join(' · '), sub: '', say: sayIt(andList(g.feats.slice(0, 5).map(the))), photo, feature: true, checked: g.sure, ai: g.sure ? 'yes' : 'maybe', ...(g.seen ? { seen: true } : {}) }
+    })
+    const spare = images.map((u, i) => ({ u, i })).filter((x) => x.u && !used.has(x.u) && kindOf.get(x.i) !== 'document').sort((a, b) => rankOf(a.i) - rankOf(b.i))[0]?.u
+    if (unseenF.length && spare) used.add(spare)
+    const card = unseenF.length ? [{ id: sceneId(), type: 'specs', kicker: 'Also has', note: 'Features listed by the seller', rows: unseenF.slice(0, 6).map((f) => [f, '✓']), line: '', sub: '', say: `It also has ${andList(unseenF.slice(0, 6).map(the))}.`, photo: spare || cover || images[0] || null }] : []
+    // The other photos: a different side of the car each time.
     const captionOf2 = new Map((match.photos || []).filter((x) => x.caption).map((x) => [images[x.index], x.caption]))
-    out = out.map((sc) => {
-      if (!plainScene(sc)) return sc
-      const photo = next()
-      if (!photo) return null
-      used.add(photo)
-      const line = captionOf2.get(photo)
-      return { ...sc, photo, say: sc.say || (line ? `${line.replace(/[.!]+$/, '')}.` : '') }
-    }).filter(Boolean)
-    return out.slice(0, most)
+    const rest = images.map((u, i) => ({ u, i })).filter((x) => x.u && !used.has(x.u) && kindOf.get(x.i) !== 'document').sort((a, b) => rankOf(a.i) - rankOf(b.i))
+      .map((x) => { const line = captionOf2.get(x.u); return { id: sceneId(), kicker: '', line: '', sub: '', say: line ? `${line.replace(/[.!]+$/, '')}.` : '', photo: x.u } })
+    return [...head, ...featureScenes, ...card, ...rest].slice(0, Math.max(most, head.length + featureScenes.length + card.length + 2))
   }
   const unseen = []
   let out = []
@@ -1904,6 +1933,16 @@ export function explainScenes(item, kind, written = null) {
 // A car's features in groups, best group first, with a line that says them
 // all: "Inside, it's all comfort: leather seats, climate control and cruise
 // control." Up to four groups; at most three features shown per scene.
+// What the narrator says over a photo that shows these features.
+const SHOW_SAY = {
+  comfort: ['Comfort', (l) => `Step inside: ${l}.`],
+  safety: ['Safety', (l) => `For peace of mind, there's ${l}.`],
+  tech: ['Technology', (l) => `And the tech: ${l}.`],
+  driving: ['On the road', (l) => `On the road, you get ${l}.`],
+  convenience: ['Everyday ease', (l) => `Little things that make life easier: ${l}.`],
+  exterior: ['The look', (l) => `From the outside: ${l}.`],
+  other: ['Look closer', (l) => `Look closer: ${l}.`],
+}
 const GROUP_SAY = {
   comfort: ['Comfort', (l) => `Inside, it's all comfort: ${l}.`],
   safety: ['Safety', (l) => `For peace of mind, you get ${l}.`],
