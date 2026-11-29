@@ -102,7 +102,7 @@ test('video maker: starts from the full video, you change only what you want', a
   const s = read('src/lib/listingVideo.js')
   const ui = read('src/pages/admin/VideoMaker.jsx')
   assert.match(s, /const starter = base\.slides\.map/)
-  assert.match(s, /defaultMotion = \(kind\) => \(kind === 'vehicle' \? 'zoom'/)
+  assert.match(s, /defaultMotion = \(kind\) => \(kind === 'vehicle' \? 'whole'/)
   assert.match(ui, /Choose the photo that shows/)
   assert.match(ui, /Check the photo shows it/)
   if (!mod.videoParts) return
