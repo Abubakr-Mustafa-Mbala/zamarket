@@ -371,7 +371,7 @@ function drawScene(ctx, slides, imgs, i, local) {
   if (look === 'menu') return drawMenu(ctx, s, Array.isArray(imgs[i]) ? imgs[i] : [], local)
   if (look === 'route') return drawRoute(ctx, s, local)
   if (look === 'specs') { if (img) { ctx.save(); ctx.globalAlpha = 0.55; fill(ctx, img, 0, 0, W, H, 1.08); ctx.restore() } drawSpecs(ctx, s, local); return }
-  if (!img) { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#26153F'); g.addColorStop(1, '#0E1013'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
+  if (!img) { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#241E45'); g.addColorStop(1, '#0E1013'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
 
   if (look === 'hero') {
     if (img) { if (still) drawWhole(ctx, img, s); else fill(ctx, img, 0, 0, W, H, soft ? 1.02 + 0.05 * p : 1.12 - 0.08 * ease(p)) }
@@ -427,15 +427,15 @@ function drawScene(ctx, slides, imgs, i, local) {
     const bx = (W - bw) / 2; const by = H - 380 - bh
     ctx.translate(W / 2, by + bh / 2); ctx.scale(0.8 + 0.2 * k, 0.8 + 0.2 * k); ctx.translate(-W / 2, -(by + bh / 2))
     ctx.fillStyle = 'rgba(14,16,19,.82)'; roundRect(ctx, bx, by, bw, bh, 44); ctx.fill()
-    ctx.strokeStyle = '#9432F4'; ctx.lineWidth = 4; roundRect(ctx, bx, by, bw, bh, 44); ctx.stroke()
+    ctx.strokeStyle = '#8A6CFF'; ctx.lineWidth = 4; roundRect(ctx, bx, by, bw, bh, 44); ctx.stroke()
     // Tick in a circle
-    ctx.fillStyle = '#9432F4'; ctx.beginPath(); ctx.arc(bx + 92, by + bh / 2, 46, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#8A6CFF'; ctx.beginPath(); ctx.arc(bx + 92, by + bh / 2, 46, 0, Math.PI * 2); ctx.fill()
     ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
     ctx.beginPath(); ctx.moveTo(bx + 70, by + bh / 2 + 2); ctx.lineTo(bx + 86, by + bh / 2 + 18); ctx.lineTo(bx + 116, by + bh / 2 - 16); ctx.stroke()
     ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'
     const ty = by + 35 + lh / 2
     lines.forEach((l, j) => ctx.fillText(l, bx + 168, ty + j * lh))
-    if (s.sub) { ctx.fillStyle = '#D4ADFB'; ctx.font = '800 46px Inter, Arial, sans-serif'; ctx.fillText(wrapText(ctx, s.sub, bw - 200)[0] || '', bx + 168, ty + lines.length * lh + 6) }
+    if (s.sub) { ctx.fillStyle = '#C9BCFF'; ctx.font = '800 46px Inter, Arial, sans-serif'; ctx.fillText(wrapText(ctx, s.sub, bw - 200)[0] || '', bx + 168, ty + lines.length * lh + 6) }
     ctx.restore()
     if (no && feats.length > 1) counter(ctx, no, feats.length, W - 72, 230, local, 'right')
     return
@@ -450,12 +450,12 @@ function drawScene(ctx, slides, imgs, i, local) {
     ctx.restore()
     ctx.fillStyle = '#15181C'; ctx.fillRect(0, ph, W, H - ph)
     const sweep = ease((local - 0.1) / 0.5)
-    ctx.fillStyle = '#9432F4'; ctx.fillRect(0, ph - 5, W * sweep, 10)
+    ctx.fillStyle = '#8A6CFF'; ctx.fillRect(0, ph - 5, W * sweep, 10)
     let y = ph + 120
     if (no && feats.length > 1) {
       const k = ease((local - 0.05) / 0.5)
       ctx.save(); ctx.globalAlpha = k; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
-      ctx.font = '900 64px Inter, Arial, sans-serif'; ctx.fillStyle = '#9432F4'; ctx.fillText(String(no).padStart(2, '0'), 72, y)
+      ctx.font = '900 64px Inter, Arial, sans-serif'; ctx.fillStyle = '#8A6CFF'; ctx.fillText(String(no).padStart(2, '0'), 72, y)
       const nw = ctx.measureText(String(no).padStart(2, '0')).width
       ctx.font = '700 34px Inter, Arial, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillText(`/ ${String(feats.length).padStart(2, '0')}`, 72 + nw + 14, y)
       ctx.restore(); y += 110
@@ -522,16 +522,16 @@ function drawWall(ctx, s, imgs, local) {
   veil.addColorStop(0, 'rgba(14,16,19,.55)'); veil.addColorStop(0.42, 'rgba(14,16,19,.86)'); veil.addColorStop(0.62, 'rgba(14,16,19,.9)'); veil.addColorStop(1, 'rgba(14,16,19,.6)')
   ctx.fillStyle = veil; ctx.fillRect(0, 0, W, H)
   const glow = ctx.createRadialGradient(W / 2, 900, 40, W / 2, 900, 700)
-  glow.addColorStop(0, 'rgba(148,50,244,.35)'); glow.addColorStop(1, 'rgba(148,50,244,0)')
+  glow.addColorStop(0, 'rgba(138,108,255,.35)'); glow.addColorStop(1, 'rgba(138,108,255,0)')
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H)
   if (local < 0.18) { ctx.fillStyle = `rgba(255,255,255,${0.4 * (1 - local / 0.18)})`; ctx.fillRect(0, 0, W, H) }
   // The logo, big, popping in.
   const k = back(local / 0.45)
   if (k > 0) { ctx.save(); ctx.translate(W / 2, 560); ctx.scale(k, k); brandMark(ctx, -80, -80, 160); ctx.restore() }
-  ctx.save(); ctx.globalAlpha = ease((local - 0.15) / 0.35); ctx.textAlign = 'center'; ctx.fillStyle = '#B97AF8'; ctx.font = '800 40px Inter, Arial, sans-serif'
+  ctx.save(); ctx.globalAlpha = ease((local - 0.15) / 0.35); ctx.textAlign = 'center'; ctx.fillStyle = '#A892FF'; ctx.font = '800 40px Inter, Arial, sans-serif'
   ctx.fillText(String(s.kicker || '').toUpperCase(), W / 2, 760); ctx.restore()
   const lines = s.lines?.length ? s.lines : [s.line || '']
-  const r = popLines(ctx, lines.map((t, i) => [t, i === lines.length - 1 ? '#B97AF8' : '#fff']), { y: 900, local, start: 0.35, from: 104, to: 60, align: 'center' })
+  const r = popLines(ctx, lines.map((t, i) => [t, i === lines.length - 1 ? '#A892FF' : '#fff']), { y: 900, local, start: 0.35, from: 104, to: 60, align: 'center' })
   if (s.sub) {
     const kk = back((local - r.done - 0.05) / 0.35)
     if (kk > 0) {
@@ -539,7 +539,7 @@ function drawWall(ctx, s, imgs, local) {
       const w = ctx.measureText(s.sub).width + 64
       ctx.translate(W / 2, r.y + 40); ctx.scale(kk, kk)
       ctx.fillStyle = 'rgba(14,16,19,.85)'; roundRect(ctx, -w / 2, 0, w, 84, 42); ctx.fill()
-      ctx.strokeStyle = '#9432F4'; ctx.lineWidth = 4; roundRect(ctx, -w / 2, 0, w, 84, 42); ctx.stroke()
+      ctx.strokeStyle = '#8A6CFF'; ctx.lineWidth = 4; roundRect(ctx, -w / 2, 0, w, 84, 42); ctx.stroke()
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.sub, 0, 44)
       ctx.restore()
     }
@@ -549,18 +549,18 @@ function drawWall(ctx, s, imgs, local) {
 // Big statement: short lines landing one after another, the last in violet.
 function drawBig(ctx, s, local) {
   const g = ctx.createLinearGradient(0, 0, W, H)
-  g.addColorStop(0, '#26153F'); g.addColorStop(0.55, '#15181C'); g.addColorStop(1, '#0E1013')
+  g.addColorStop(0, '#241E45'); g.addColorStop(0.55, '#15181C'); g.addColorStop(1, '#0E1013')
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
   // A slow violet light moving behind.
   const lx = W * (0.3 + 0.4 * Math.sin(local * 0.6)); const glow = ctx.createRadialGradient(lx, 760, 30, lx, 760, 640)
-  glow.addColorStop(0, 'rgba(148,50,244,.28)'); glow.addColorStop(1, 'rgba(148,50,244,0)')
+  glow.addColorStop(0, 'rgba(138,108,255,.28)'); glow.addColorStop(1, 'rgba(138,108,255,0)')
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H)
-  ctx.save(); ctx.globalAlpha = ease((local - 0.05) / 0.35); ctx.fillStyle = '#B97AF8'; ctx.font = '800 42px Inter, Arial, sans-serif'; ctx.textAlign = 'left'
+  ctx.save(); ctx.globalAlpha = ease((local - 0.05) / 0.35); ctx.fillStyle = '#A892FF'; ctx.font = '800 42px Inter, Arial, sans-serif'; ctx.textAlign = 'left'
   ctx.fillText(String(s.kicker || '').toUpperCase(), 72, 660); ctx.restore()
   // A violet bar that grows under the kicker.
-  ctx.fillStyle = '#9432F4'; roundRect(ctx, 72, 690, 140 * ease((local - 0.1) / 0.5), 10, 5); ctx.fill()
+  ctx.fillStyle = '#8A6CFF'; roundRect(ctx, 72, 690, 140 * ease((local - 0.1) / 0.5), 10, 5); ctx.fill()
   const lines = s.lines?.length ? s.lines : [s.line || '']
-  const r = popLines(ctx, lines.map((t, i) => [t, i === lines.length - 1 ? '#B97AF8' : '#fff']), { y: 860, local, start: 0.25, from: 120, to: 64, gap: 0.08, lineGap: 0.32 })
+  const r = popLines(ctx, lines.map((t, i) => [t, i === lines.length - 1 ? '#A892FF' : '#fff']), { y: 860, local, start: 0.25, from: 120, to: 64, gap: 0.08, lineGap: 0.32 })
   if (s.sub) { ctx.save(); ctx.globalAlpha = ease((local - r.done - 0.1) / 0.4); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '600 44px Inter, Arial, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(s.sub, 72, r.y + 50, W - 144); ctx.restore() }
 }
 
@@ -588,20 +588,20 @@ function drawShopPhone(ctx, s, imgs, local) {
     const img = imgs.length ? imgs[i % imgs.length] : null
     if (img) { ctx.save(); roundRect(ctx, x, y, cw, cw, 22); ctx.clip(); fill(ctx, img, x, y, cw, cw); ctx.restore() }
     ctx.fillStyle = 'rgba(255,255,255,.22)'; roundRect(ctx, x + 18, y + cw + 26, cw * 0.7, 18, 9); ctx.fill()
-    ctx.fillStyle = 'rgba(185,122,248,.55)'; roundRect(ctx, x + 18, y + cw + 62, cw * 0.38, 18, 9); ctx.fill()
+    ctx.fillStyle = 'rgba(168,146,255,.55)'; roundRect(ctx, x + 18, y + cw + 62, cw * 0.38, 18, 9); ctx.fill()
   }
   // The shop's bar on top.
   ctx.fillStyle = '#15181C'; ctx.fillRect(sx, sy, sw, 130)
   brandMark(ctx, sx + 30, sy + 40, 54)
   ctx.font = '900 44px Inter, Arial, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'
-  ctx.fillStyle = '#fff'; ctx.fillText('Za', sx + 100, sy + 68); ctx.fillStyle = '#fff'; ctx.fillText('Market', sx + 100 + ctx.measureText('Za').width, sy + 68)
+  ctx.fillStyle = '#A892FF'; ctx.fillText('Za', sx + 100, sy + 68); ctx.fillStyle = '#fff'; ctx.fillText('Market', sx + 100 + ctx.measureText('Za').width, sy + 68)
   ctx.restore()
   // A finger taps the first product.
   const tap = (local - 2.3) / 0.5
   if (tap > 0) {
     const fx = sx + 20 + cw * 0.55; const fy = sy + sh * 0.5
     const ring = Math.min(1, tap)
-    ctx.strokeStyle = `rgba(185,122,248,${1 - ring})`; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(fx, fy, 30 + 70 * ring, 0, Math.PI * 2); ctx.stroke()
+    ctx.strokeStyle = `rgba(168,146,255,${1 - ring})`; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(fx, fy, 30 + 70 * ring, 0, Math.PI * 2); ctx.stroke()
     ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(fx, fy, 30, 0, Math.PI * 2); ctx.fill()
   }
   ctx.restore()
@@ -620,15 +620,15 @@ function drawTiles(ctx, s, imgs, local) {
     ctx.save(); ctx.globalAlpha = k; ctx.translate((1 - k) * (j % 2 ? -160 : 160), 0)
     ctx.save(); roundRect(ctx, 56, y, W - 112, h, 36); ctx.clip()
     const img = t.pi >= 0 ? imgs[t.pi] : null
-    if (img) fill(ctx, img, 56, y, W - 112, h, 1.05 + 0.04 * Math.min(1, local / SLIDE)); else { ctx.fillStyle = '#26153F'; ctx.fillRect(56, y, W - 112, h) }
+    if (img) fill(ctx, img, 56, y, W - 112, h, 1.05 + 0.04 * Math.min(1, local / SLIDE)); else { ctx.fillStyle = '#241E45'; ctx.fillRect(56, y, W - 112, h) }
     const gr = ctx.createLinearGradient(0, y + h * 0.35, 0, y + h)
     gr.addColorStop(0, 'rgba(14,16,19,0)'); gr.addColorStop(1, 'rgba(14,16,19,.92)')
     ctx.fillStyle = gr; ctx.fillRect(56, y, W - 112, h)
     ctx.restore()
-    ctx.strokeStyle = 'rgba(148,50,244,.6)'; ctx.lineWidth = 3; roundRect(ctx, 56, y, W - 112, h, 36); ctx.stroke()
+    ctx.strokeStyle = 'rgba(138,108,255,.6)'; ctx.lineWidth = 3; roundRect(ctx, 56, y, W - 112, h, 36); ctx.stroke()
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
     ctx.fillStyle = '#fff'; ctx.font = '900 72px Inter, Arial, sans-serif'; ctx.fillText(t.label, 96, y + h - 92)
-    ctx.fillStyle = '#D4ADFB'; ctx.font = '600 38px Inter, Arial, sans-serif'; ctx.fillText(t.sub, 96, y + h - 40, W - 192)
+    ctx.fillStyle = '#C9BCFF'; ctx.font = '600 38px Inter, Arial, sans-serif'; ctx.fillText(t.sub, 96, y + h - 40, W - 192)
     ctx.restore()
   })
 }
@@ -640,27 +640,27 @@ function drawSteps(ctx, s, local) {
   const items = (s.items || []).slice(0, 3)
   const top = 640; const gapY = 330
   const lineK = ease((local - 0.4) / (0.5 + items.length * 0.35))
-  ctx.strokeStyle = 'rgba(148,50,244,.5)'; ctx.lineWidth = 8
+  ctx.strokeStyle = 'rgba(138,108,255,.5)'; ctx.lineWidth = 8
   ctx.beginPath(); ctx.moveTo(150, top + 70); ctx.lineTo(150, top + 70 + (items.length - 1) * gapY * lineK); ctx.stroke()
   items.forEach(([title, sub], j) => {
     const k = back((local - 0.35 - j * 0.45) / 0.4)
     if (k <= 0) return
     const y = top + j * gapY
     ctx.save(); ctx.translate(150, y + 70); ctx.scale(k, k)
-    ctx.fillStyle = '#9432F4'; ctx.beginPath(); ctx.arc(0, 0, 70, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#8A6CFF'; ctx.beginPath(); ctx.arc(0, 0, 70, 0, Math.PI * 2); ctx.fill()
     ctx.fillStyle = '#fff'; ctx.font = '900 64px Inter, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(j + 1), 0, 4)
     ctx.restore()
     const t = ease((local - 0.45 - j * 0.45) / 0.4)
     ctx.save(); ctx.globalAlpha = t; ctx.translate((1 - t) * 60, 0); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
     const f = fitText(ctx, title, W - 300, { from: 76, to: 48, lines: 1 })
     ctx.fillStyle = '#fff'; ctx.fillText(f.lines[0] || '', 260, y + 70)
-    ctx.fillStyle = '#D4ADFB'; ctx.font = '600 40px Inter, Arial, sans-serif'; ctx.fillText(sub || '', 260, y + 135, W - 320)
+    ctx.fillStyle = '#C9BCFF'; ctx.font = '600 40px Inter, Arial, sans-serif'; ctx.fillText(sub || '', 260, y + 135, W - 320)
     ctx.restore()
   })
 }
 
 // ---- Lunch: the 12:30 opening, the week menu, the delivery --------------------
-function scene(ctx, top = '#26153F') {
+function scene(ctx, top = '#241E45') {
   const g = ctx.createLinearGradient(0, 0, W * 0.3, H)
   g.addColorStop(0, top); g.addColorStop(1, '#0E1013')
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
@@ -669,7 +669,7 @@ function heading(ctx, s, local, y = 300) {
   ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
   const k = ease((local - 0.05) / 0.45)
   ctx.globalAlpha = k
-  ctx.fillStyle = '#B97AF8'; ctx.font = '800 40px Inter, Arial, sans-serif'; ctx.fillText(String(s.kicker || '').toUpperCase(), 72 + (1 - k) * 40, y)
+  ctx.fillStyle = '#A892FF'; ctx.font = '800 40px Inter, Arial, sans-serif'; ctx.fillText(String(s.kicker || '').toUpperCase(), 72 + (1 - k) * 40, y)
   const f = fitText(ctx, s.line || '', W - 144, { from: 76, to: 52, lines: 2 })
   ctx.fillStyle = '#fff'
   f.lines.forEach((l, j) => ctx.fillText(l, 72, y + 92 + j * Math.round(f.size * 1.18)))
@@ -694,12 +694,12 @@ function drawHookFood(ctx, s, img, local) {
   if (local < 0.18) { ctx.fillStyle = `rgba(255,255,255,${0.45 * (1 - local / 0.18)})`; ctx.fillRect(0, 0, W, H) }
   ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
   const k0 = ease((local - 0.15) / 0.35)
-  ctx.globalAlpha = k0; ctx.fillStyle = '#B97AF8'; ctx.font = '800 42px Inter, Arial, sans-serif'
+  ctx.globalAlpha = k0; ctx.fillStyle = '#A892FF'; ctx.font = '800 42px Inter, Arial, sans-serif'
   ctx.fillText(String(s.kicker || '').toUpperCase(), 72, 1150)
   ctx.globalAlpha = 1
   // The two headline lines, word by word.
   let delay = 0.3
-  const rows = [[s.line || '', '#fff'], [s.line2 || '', '#B97AF8']].filter(([t]) => t)
+  const rows = [[s.line || '', '#fff'], [s.line2 || '', '#A892FF']].filter(([t]) => t)
   let y = 1270
   for (const [text, colour] of rows) {
     const f = fitText(ctx, text, W - 144, { from: 104, to: 70, lines: 1 })
@@ -728,7 +728,7 @@ function drawHookFood(ctx, s, img, local) {
       const w = Math.min(W - 144, ctx.measureText(s.sub).width + 64)
       ctx.save(); ctx.translate(72, y + 20); ctx.scale(k, k)
       ctx.fillStyle = 'rgba(14,16,19,.82)'; roundRect(ctx, 0, 0, w, 84, 42); ctx.fill()
-      ctx.strokeStyle = '#9432F4'; ctx.lineWidth = 4; roundRect(ctx, 0, 0, w, 84, 42); ctx.stroke()
+      ctx.strokeStyle = '#8A6CFF'; ctx.lineWidth = 4; roundRect(ctx, 0, 0, w, 84, 42); ctx.stroke()
       ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(s.sub, 32, 44, w - 64)
       ctx.restore()
     }
@@ -755,7 +755,7 @@ function drawHookBusy(ctx, s, img, local) {
     const sc = 1 + 0.5 * Math.max(0, 1 - k) ** 2
     ctx.save(); ctx.translate(W / 2, 760 + j * 220); ctx.scale(sc, sc)
     ctx.globalAlpha = Math.min(1, k * 1.8) * (newest ? 1 : 0.45)
-    ctx.fillStyle = lastOne ? '#B97AF8' : '#fff'
+    ctx.fillStyle = lastOne ? '#A892FF' : '#fff'
     f.lines.forEach((l, i) => ctx.fillText(l, 0, i * Math.round(f.size * 1.1)))
     ctx.restore()
   })
@@ -779,7 +779,7 @@ function drawClock(ctx, s, img, local) {
   ctx.save()
   ctx.globalAlpha = ease(local / 0.3)
   ctx.fillStyle = 'rgba(21,24,28,.92)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill()
-  ctx.strokeStyle = '#9432F4'; ctx.lineWidth = 12; ctx.stroke()
+  ctx.strokeStyle = '#8A6CFF'; ctx.lineWidth = 12; ctx.stroke()
   for (let h = 0; h < 12; h += 1) {
     const a = h / 12 * Math.PI * 2; const r1 = h % 3 ? R - 40 : R - 58
     ctx.strokeStyle = h % 3 ? 'rgba(255,255,255,.45)' : '#fff'; ctx.lineWidth = h % 3 ? 6 : 10; ctx.lineCap = 'round'
@@ -787,8 +787,8 @@ function drawClock(ctx, s, img, local) {
   }
   const hand = (turn, len, width, colour) => { const a = turn * Math.PI * 2; ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(a) * len, cy - Math.cos(a) * len); ctx.stroke() }
   hand(((11 + mins / 60) % 12) / 12, R * 0.52, 18, '#fff')
-  hand((mins % 60) / 60, R * 0.8, 10, '#B97AF8')
-  ctx.fillStyle = '#9432F4'; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill()
+  hand((mins % 60) / 60, R * 0.8, 10, '#A892FF')
+  ctx.fillStyle = '#8A6CFF'; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill()
   // The time, and the question.
   const hh = mins >= 60 ? 12 : 11; const mm = String(Math.floor(mins % 60)).padStart(2, '0')
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
@@ -796,7 +796,7 @@ function drawClock(ctx, s, img, local) {
   const q = ease((local - T * 0.55) / 0.4)
   ctx.globalAlpha = q
   const f = fitText(ctx, s.ask || 'What’s for lunch today?', W - 160, { weight: 800, from: 68, to: 48, lines: 2 })
-  ctx.fillStyle = '#D4ADFB'
+  ctx.fillStyle = '#C9BCFF'
   f.lines.forEach((l, j) => ctx.fillText(l, cx, cy + R + 320 + j * Math.round(f.size * 1.2)))
   ctx.restore()
   if (local <= T) return
@@ -822,16 +822,16 @@ function drawMenu(ctx, s, imgs, local) {
     const open = d.open !== false && d.dish
     ctx.save(); ctx.globalAlpha = k * (open ? 1 : 0.42); ctx.translate((1 - k) * 90, 0)
     ctx.fillStyle = 'rgba(255,255,255,.06)'; roundRect(ctx, 56, y, W - 112, rowH, 34); ctx.fill()
-    ctx.strokeStyle = open ? 'rgba(148,50,244,.45)' : 'rgba(255,255,255,.12)'; ctx.lineWidth = 3; roundRect(ctx, 56, y, W - 112, rowH, 34); ctx.stroke()
+    ctx.strokeStyle = open ? 'rgba(138,108,255,.45)' : 'rgba(255,255,255,.12)'; ctx.lineWidth = 3; roundRect(ctx, 56, y, W - 112, rowH, 34); ctx.stroke()
     // Day
-    ctx.fillStyle = open ? '#9432F4' : 'rgba(255,255,255,.15)'; roundRect(ctx, 86, y + rowH / 2 - 40, 132, 80, 40); ctx.fill()
+    ctx.fillStyle = open ? '#8A6CFF' : 'rgba(255,255,255,.15)'; roundRect(ctx, 86, y + rowH / 2 - 40, 132, 80, 40); ctx.fill()
     ctx.fillStyle = '#fff'; ctx.font = '900 38px Inter, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
     ctx.fillText(String(d.label || '').toUpperCase(), 152, y + rowH / 2 + 2)
     // Dish photo
     const img = d.pi >= 0 ? imgs[d.pi] : null
     const px = 244; const ps = rowH - 40
     if (img) { ctx.save(); roundRect(ctx, px, y + 20, ps, ps, 26); ctx.clip(); fill(ctx, img, px, y + 20, ps, ps); ctx.restore() }
-    else if (open) { ctx.fillStyle = 'rgba(148,50,244,.18)'; roundRect(ctx, px, y + 20, ps, ps, 26); ctx.fill() }
+    else if (open) { ctx.fillStyle = 'rgba(138,108,255,.18)'; roundRect(ctx, px, y + 20, ps, ps, 26); ctx.fill() }
     // Dish name, whole
     const tx = img || open ? px + ps + 34 : px
     const tw = W - 56 - 40 - tx - (open ? 90 : 0)
@@ -846,7 +846,7 @@ function drawMenu(ctx, s, imgs, local) {
       if (t > 0) {
         const cx = W - 56 - 70; const cy = y + rowH / 2
         ctx.save(); ctx.translate(cx, cy); ctx.scale(t, t)
-        ctx.fillStyle = '#9432F4'; ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = '#8A6CFF'; ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill()
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
         ctx.beginPath(); ctx.moveTo(-14, 1); ctx.lineTo(-3, 12); ctx.lineTo(16, -10); ctx.stroke()
         ctx.restore()
@@ -867,18 +867,18 @@ function drawRoute(ctx, s, local) {
   ctx.save(); ctx.globalAlpha = appear
   // The road
   ctx.setLineDash([22, 22]); ctx.lineDashOffset = -local * 60
-  ctx.strokeStyle = 'rgba(185,122,248,.65)'; ctx.lineWidth = 8; ctx.lineCap = 'round'
+  ctx.strokeStyle = 'rgba(168,146,255,.65)'; ctx.lineWidth = 8; ctx.lineCap = 'round'
   ctx.beginPath(); ctx.moveTo(A.x + 60, A.y - 40); ctx.quadraticCurveTo(C.x, C.y, B.x - 60, B.y - 60); ctx.stroke()
   ctx.setLineDash([])
   // The kitchen: a small house
-  ctx.fillStyle = '#15181C'; ctx.strokeStyle = '#B97AF8'; ctx.lineWidth = 7; ctx.lineJoin = 'round'
+  ctx.fillStyle = '#15181C'; ctx.strokeStyle = '#A892FF'; ctx.lineWidth = 7; ctx.lineJoin = 'round'
   ctx.beginPath(); ctx.moveTo(A.x - 110, A.y - 60); ctx.lineTo(A.x, A.y - 160); ctx.lineTo(A.x + 110, A.y - 60); ctx.lineTo(A.x + 110, A.y + 90); ctx.lineTo(A.x - 110, A.y + 90); ctx.closePath(); ctx.fill(); ctx.stroke()
-  ctx.fillStyle = '#9432F4'; roundRect(ctx, A.x - 32, A.y + 6, 64, 84, 10); ctx.fill()
+  ctx.fillStyle = '#8A6CFF'; roundRect(ctx, A.x - 32, A.y + 6, 64, 84, 10); ctx.fill()
   // The office: a tall building with windows
   const arrived = ease((local - 2.2) / 0.4)
   ctx.fillStyle = '#15181C'; roundRect(ctx, B.x - 110, B.y - 260, 220, 350, 14); ctx.fill(); ctx.stroke()
   for (let r = 0; r < 5; r += 1) for (let c = 0; c < 3; c += 1) {
-    ctx.fillStyle = `rgba(185,122,248,${0.25 + 0.55 * arrived})`
+    ctx.fillStyle = `rgba(168,146,255,${0.25 + 0.55 * arrived})`
     roundRect(ctx, B.x - 80 + c * 58, B.y - 230 + r * 60, 42, 38, 6); ctx.fill()
   }
   ctx.fillStyle = '#fff'; ctx.font = '700 36px Inter, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
@@ -892,9 +892,9 @@ function drawRoute(ctx, s, local) {
     const bob = Math.sin(local * 9) * 6 * (1 - arrived)
     ctx.save(); ctx.translate(x, y - 50 + bob)
     ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10
-    ctx.fillStyle = '#9432F4'; roundRect(ctx, -70, -48, 140, 96, 20); ctx.fill()
+    ctx.fillStyle = '#8A6CFF'; roundRect(ctx, -70, -48, 140, 96, 20); ctx.fill()
     ctx.shadowColor = 'transparent'
-    ctx.fillStyle = '#B97AF8'; roundRect(ctx, -76, -56, 152, 26, 12); ctx.fill()
+    ctx.fillStyle = '#A892FF'; roundRect(ctx, -76, -56, 152, 26, 12); ctx.fill()
     brandMark(ctx, -24, -20, 48)
     ctx.restore()
   }
@@ -906,9 +906,9 @@ function drawRoute(ctx, s, local) {
     const x = 56 + j * ((W - 112) / 2 + 10); const w = (W - 112) / 2 - 10; const y = 1300
     ctx.save(); ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 40)
     ctx.fillStyle = 'rgba(255,255,255,.07)'; roundRect(ctx, x, y, w, 200, 30); ctx.fill()
-    ctx.strokeStyle = 'rgba(148,50,244,.45)'; ctx.lineWidth = 3; roundRect(ctx, x, y, w, 200, 30); ctx.stroke()
+    ctx.strokeStyle = 'rgba(138,108,255,.45)'; ctx.lineWidth = 3; roundRect(ctx, x, y, w, 200, 30); ctx.stroke()
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
-    ctx.fillStyle = '#B97AF8'; ctx.font = '800 32px Inter, Arial, sans-serif'; ctx.fillText(label.toUpperCase(), x + 34, y + 62)
+    ctx.fillStyle = '#A892FF'; ctx.font = '800 32px Inter, Arial, sans-serif'; ctx.fillText(label.toUpperCase(), x + 34, y + 62)
     const f = fitText(ctx, value, w - 68, { from: 54, to: 32, lines: 2 })
     ctx.fillStyle = '#fff'
     f.lines.forEach((l, i) => ctx.fillText(l, x + 34, y + 128 + i * Math.round(f.size * 1.15)))
@@ -927,10 +927,10 @@ function drawRoute(ctx, s, local) {
 // ---- The weekly lunch offer card (like the poster) ---------------------------
 function drawOffer(ctx, s, photos, local) {
   const g = ctx.createLinearGradient(0, 0, W * 0.4, H)
-  g.addColorStop(0, '#15181C'); g.addColorStop(1, '#26153F')
+  g.addColorStop(0, '#15181C'); g.addColorStop(1, '#241E45')
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
   const glow = ctx.createRadialGradient(W * 0.85, H * 0.1, 10, W * 0.85, H * 0.1, W * 0.8)
-  glow.addColorStop(0, 'rgba(148,50,244,.35)'); glow.addColorStop(1, 'rgba(148,50,244,0)')
+  glow.addColorStop(0, 'rgba(138,108,255,.35)'); glow.addColorStop(1, 'rgba(138,108,255,0)')
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H)
   const pad = 64
   const t = (d) => ease((local - d) / 0.45)
@@ -938,7 +938,7 @@ function drawOffer(ctx, s, photos, local) {
   ctx.save(); ctx.globalAlpha = t(0.05); ctx.font = '800 30px Inter, Arial, sans-serif'; ctx.textBaseline = 'middle'
   const tag = s.kicker || 'WEEKLY LUNCH OFFER'
   const tw = ctx.measureText(tag).width + 44
-  ctx.fillStyle = '#9432F4'; roundRect(ctx, W - pad - tw, 196, tw, 56, 28); ctx.fill()
+  ctx.fillStyle = '#8A6CFF'; roundRect(ctx, W - pad - tw, 196, tw, 56, 28); ctx.fill()
   ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(tag, W - pad - tw + 22, 225); ctx.restore()
   // Dish photos
   let y = 290
@@ -968,10 +968,10 @@ function drawOffer(ctx, s, photos, local) {
     const boxH = 70 + rows.length * 66
     ctx.save(); ctx.globalAlpha = a
     ctx.fillStyle = 'rgba(255,255,255,.07)'; roundRect(ctx, pad, y, W - pad * 2, boxH, 28); ctx.fill()
-    ctx.font = '800 28px Inter, Arial, sans-serif'; ctx.fillStyle = '#B97AF8'; ctx.fillText(s.next ? 'NEXT WEEK’S MENU' : 'THIS WEEK’S MENU', pad + 30, y + 48)
+    ctx.font = '800 28px Inter, Arial, sans-serif'; ctx.fillStyle = '#A892FF'; ctx.fillText(s.next ? 'NEXT WEEK’S MENU' : 'THIS WEEK’S MENU', pad + 30, y + 48)
     rows.forEach((r, k) => {
       const ry = y + 104 + k * 66
-      ctx.font = '800 36px Inter, Arial, sans-serif'; ctx.fillStyle = '#B97AF8'; ctx.fillText(r.label, pad + 30, ry)
+      ctx.font = '800 36px Inter, Arial, sans-serif'; ctx.fillStyle = '#A892FF'; ctx.fillText(r.label, pad + 30, ry)
       ctx.font = '600 36px Inter, Arial, sans-serif'; ctx.fillStyle = '#fff'
       ctx.fillText(wrapText(ctx, r.dish, W - pad * 2 - 190)[0] || '', pad + 130, ry)
     })
@@ -986,11 +986,11 @@ function drawOffer(ctx, s, photos, local) {
       const a = back((local - 0.7 - k * 0.12) / 0.5); if (a <= 0) return
       const x = pad + k * (cw + gap)
       ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.translate(x + cw / 2, y + chH / 2); ctx.scale(0.85 + 0.15 * a, 0.85 + 0.15 * a); ctx.translate(-(x + cw / 2), -(y + chH / 2))
-      ctx.fillStyle = k === 0 ? 'rgba(148,50,244,.22)' : 'rgba(255,255,255,.07)'; roundRect(ctx, x, y, cw, chH, 26); ctx.fill()
-      ctx.strokeStyle = k === 0 ? '#9432F4' : 'rgba(255,255,255,.16)'; ctx.lineWidth = 3; roundRect(ctx, x, y, cw, chH, 26); ctx.stroke()
+      ctx.fillStyle = k === 0 ? 'rgba(138,108,255,.22)' : 'rgba(255,255,255,.07)'; roundRect(ctx, x, y, cw, chH, 26); ctx.fill()
+      ctx.strokeStyle = k === 0 ? '#8A6CFF' : 'rgba(255,255,255,.16)'; ctx.lineWidth = 3; roundRect(ctx, x, y, cw, chH, 26); ctx.stroke()
       ctx.textAlign = 'left'; ctx.font = '700 28px Inter, Arial, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillText(p.title, x + 22, y + 46)
       ctx.font = '900 50px Inter, Arial, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(money(p.total, { whole: true }), x + 22, y + 106)
-      ctx.font = '700 24px Inter, Arial, sans-serif'; ctx.fillStyle = p.saving ? '#B97AF8' : 'rgba(255,255,255,.6)'
+      ctx.font = '700 24px Inter, Arial, sans-serif'; ctx.fillStyle = p.saving ? '#A892FF' : 'rgba(255,255,255,.6)'
       ctx.fillText(p.saving ? `Save ${money(p.saving, { whole: true })}` : `${p.days} lunch${p.days === 1 ? '' : 'es'}`, x + 22, y + 142)
       ctx.restore()
     })
@@ -1011,31 +1011,31 @@ function tapAt(ctx, x, y, local, at, from) {
   const press = local >= at && local < at + 0.18
   const ripple = (local - at) / 0.6
   if (ripple > 0 && ripple < 1) {
-    ctx.save(); ctx.globalAlpha = 1 - ripple; ctx.strokeStyle = '#B97AF8'; ctx.lineWidth = 6
+    ctx.save(); ctx.globalAlpha = 1 - ripple; ctx.strokeStyle = '#A892FF'; ctx.lineWidth = 6
     ctx.beginPath(); ctx.arc(x, y, 30 + ripple * 70, 0, Math.PI * 2); ctx.stroke(); ctx.restore()
   }
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8
   ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.arc(fx, fy, press ? 30 : 38, 0, Math.PI * 2); ctx.fill()
-  ctx.shadowColor = 'transparent'; ctx.strokeStyle = '#9432F4'; ctx.lineWidth = 6; ctx.stroke()
-  ctx.fillStyle = '#9432F4'; ctx.beginPath(); ctx.arc(fx, fy, 10, 0, Math.PI * 2); ctx.fill()
+  ctx.shadowColor = 'transparent'; ctx.strokeStyle = '#8A6CFF'; ctx.lineWidth = 6; ctx.stroke()
+  ctx.fillStyle = '#8A6CFF'; ctx.beginPath(); ctx.arc(fx, fy, 10, 0, Math.PI * 2); ctx.fill()
   ctx.restore()
   return local >= at
 }
 function chip(ctx, x, y, w, h, on, r = 22) {
-  ctx.fillStyle = on ? 'rgba(148,50,244,.28)' : 'rgba(255,255,255,.06)'; roundRect(ctx, x, y, w, h, r); ctx.fill()
-  ctx.strokeStyle = on ? '#9432F4' : 'rgba(255,255,255,.16)'; ctx.lineWidth = on ? 4 : 2; roundRect(ctx, x, y, w, h, r); ctx.stroke()
+  ctx.fillStyle = on ? 'rgba(138,108,255,.28)' : 'rgba(255,255,255,.06)'; roundRect(ctx, x, y, w, h, r); ctx.fill()
+  ctx.strokeStyle = on ? '#8A6CFF' : 'rgba(255,255,255,.16)'; ctx.lineWidth = on ? 4 : 2; roundRect(ctx, x, y, w, h, r); ctx.stroke()
 }
 function drawHowto(ctx, s, local) {
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#26153F'); g.addColorStop(1, '#0E1013')
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#241E45'); g.addColorStop(1, '#0E1013')
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
   const steps = s.steps || 5
   // Step heading above the phone
   ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
   const a = ease(local / 0.4)
   ctx.globalAlpha = a
-  ctx.fillStyle = '#9432F4'; ctx.beginPath(); ctx.arc(110, 300, 46, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#8A6CFF'; ctx.beginPath(); ctx.arc(110, 300, 46, 0, Math.PI * 2); ctx.fill()
   ctx.fillStyle = '#fff'; ctx.font = '900 52px Inter, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(s.step), 110, 318)
-  ctx.textAlign = 'left'; ctx.font = '800 30px Inter, Arial, sans-serif'; ctx.fillStyle = '#B97AF8'; ctx.fillText(`HOW TO BOOK · STEP ${s.step} OF ${steps}`, 180, 282)
+  ctx.textAlign = 'left'; ctx.font = '800 30px Inter, Arial, sans-serif'; ctx.fillStyle = '#A892FF'; ctx.fillText(`HOW TO BOOK · STEP ${s.step} OF ${steps}`, 180, 282)
   { const f = fitText(ctx, s.line || '', W - 240, { from: 58, to: 36, lines: 1 }); ctx.fillStyle = '#fff'; ctx.fillText(f.lines[0] || '', 180, 345) }
   if (s.sub) { ctx.font = '600 34px Inter, Arial, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillText(wrapText(ctx, s.sub, W - 240)[0] || '', 180, 400) }
   ctx.restore()
@@ -1074,8 +1074,8 @@ function drawHowto(ctx, s, local) {
       const yy = y + k * 150
       const on = k === 0 && local >= T1
       chip(ctx, cx, yy, cw, 128, on, 26)
-      ctx.strokeStyle = on ? '#9432F4' : 'rgba(255,255,255,.4)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx + 50, yy + 64, 18, 0, Math.PI * 2); ctx.stroke()
-      if (on) { ctx.fillStyle = '#9432F4'; ctx.beginPath(); ctx.arc(cx + 50, yy + 64, 10, 0, Math.PI * 2); ctx.fill() }
+      ctx.strokeStyle = on ? '#8A6CFF' : 'rgba(255,255,255,.4)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx + 50, yy + 64, 18, 0, Math.PI * 2); ctx.stroke()
+      if (on) { ctx.fillStyle = '#8A6CFF'; ctx.beginPath(); ctx.arc(cx + 50, yy + 64, 10, 0, Math.PI * 2); ctx.fill() }
       ctx.font = '800 36px Inter, Arial, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(t1, cx + 96, yy + 56)
       ctx.font = '600 26px Inter, Arial, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText(t2, cx + 96, yy + 96)
       if (p) { ctx.textAlign = 'right'; ctx.font = '900 38px Inter, Arial, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(money(p.total, { whole: true }), cx + cw - 30, yy + 76); ctx.textAlign = 'left' }
@@ -1141,7 +1141,7 @@ function drawHowto(ctx, s, local) {
     y += 150
     if (d.total) { ctx.font = '700 32px Inter, Arial, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText('Total for the week', cx, y + 30); ctx.textAlign = 'right'; ctx.font = '900 44px Inter, Arial, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(money(d.total, { whole: true }), cx + cw, y + 34); ctx.textAlign = 'left'; y += 80 }
     const done = local >= T2 + 0.2
-    ctx.fillStyle = done ? '#34d399' : '#9432F4'; roundRect(ctx, cx, y, cw, 110, 55); ctx.fill()
+    ctx.fillStyle = done ? '#34d399' : '#8A6CFF'; roundRect(ctx, cx, y, cw, 110, 55); ctx.fill()
     ctx.textAlign = 'center'; ctx.font = '900 40px Inter, Arial, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(done ? '✓ Order placed' : 'Place my order', cx + cw / 2, y + 70); ctx.textAlign = 'left'
     tapAt(ctx, cx + cw / 2, y + 55, local, T2, [cx + third / 2, y - 100])
     if (done) { const k = ease((local - T2 - 0.2) / 0.4); ctx.save(); ctx.globalAlpha = k; ctx.font = '600 32px Inter, Arial, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.85)'; wrapText(ctx, 'We call you to confirm. Your lunch arrives on each day you chose.', cw).slice(0, 2).forEach((l, j) => ctx.fillText(l, cx, y + 170 + j * 42)); ctx.restore() }
@@ -1167,7 +1167,7 @@ function counter(ctx, no, total, x, y, local, align) {
 function wordsAt(ctx, s, local, y, { plain = false } = {}) {
   ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
   const k = ease((local - 0.15) / 0.5)
-  if (s.kicker) { ctx.globalAlpha = k; ctx.fillStyle = '#B97AF8'; ctx.font = '800 40px Inter, Arial, sans-serif'; ctx.fillText(s.kicker.toUpperCase(), 72 + (1 - k) * 40, y); y += 84 }
+  if (s.kicker) { ctx.globalAlpha = k; ctx.fillStyle = '#A892FF'; ctx.font = '800 40px Inter, Arial, sans-serif'; ctx.fillText(s.kicker.toUpperCase(), 72 + (1 - k) * 40, y); y += 84 }
   ctx.globalAlpha = 1
   const { lines, size } = fitText(ctx, s.line || '', W - 144, { from: plain ? 84 : 80, to: 50, lines: 3 })
   const lh = Math.round(size * 1.22)
@@ -1177,7 +1177,7 @@ function wordsAt(ctx, s, local, y, { plain = false } = {}) {
     ctx.fillStyle = '#fff'; ctx.fillText(l, 72, y + (1 - r) * lh)
     ctx.restore(); y += lh
   })
-  if (s.sub) { const r = ease((local - 0.45) / 0.5); ctx.globalAlpha = r; ctx.fillStyle = '#D4ADFB'; ctx.font = '800 56px Inter, Arial, sans-serif'; ctx.fillText(s.sub, 72, y + 10) }
+  if (s.sub) { const r = ease((local - 0.45) / 0.5); ctx.globalAlpha = r; ctx.fillStyle = '#C9BCFF'; ctx.font = '800 56px Inter, Arial, sans-serif'; ctx.fillText(s.sub, 72, y + 10) }
   ctx.restore()
 }
 
@@ -1191,7 +1191,7 @@ function wordsBottom(ctx, s, local, { gradient = true, bar = false } = {}) {
   }
   const fitted = fitText(ctx, s.line || '', W - 144, { from: 80, to: 50, lines: 3 })
   const y = H - 300 - fitted.lines.length * Math.round(fitted.size * 1.22) - (s.sub ? 70 : 0)
-  if (bar) { const k = ease((local - 0.05) / 0.6); ctx.fillStyle = '#9432F4'; ctx.fillRect(72, y - (s.kicker ? 150 : 115), 140 * k, 10) }
+  if (bar) { const k = ease((local - 0.05) / 0.6); ctx.fillStyle = '#8A6CFF'; ctx.fillRect(72, y - (s.kicker ? 150 : 115), 140 * k, 10) }
   wordsAt(ctx, s, local, y)
 }
 
@@ -1202,11 +1202,11 @@ function drawChrome(ctx, t, total) {
   const za = ctx.measureText('Za').width; const bw = ctx.measureText('ZaMarket').width
   ctx.fillStyle = 'rgba(14,16,19,.6)'; roundRect(ctx, 48, 70, bw + 160, 84, 42); ctx.fill()
   brandMark(ctx, 70, 82, 60)
-  ctx.fillStyle = '#fff'; ctx.fillText('Za', 146, 113)
+  ctx.fillStyle = '#A892FF'; ctx.fillText('Za', 146, 113)
   ctx.fillStyle = '#fff'; ctx.fillText('Market', 146 + za, 113)
   // Progress bar.
   ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(72, H - 90, W - 144, 8)
-  ctx.fillStyle = '#9432F4'; ctx.fillRect(72, H - 90, (W - 144) * Math.min(1, t / (total + END)), 8)
+  ctx.fillStyle = '#8A6CFF'; ctx.fillRect(72, H - 90, (W - 144) * Math.min(1, t / (total + END)), 8)
   ctx.restore()
 }
 
@@ -1237,7 +1237,7 @@ export function drawFrame(ctx, t, slides, imgs, end) {
     } else if (how === 'wipe') {
       drawScene(ctx, slides, imgs, i, local)
       ctx.save(); ctx.beginPath(); ctx.rect(0, H * k, W, H); ctx.clip(); drawScene(ctx, slides, imgs, i - 1, SLIDE + local); ctx.restore()
-      ctx.fillStyle = '#9432F4'; ctx.fillRect(0, H * k - 6, W, 12)
+      ctx.fillStyle = '#8A6CFF'; ctx.fillRect(0, H * k - 6, W, 12)
     } else {
       drawScene(ctx, slides, imgs, i, local)
       ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(W / 2, H / 2); ctx.scale(1 + 0.3 * k, 1 + 0.3 * k); ctx.translate(-W / 2, -H / 2)
@@ -1249,7 +1249,7 @@ export function drawFrame(ctx, t, slides, imgs, end) {
 
 // Up to four photos in a grid, each arriving in turn and drifting gently.
 function drawCollage(ctx, imgs, s, local) {
-  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#26153F'); g.addColorStop(1, '#0E1013')
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#241E45'); g.addColorStop(1, '#0E1013')
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
   if (!imgs.length) return
   const words = s.line || s.kicker
@@ -1314,9 +1314,9 @@ function drawSpecs(ctx, s, local) {
   ctx.translate(W / 2, top + cardH / 2); ctx.scale(scale, scale); ctx.translate(-W / 2, -(top + cardH / 2))
   ctx.globalAlpha = grow
   ctx.fillStyle = 'rgba(21,24,28,.94)'; roundRect(ctx, 56, top, W - 112, cardH, 40); ctx.fill()
-  ctx.strokeStyle = 'rgba(148,50,244,.6)'; ctx.lineWidth = 3; roundRect(ctx, 56, top, W - 112, cardH, 40); ctx.stroke()
+  ctx.strokeStyle = 'rgba(138,108,255,.6)'; ctx.lineWidth = 3; roundRect(ctx, 56, top, W - 112, cardH, 40); ctx.stroke()
   ctx.textBaseline = 'middle'
-  ctx.fillStyle = '#B97AF8'; ctx.font = '800 44px Inter, Arial, sans-serif'; ctx.fillText((s.kicker || 'Specifications').toUpperCase(), 110, top + 90)
+  ctx.fillStyle = '#A892FF'; ctx.font = '800 44px Inter, Arial, sans-serif'; ctx.fillText((s.kicker || 'Specifications').toUpperCase(), 110, top + 90)
   if (s.note) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = '600 32px Inter, Arial, sans-serif'; ctx.fillText(s.note, 110, top + 140) }
   rows.forEach(([label, value], i) => {
     const appear = Math.min(1, Math.max(0, (local - 0.35 - i * 0.22) / 0.3))
@@ -1337,7 +1337,7 @@ function drawSpecs(ctx, s, local) {
 
 function drawEnd(ctx, t, end, hero = null) {
   const g = ctx.createLinearGradient(0, 0, W, H)
-  g.addColorStop(0, '#26153F'); g.addColorStop(1, '#0E1013')
+  g.addColorStop(0, '#241E45'); g.addColorStop(1, '#0E1013')
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
   const a = Math.min(1, t / 0.4)
   ctx.save(); ctx.globalAlpha = a
@@ -1366,7 +1366,7 @@ function drawEnd(ctx, t, end, hero = null) {
     const mark = 92; const lw = mark + 24 + bw; const lx = (W - lw) / 2
     ctx.fillStyle = 'rgba(14,16,19,.7)'; roundRect(ctx, lx - 40, 70, lw + 80, 140, 70); ctx.fill()
     brandMark(ctx, lx, 94, mark)
-    ctx.fillStyle = '#fff'; ctx.fillText('Za', lx + mark + 24, 142)
+    ctx.fillStyle = '#A892FF'; ctx.fillText('Za', lx + mark + 24, 142)
     ctx.fillStyle = '#fff'; ctx.fillText('Market', lx + mark + 24 + za, 142)
     ctx.textAlign = 'center'
     if (end.title) {
@@ -1378,9 +1378,9 @@ function drawEnd(ctx, t, end, hero = null) {
     if (end.price) {
       let size = 96
       do { ctx.font = `900 ${size}px Inter, Arial, sans-serif`; size -= 4 } while (size > 52 && ctx.measureText(end.price).width > W - 120)
-      ctx.fillStyle = '#B97AF8'; ctx.fillText(end.price, W / 2, 900)
+      ctx.fillStyle = '#A892FF'; ctx.fillText(end.price, W / 2, 900)
     }
-    ctx.fillStyle = '#D4ADFB'; ctx.font = '700 46px Inter, Arial, sans-serif'
+    ctx.fillStyle = '#C9BCFF'; ctx.font = '700 46px Inter, Arial, sans-serif'
     ctx.fillText(wrapText(ctx, end.cta || 'See it on ZaMarket', W - 140)[0], W / 2, 1010)
     if (end.qr) { ctx.fillStyle = '#fff'; roundRect(ctx, W / 2 - 190, 1075, 380, 380, 34); ctx.fill(); ctx.drawImage(end.qr, W / 2 - 162, 1103, 324, 324) }
     const y0 = end.qr ? 1540 : 1180
@@ -1388,7 +1388,7 @@ function drawEnd(ctx, t, end, hero = null) {
     let y = y0 + 78
     if (rest) {
       const lines = fitLink(ctx, rest, W - 120)
-      ctx.fillStyle = '#D4ADFB'
+      ctx.fillStyle = '#C9BCFF'
       lines.forEach((l, i) => ctx.fillText(l, W / 2, y + i * (lines.size + 12)))
       y += lines.length * (lines.size + 12) + 20
     }
@@ -1400,13 +1400,13 @@ function drawEnd(ctx, t, end, hero = null) {
   // Logo and name
   brandMark(ctx, W / 2 - 90, 190, 180)
   ctx.fillStyle = '#fff'; ctx.font = '900 92px Inter, Arial, sans-serif'; ctx.fillText('ZaMarket', W / 2, 450)
-  ctx.fillStyle = '#B97AF8'; ctx.font = '700 48px Inter, Arial, sans-serif'
+  ctx.fillStyle = '#A892FF'; ctx.font = '700 48px Inter, Arial, sans-serif'
   wrapText(ctx, end.cta || 'See it on ZaMarket', W - 140).slice(0, end.price ? 1 : 2).forEach((l, i) => ctx.fillText(l, W / 2, 550 + i * 60))
   if (end.price) { ctx.fillStyle = '#fff'; ctx.font = '900 54px Inter, Arial, sans-serif'; ctx.fillText(end.price, W / 2, 620) }
   if (end.qr) { ctx.fillStyle = '#fff'; roundRect(ctx, W / 2 - 250, 680, 500, 500, 40); ctx.fill(); ctx.drawImage(end.qr, W / 2 - 215, 715, 430, 430) }
   // The link, big enough to read and type: the address on its own line, the
   // rest broken at / and - so it never runs off the screen.
-  ctx.fillStyle = '#D4ADFB'; ctx.font = '900 76px Inter, Arial, sans-serif'; ctx.fillText(site, W / 2, 1290)
+  ctx.fillStyle = '#C9BCFF'; ctx.font = '900 76px Inter, Arial, sans-serif'; ctx.fillText(site, W / 2, 1290)
   if (rest) {
     const lines = fitLink(ctx, rest, W - 120)
     ctx.fillStyle = '#fff'
