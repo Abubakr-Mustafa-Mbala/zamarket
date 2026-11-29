@@ -99,8 +99,20 @@ function lunchScript(item, link) {
   slides.push(...at('close'))
   const voice = slides.map((x) => x.say).filter(Boolean).join(' ')
   const out = slides.map((x) => ({ kicker: '', line: '', sub: '', ...x }))
-  return withEnd({ cta: 'Order your weekly lunch', foot: 'Delivered to your office or door', title: seller ? `Weekly lunch by ${seller}` : 'Weekly lunch', price: from ? `From ${from} a lunch` : '' }, finish(out, [item.cover_url, ...dishPics].filter(Boolean), `${voice} Order on zamarket dot shop.`,
+  return withEnd({ cta: 'Order your weekly lunch', foot: 'Delivered to your office or door', title: seller ? `Weekly lunch by ${seller}` : 'Weekly lunch', price: from ? `From ${from} a lunch` : '' }, finish(out, [item.cover_url, ...dishPics].filter(Boolean), voice,
     captionFor(item.title || item.name, from ? `From ${from} a lunch` : '', '', [`Homemade lunch, delivered to your office${when ? ` (${when})` : ''}`, seller ? `Cooked by ${seller}, fresh on the day` : 'Cooked fresh on the day you booked', 'Order once for the whole week', ...(team.length ? [`Team orders: ${team[0].min}+ lunches ${team[0].pct}% off`] : []), ...(item.trial_first ? ['First time? Taste one lunch first'] : [])], link, ['#LusakaLunch', '#OfficeLunch', '#ZaMarket']), 24))
+}
+
+// The first one or two sentences of the cook's story, as written, for the
+// voice (up to about 220 characters), and a short first sentence for the screen.
+export function cookStory(text) {
+  const parts = String(text || '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean)
+  if (!parts.length) return { line: '', say: '' }
+  let say = parts[0]
+  if (parts[1] && say.length + parts[1].length < 220) say = `${say} ${parts[1]}`
+  if (say.length > 240) say = ''
+  const first = parts[0].replace(/[.!]+$/, '')
+  return { line: first.length <= 64 ? first : '', say: say && !/[.!?]$/.test(say) ? `${say}.` : say }
 }
 
 // "What it is" and "who cooks it": the two answers people asked for before
@@ -114,9 +126,12 @@ export function lunchStory(item, dishPics = []) {
   const what = { fixed: true, slot: 'story', kicker: 'What it is', line: 'Homemade lunch, delivered to your office', sub: [when, from ? `from ${from}` : ''].filter(Boolean).join(' · '),
     photo: (item.cover_url && item.cover_url !== dishPics[0] ? item.cover_url : dishPics[1] || dishPics[0]) || null, mood: 'warm', sfx: 'whoosh',
     say: `ZaMarket brings a proper homemade lunch to your office${when ? `, between ${when.replace('–', ' and ')}` : ''}${from ? `, from ${from}` : ''}. You choose the days.${box && box.length <= 90 ? ` Every box comes with ${box.replace(/[.]+$/, '')}.` : ''}` }
-  const who = { fixed: true, slot: 'story', kicker: 'Who cooks it', line: seller ? `Cooked by ${seller}` : 'Cooked fresh in our kitchen', sub: 'On the day you booked, never the day before',
+  // Who cooks it, in the seller's own words from the lunch plan ("Who cooks"),
+  // when the video names the seller. Two sentences at most, never rewritten.
+  const story = seller ? cookStory(item.about_cook) : { line: '', say: '' }
+  const who = { fixed: true, slot: 'story', kicker: 'Who cooks it', line: seller ? `Cooked by ${seller}` : 'Cooked fresh in our kitchen', sub: story.line || 'On the day you booked, never the day before',
     photo: kitchen || dishPics[2] || dishPics[1] || item.cover_url || null, mood: 'proud',
-    say: seller ? `It is cooked by ${seller}, fresh on the day you booked, never the day before.` : 'Our cook makes it fresh on the day you booked, never the day before.' }
+    say: seller ? `Your lunch is cooked by ${seller}. ${story.say || 'Fresh on the day you booked, never the day before.'}` : 'Our cook makes it fresh on the day you booked, never the day before.' }
   return [what, who]
 }
 
@@ -221,6 +236,18 @@ function marketScript(item, link) {
   }
   const out = slides.map((x) => ({ kicker: '', line: (x.lines || []).join(' ') || '', sub: '', ...x, photo: x.photo || x.photos?.[0] || null }))
   return { slides: out, voice: [...out.map((x) => x.say), endSay].join(' '), caption, endSay, end }
+}
+
+// The last words, fitted to the video: a car asks for a viewing; a lunch asks
+// for a booking; a product sends people to order, and mentions the price only
+// if the video has not already said it.
+export function closingLine(kind, slides = []) {
+  const said = slides.map((x) => `${x.say || ''}`).join(' ')
+  const tail = 'The link is in the description.'
+  if (kind === 'vehicle') return `Interested? Message us to ask anything or to book a viewing. ${tail}`
+  if (kind === 'lunch') return `Book your lunches on zamarket dot shop. ${tail}`
+  if (/kwacha|\bK\s?\d|price/i.test(said)) return `Order it on zamarket dot shop, delivered in Lusaka. ${tail}`
+  return `See the price and order on zamarket dot shop. ${tail}`
 }
 
 function finish(slides, photos, voice, caption, most = 9) {

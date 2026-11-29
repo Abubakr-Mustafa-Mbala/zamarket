@@ -3,6 +3,7 @@ import { useAuth } from '../../lib/auth'
 import { useCart } from '../../lib/cart'
 import { productShareUrl } from '../../lib/affiliateLinks'
 import { vehicleOf, vehicleTitle, whatsappText, whatsappLink } from '../../lib/vehicle'
+import { withRef } from '../../lib/waRef'
 
 // The link a buyer's message carries. When a tracked affiliate sent this buyer
 // (or the viewer is the affiliate), it is their /r/ link, so the team can
@@ -25,7 +26,9 @@ export function useVehicleContact(p) {
 
 export function askOnWhatsApp(p, contact, question) {
   const v = vehicleOf(p)
-  const text = whatsappText({ title: vehicleTitle(v, p.name), price: money(p.price, { whole: true }), link: contact.link, question })
+  // The link carries the affiliate's code; the Ref line keeps it even if the
+  // buyer deletes the link before sending.
+  const text = withRef(whatsappText({ title: vehicleTitle(v, p.name), price: money(p.price, { whole: true }), link: contact.link, question }), contact.ref)
   return whatsappLink(contact.whatsapp, text)
 }
 

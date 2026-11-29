@@ -287,7 +287,7 @@ function RecordBuyer({ onClose, onDone }) {
         <Field label="Buyer's phone"><Input type="tel" value={f.phone} onChange={(v) => setF({ ...f, phone: v })} required placeholder="0977 123 456" /></Field>
         <Field label="What they asked (optional)"><Input value={f.note} onChange={(v) => setF({ ...f, note: v })} /></Field>
         <Field label="Their offer (optional)"><Input money value={f.offer} onChange={(v) => setF({ ...f, offer: v })} /></Field>
-        <Field label="Brought by an affiliate?">
+        <Field label="Brought by an affiliate?" hint="If their WhatsApp message ends with “Ref: …”, choose that affiliate.">
           <select className="input" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })}>
             <option value="">No affiliate</option>
             {(affs || []).map((a) => <option key={a.id} value={a.code}>{a.full_name} ({a.code})</option>)}

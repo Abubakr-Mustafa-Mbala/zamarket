@@ -3,10 +3,13 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useSeo } from '../../lib/seo'
 import { Loading } from '../../components/ui'
+import { useSentBy } from '../../lib/cart'
+import { withRef } from '../../lib/waRef'
 
 // Who we are, how to reach us, and what we promise. A new business has to say this plainly.
 export default function About() {
   const [s, setS] = useState(null)
+  const sentBy = useSentBy()
   useSeo({ title: 'About ZaMarket — who we are and how to reach us', description: 'ZaMarket is a Lusaka marketplace. Here is who runs it, how to contact a real person, and what we promise buyers and sellers.' })
   useEffect(() => {
     supabase.from('settings').select('key,value').then(({ data }) => {
@@ -37,7 +40,7 @@ export default function About() {
           <p className="small muted">Any working day. A real number, answered by us.</p>
           <ul className="contact-list">
             {phone && <li><span>Phone</span><a href={`tel:${phone}`}>{phone}</a></li>}
-            {wa && <li><span>WhatsApp</span><a href={`https://wa.me/${String(wa).replace(/\D/g, '').replace(/^0/, '260')}`} target="_blank" rel="noreferrer">{wa}</a></li>}
+            {wa && <li><span>WhatsApp</span><a href={`https://wa.me/${String(wa).replace(/\D/g, '').replace(/^0/, '260')}${sentBy ? `?text=${encodeURIComponent(withRef('Hi ZaMarket,', sentBy))}` : ''}`} target="_blank" rel="noreferrer">{wa}</a></li>}
             {email && <li><span>Email</span><a href={`mailto:${email}`}>{email}</a></li>}
             {address && <li><span>Find us</span><span>{address}</span></li>}
             {reg && <li><span>Registration</span><span>{reg}</span></li>}

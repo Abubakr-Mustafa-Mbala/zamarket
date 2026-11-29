@@ -416,6 +416,9 @@ export function ManualSale({ onClose, onDone, resellerCode }) {
   const { data: offers } = useData(() => q(supabase.from('public_offers').select('id,name,type,product_id,units,deal_price').not('type', 'in', '(downsell)')), [])
   const [f, setF] = useState({ full_name: '', phone: '', province_id: '', district_id: '', area: '', address: '', channel: 'whatsapp', source: resellerCode ? `reseller:${resellerCode}` : 'whatsapp', notes: '' })
   const [items, setItems] = useState([{ product_id: '', offer_id: '', quantity: 1 }])
+  // A WhatsApp buyer an affiliate sent: their message ends with "Ref: <code>".
+  const { data: affs } = useData(() => (resellerCode ? Promise.resolve([]) : q(supabase.from('resellers').select('id,full_name,code').eq('status', 'approved').not('code', 'is', null).order('full_name'))), [resellerCode])
+  const [sentBy, setSentBy] = useState('')
   const [neededBy, setNeededBy] = useState('')
   const hasMto = items.some((it) => (products || []).find((p) => p.id === it.product_id)?.fulfilment === 'made_to_order')
   const set = (k) => (v) => setF((c) => ({ ...c, [k]: v, ...(k === 'province_id' ? { district_id: '' } : {}) }))
@@ -430,7 +433,7 @@ export function ManualSale({ onClose, onDone, resellerCode }) {
         customer: { full_name: f.full_name, phone: f.phone, province_id: f.province_id || null, district_id: f.district_id || null, area: f.area, address: f.address },
         items: clean.map((i) => (i.offer_id ? { product_id: i.product_id, offer_id: i.offer_id, deals: Number(i.quantity) || 1 } : { product_id: i.product_id, quantity: Number(i.quantity) || 1 })),
         needed_by: hasMto ? neededBy || null : null,
-        referral_code: resellerCode || null, source: f.source, channel: f.channel, is_manual: true, notes: f.notes,
+        referral_code: resellerCode || sentBy || null, source: sentBy && !resellerCode ? `reseller:${sentBy}` : f.source, channel: f.channel, is_manual: true, notes: f.notes,
       },
     })
     if (error) return toast(error.message, true)
@@ -450,6 +453,9 @@ export function ManualSale({ onClose, onDone, resellerCode }) {
           <Field label="Address (optional)"><Input value={f.address} onChange={set('address')} /></Field>
           <Field label="Where did the sale happen?"><Select value={f.channel} onChange={set('channel')} options={CHANNELS} /></Field>
           {!resellerCode && <Field label="Where did the customer come from?"><Select value={f.source} onChange={set('source')} options={SOURCES} /></Field>}
+          {!resellerCode && <Field label="Sent by an affiliate?" hint="If their WhatsApp message ends with “Ref: …”, choose that affiliate so they are paid.">
+            <Select value={sentBy} onChange={setSentBy} options={(affs || []).map((a) => [a.code, `${a.full_name} (${a.code})`])} placeholder="No affiliate" />
+          </Field>}
         </div>
         <div className="stack-sm">
           <label className="strong small">Products</label>

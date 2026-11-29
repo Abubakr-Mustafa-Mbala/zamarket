@@ -9,7 +9,7 @@ import { playOpening, hasOpening } from '../../lib/videoFx'
 import { AI_VOICES, AI_TONES, aiVoiceOver } from '../../lib/aiVoice'
 import { placeVoice } from '../../lib/voiceAlign'
 import { hearTalk, editTalk, planSlides, shapeTalk, captionBites } from '../../lib/talkEdit'
-import { videoParts, sceneFrom, voiceFor, loadPhotos, endCard, drawFrame, recordVideo, videoLength, heldTime, voiceController, setPace, pace, PACES, MOTIONS, defaultMotion, setMotion, MARKET_TOPICS, applyPhotoMatch, adCut, sceneImages, explainScenes, pitchScenes, sceneSeconds, W, H } from '../../lib/listingVideo'
+import { videoParts, sceneFrom, closingLine, voiceFor, loadPhotos, endCard, drawFrame, recordVideo, videoLength, heldTime, voiceController, setPace, pace, PACES, MOTIONS, defaultMotion, setMotion, MARKET_TOPICS, applyPhotoMatch, adCut, sceneImages, explainScenes, pitchScenes, sceneSeconds, W, H } from '../../lib/listingVideo'
 import { vehicleOf, vehicleTitle } from '../../lib/vehicle'
 import { loadDealDishes } from '../../lib/lunchData'
 import { fromPrice, upcomingMenu } from '../../lib/lunch'
@@ -166,9 +166,13 @@ export default function VideoMaker() {
   const [named, setNamed] = useState(() => { try { return new Set(JSON.parse(localStorage.getItem('zm-video-named') || '[]')) } catch { return new Set() } })
   const sellerName = kind === 'market' || kind === 'vehicle' ? '' : String(pick?.vendor_name || '').trim()
   const sellerKey = pick ? String(pick.vendor_id || sellerName) : ''
-  const showSeller = !!sellerName && named.has(sellerKey)
+  // A lunch video names the cook (with the plan's own words about them) unless
+  // you switch it off: people trust a lunch when they know who cooks it.
+  const lunchNamed = kind === 'lunch'
+  const showSeller = !!sellerName && (lunchNamed ? !named.has(`hide:${sellerKey}`) : named.has(sellerKey))
   const nameSeller = (on) => {
-    const n = new Set(named); if (on) n.add(sellerKey); else n.delete(sellerKey)
+    const n = new Set(named)
+    if (lunchNamed) { if (on) n.delete(`hide:${sellerKey}`); else n.add(`hide:${sellerKey}`) } else if (on) n.add(sellerKey); else n.delete(sellerKey)
     setNamed(n); try { localStorage.setItem('zm-video-named', JSON.stringify([...n])) } catch { /* ignore */ }
   }
   // Cars and products: an advert, or an "Explain it" video that teaches.
@@ -191,7 +195,7 @@ export default function VideoMaker() {
     }
   }, [pick, showSeller, sellerName, kind, opening])
   const parts = useMemo(() => (subject ? videoParts(subject, kind, link) : null), [subject, kind, link])
-  const draftKey = pick ? `zm-video-v6-${kind}-${pick.id}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : ''}` : ''
+  const draftKey = pick ? `zm-video-v7-${kind}-${pick.id}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : ''}` : ''
   const [editing, setEditing] = useState(false)
   const [motion, setMotionState] = useState(() => defaultMotion(kind))
   // The full video, or the ~30-second ad cut of it.
@@ -343,7 +347,9 @@ export default function VideoMaker() {
 
   const cut = useMemo(() => (short ? adCut(scenes, secs) : scenes), [short, scenes, secs])
   const inCut = useMemo(() => new Set(cut.map((x) => x.id)), [cut])
-  const script = useMemo(() => (parts ? { slides: cut, end: parts.end, endSay: parts.endSay, caption: aiCaption || parts.caption, voice: voiceFor(cut, parts.endSay) } : null), [parts, cut, aiCaption])
+  // The closing words follow what the video already said (not one line for all).
+  const endSay = useMemo(() => (!parts ? '' : kind === 'market' ? parts.endSay : closingLine(kind, cut)), [parts, kind, cut])
+  const script = useMemo(() => (parts ? { slides: cut, end: parts.end, endSay, caption: aiCaption || parts.caption, voice: voiceFor(cut, endSay) } : null), [parts, cut, aiCaption, endSay])
   const assets = useMemo(() => (end && script ? { imgs: script.slides.map((x) => sceneImages(x, (u) => cache.current.get(u))), end } : null), [script, end, loaded])
 
   // Editing scenes
@@ -389,7 +395,7 @@ export default function VideoMaker() {
 
   const spec = () => ({
     title: title(pick), slug: pick.slug || pick.id, kind, link, pace: secs, motion, studio, ticks,
-    script: { slides: script.slides, end: parts.end, endSay: parts.endSay, caption: script.caption },
+    script: { slides: script.slides, end: parts.end, endSay, caption: script.caption },
     ...(music ? { music: { blob: music.blob, start: sound.start || 0, name: music.name } } : {}),
   })
 
@@ -510,7 +516,7 @@ export default function VideoMaker() {
     if (!fast()) return toast('This phone records videos the slow way, which cannot use a separate recording. Use Chrome, or a newer phone.', true)
     setBusy('take'); setStage('Placing your voice…')
     try {
-      const lines = [...script.slides.map((x) => x.say || ''), parts.endSay || '']
+      const lines = [...script.slides.map((x) => x.say || ''), endSay || '']
       const v = await placeVoice(file, lines)
       await begin({ ...spec(), audio: v.audio, marks: v.marks, duration: v.duration })
       setReading(false)
@@ -620,7 +626,7 @@ export default function VideoMaker() {
             </div>
             {slides && assets && <PhotoSlides script={script} assets={assets} slug={pick?.slug || 'zamarket'} caption={script.caption} copy={copy} close={() => setSlides(false)} />}
             {talking && <TalkFreely key={pick?.id} pick={pick} title={title(pick)} kind={kind} script={script} photos={talkPhotos} busy={!!busy} onMake={makeTalk} toast={toast} close={() => setTalking(false)} />}
-            {reading && <ReadScript script={script} endSay={parts.endSay} kind={kind} busy={!!busy} onUse={useTake} hearAi={hearAi} hearing={hearing} toast={toast} close={() => setReading(false)} />}
+            {reading && <ReadScript script={script} endSay={endSay} kind={kind} busy={!!busy} onUse={useTake} hearAi={hearAi} hearing={hearing} toast={toast} close={() => setReading(false)} />}
             <section className="vx-card-block vx-aivoice">
               <h3>AI voice</h3>
               <div className="vx-tabs">{AI_VOICES.map(([v, l]) => <button key={v} type="button" disabled={!!busy} className={aiVoice === v ? 'on' : ''} onClick={() => pickVoice(v)}>{l}</button>)}</div>
@@ -647,7 +653,7 @@ export default function VideoMaker() {
               <div className="vx-pace">
                 <span>Seller’s name</span>
                 <div className="vx-tabs">{[[false, 'Only ZaMarket'], [true, `Show ${sellerName.length > 22 ? `${sellerName.slice(0, 20)}…` : sellerName}`]].map(([v, l]) => <button key={String(v)} type="button" disabled={!!busy} className={showSeller === v ? 'on' : ''} onClick={() => nameSeller(v)}>{l}</button>)}</div>
-                <small className="vx-muted">{showSeller ? `The video names ${sellerName}. Remembered for this seller.` : `The video shows only ZaMarket; the seller is not named in the words, the voice or the caption. Remembered for this seller.${kind === 'lunch' ? ' Tip: people trust a lunch more when they know who cooks it. With the seller’s OK, show their name.' : ''}`}</small>
+                <small className="vx-muted">{showSeller ? `The video names ${sellerName}${kind === 'lunch' ? ' and says what the lunch plan’s “Who cooks” box says about them' : ''}. Remembered for this seller.` : `The video shows only ZaMarket; the seller is not named in the words, the voice or the caption. Remembered for this seller.`}</small>
               </div>
             )}
             {(kind === 'product' || kind === 'vehicle') && (

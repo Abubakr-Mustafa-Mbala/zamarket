@@ -110,3 +110,8 @@ export function CartProvider({ children }) {
 }
 
 export const useCart = () => useContext(Ctx)
+// The affiliate whose link brought this visitor (kept 30 days), or null.
+export function useSentBy() {
+  const c = useContext(Ctx)
+  try { return c?.attribution?.()?.referral_code || null } catch { return null }
+}

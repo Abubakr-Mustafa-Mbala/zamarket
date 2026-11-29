@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
-import { useCart } from '../../lib/cart'
+import { useCart, useSentBy } from '../../lib/cart'
 import { useSeo } from '../../lib/seo'
 import { money } from '../../lib/format'
 import { Loading, useToast } from '../../components/ui'
@@ -16,6 +16,7 @@ import ShareLunch from '../../components/ShareLunch'
 import { StoreRequestForm } from '../../components/StoreRequest'
 import DishCollage, { collagePhotos } from '../../components/DishCollage'
 import { whatsappLink } from '../../lib/vehicle'
+import { withRef } from '../../lib/waRef'
 import '../../lunch.css'
 
 export const DEAL_COLS = 'id,vendor_id,slug,title,tagline,about_cook,in_the_box,cover_url,proof_images,dishes,delivery_windows,delivery_area,cutoff_hour,guarantee,status,group_discounts,trial_first,day_discounts'
@@ -172,6 +173,7 @@ function PhotoWall({ images, alt, onOpen, framed = false }) {
 
 export function LunchView({ deal, products, vendor, availability, reviews = [], preview = false, onBooked }) {
   const { role, profile, settings } = useAuth()
+  const sentBy = useSentBy()
   const deliveryIncluded = useDeliveryIncluded()
   const menu = useMemo(() => upcomingMenu({ deal, products, availability, days: 21 }), [deal, products, availability])
   const allDishes = useMemo(() => [...new Map(menu.flatMap((d) => d.dishes).map((x) => [x.id, x])).values()], [menu])
@@ -295,7 +297,7 @@ export function LunchView({ deal, products, vendor, availability, reviews = [], 
         <details><summary>Where do you deliver?</summary><p>{deal.delivery_area || 'Offices and homes in Lusaka.'} Tell us the building, floor or a landmark when you order.</p></details>
         {deal.guarantee && <details><summary>What if my lunch is late or wrong?</summary><p>If it arrives after the time you chose, or is not what you ordered, tell us the same day and that lunch is free.</p></details>}
         <details><summary>Can I order for my office?</summary><p>Yes. Set how many lunches each day and they come together.{cleanTiers(deal.group_discounts).length ? ' Bigger orders get the team discount shown above.' : ''}</p></details>
-        {settings?.company_whatsapp && <a className="ln-link" href={whatsappLink(settings.company_whatsapp, `Hello ZaMarket, I have a question about ${deal.title}.`)} target="_blank" rel="noreferrer">Ask us on WhatsApp →</a>}
+        {settings?.company_whatsapp && <a className="ln-link" href={whatsappLink(settings.company_whatsapp, withRef(`Hello ZaMarket, I have a question about ${deal.title}.`, sentBy))} target="_blank" rel="noreferrer">Ask us on WhatsApp →</a>}
       </section>
 
       {order && <BookSheet deal={deal} picks={order.picks} menu={menu} totals={order.totals} deliveryIncluded={deliveryIncluded} onClose={() => setOrder(null)} onDone={() => onBooked?.()} />}

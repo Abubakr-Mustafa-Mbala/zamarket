@@ -65,7 +65,7 @@ test('the lunch video is short: pain, what it is, who cooks it, menu, offer, how
   const ui = read('src/pages/admin/VideoMaker.jsx')
   assert.match(ui, /\.\.\.slot\('open'\), \.\.\.slot\('story'\)/)
   const fn = read('netlify/functions/ai-assist.js')
-  assert.match(fn, /You write 2 or 3 scenes/)
+  assert.match(fn, /You write 1 or 2 scenes/)
   assert.match(fn, /out\.scenes = out\.scenes\.slice\(0, 3\)/)
 })
 
@@ -82,4 +82,20 @@ test('sound effects land on the price and the promise; the AI voice reads each l
     assert.equal(moodFor({ type: 'offer' }, 4), 'excited')
     assert.equal(moodFor({ mood: 'proud' }, 2), 'proud')
   }
+})
+
+test('the closing words fit the video; WhatsApp messages carry the affiliate ref; the lunch names the cook in their own words', async () => {
+  const lv = read('src/lib/listingVideo.js')
+  assert.match(lv, /export function closingLine\(kind, slides = \[\]\)/)
+  assert.match(lv, /book a viewing/)
+  const { withRef, refIn } = await import('../src/lib/waRef.js')
+  assert.equal(withRef('Hi ZaMarket,', 'ann'), 'Hi ZaMarket,\n\nRef: ann')
+  assert.equal(withRef('Hi', ''), 'Hi')
+  assert.equal(withRef('Hi', 'bad code!'), 'Hi')
+  assert.equal(refIn('Hello, is it available?\n\nRef: Ann'), 'ann')
+  assert.match(read('src/components/vehicle/contact.js'), /withRef\(whatsappText/)
+  assert.match(read('src/pages/public/Lunch.jsx'), /withRef\(`Hello ZaMarket, I have a question/)
+  assert.match(read('src/pages/admin/Orders.jsx'), /Sent by an affiliate\?/)
+  assert.match(lv, /export function cookStory/)
+  assert.match(read('src/pages/admin/VideoMaker.jsx'), /lunchNamed \? !named\.has\(`hide:\$\{sellerKey\}`\)/)
 })

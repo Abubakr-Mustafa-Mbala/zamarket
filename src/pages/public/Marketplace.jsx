@@ -4,7 +4,8 @@ import { Fragment, Suspense, useEffect, useMemo, useState, useRef } from 'react'
 import { Link, useParams, useNavigate, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { track } from '../../lib/traffic'
-import { useCart } from '../../lib/cart'
+import { useCart, useSentBy } from '../../lib/cart'
+import { withRef } from '../../lib/waRef'
 import { useSaved } from '../../lib/saved'
 import { useAuth } from '../../lib/auth'
 import { money } from '../../lib/format'
@@ -341,10 +342,11 @@ export function HelpStrip({ compact = false }) {
   const { settings } = useAuth()
   const phone = (settings?.company_phone || '').trim()
   const whatsapp = (settings?.company_whatsapp || '').trim()
+  const sentBy = useSentBy()
   const instagram = (settings?.social_instagram || '').trim()
   if (!phone && !whatsapp && !instagram) return null
 
-  const waLink = whatsapp && `https://wa.me/${whatsapp.replace(/[^\d]/g, '')}`
+  const waLink = whatsapp && `https://wa.me/${whatsapp.replace(/[^\d]/g, '')}${sentBy ? `?text=${encodeURIComponent(withRef('Hi ZaMarket,', sentBy))}` : ''}`
   const igLink = instagram && (instagram.startsWith('http')
     ? instagram
     : `https://instagram.com/${instagram.replace(/^@/, '')}`)
