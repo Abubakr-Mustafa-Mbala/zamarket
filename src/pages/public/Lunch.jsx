@@ -292,7 +292,7 @@ export function LunchView({ deal, products, vendor, availability, reviews = [], 
       <section className="ln-section ln-faq">
         <div className="ln-head"><h2>Questions</h2></div>
         <details><summary>Can I remove a day?</summary><p>Yes. Tap any day to take it out of your order, or add it back. The total changes straight away.</p></details>
-        <details><summary>When do I pay?</summary><p>After you order, we call you to confirm. You pay by mobile money, and your lunches are confirmed once the payment is received.{deal.trial_first ? ' Ordering for the first time? You can choose to pay for your first lunch, and the other days after you have tasted it.' : ''}</p></details>
+        <details><summary>When do I pay?</summary><p>After you order, we call you to confirm. You pay by mobile money, and your lunches are confirmed once the payment is received.{deal.trial_first ? ' Ordering for the first time? You can order just one lunch first, with no week to commit to. If you love it, book your week or the days you want.' : ''}</p></details>
         <details><summary>When must I order?</summary><p>By {deal.cutoff_hour}:00 the day before. Lunch is cooked fresh for each day you booked.</p></details>
         <details><summary>Where do you deliver?</summary><p>{deal.delivery_area || 'Offices and homes in Lusaka.'} Tell us the building, floor or a landmark when you order.</p></details>
         {deal.guarantee && <details><summary>What if my lunch is late or wrong?</summary><p>If it arrives after the time you chose, or is not what you ordered, tell us the same day and that lunch is free.</p></details>}

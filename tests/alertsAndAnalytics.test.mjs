@@ -268,7 +268,7 @@ test('video maker: brand colours, toned-down split, fuller product and lunch sto
   assert.doesNotMatch(lv, /#ffd36b|#c9a6ff|#b98cff/)
   assert.match(lv, /const ph = H - 560/)
   assert.match(lv, /function lunchScript/)
-  assert.match(lv, /kicker: 'Imagine this'/)
+  assert.match(lv, /kicker: 'What if…'/)
   assert.match(lv, /kicker: title \|\| 'The cook'/)
   assert.match(lv, /kicker: 'Your first lunch'/)
   assert.match(lv, /if \(item\.trial_first \|\| item\.guarantee\)/)

@@ -5,7 +5,7 @@ import { money } from '../../lib/format'
 import { Loading, Modal, useToast } from '../../components/ui'
 import { withNasheed } from '../../lib/videoNasheed'
 import { openMic } from '../../lib/studioVoice'
-import { playOpening, hasOpening } from '../../lib/videoFx'
+import { playEffects, hasOpening } from '../../lib/videoFx'
 import { AI_VOICES, AI_TONES, aiVoiceOver } from '../../lib/aiVoice'
 import { placeVoice } from '../../lib/voiceAlign'
 import { hearTalk, editTalk, planSlides, shapeTalk, captionBites } from '../../lib/talkEdit'
@@ -395,6 +395,10 @@ export default function VideoMaker() {
 
   // A looping preview while nothing is recording. With a scene open, only
   // that scene plays, so you can see exactly what it looks like.
+  // "Play with sound" restarts the preview from the top with every sound effect.
+  const [replay, setReplay] = useState(0)
+  const stopFx = useRef(null)
+  useEffect(() => () => stopFx.current?.(), [])
   useEffect(() => {
     if (!assets || !script || busy || !script.slides.length) return
     setPace(secs); setMotion(motion)
@@ -412,7 +416,7 @@ export default function VideoMaker() {
     id = requestAnimationFrame(step)
     playing.current = id
     return () => cancelAnimationFrame(id)
-  }, [assets, script, busy, secs, open, motion])
+  }, [assets, script, busy, secs, open, motion, replay])
 
   const spec = () => ({
     title: title(pick), slug: pick.slug || pick.id, kind, link, pace: secs, motion, studio, ticks,
@@ -698,8 +702,8 @@ export default function VideoMaker() {
               <div className="vx-pace">
                 <span>Sound effects</span>
                 <div className="vx-tabs">{[[true, 'On'], [false, 'Off']].map(([v, l]) => <button key={l} type="button" disabled={!!busy} className={ticks === v ? 'on' : ''} onClick={() => chooseTicks(v)}>{l}</button>)}</div>
-                <button type="button" className="btn small" onClick={() => playOpening(script.slides[0])}>▶ Listen</button>
-                <small className="vx-muted">{ticks ? 'Sound effects only where something lands (no music): a whoosh and a deep hit in the opening (or the ticking clock), a pop as the price appears, a bright chime on “nothing to lose”. They play over your voice and any nasheed.' : 'No sound effects.'}</small>
+                <button type="button" className="btn small" onClick={() => { stopFx.current?.(); setOpen(null); setPace(secs); setReplay((n) => n + 1); stopFx.current = playEffects(script.slides, videoLength(script.slides)) }}>▶ Play with sound</button>
+                <small className="vx-muted">{ticks ? 'No music, only effects where something lands: a ticking clock and hits in the opening, a whoosh as each idea sweeps in, a pan sizzling on the food, a pop as the price appears, a bright chime on the promise. Tap “Play with sound” to watch the preview with them (turn your phone’s sound up).' : 'No sound effects.'}</small>
               </div>
             )}
             <div className="vx-pace">

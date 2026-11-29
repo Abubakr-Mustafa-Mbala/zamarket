@@ -132,3 +132,16 @@ test('the cook scene: name only, warm words checked against the story, and a pic
   assert.match(lv, /photo: item\.cook_photo \|\| kitchen/)
   assert.doesNotMatch(lv, /You choose the days/)
 })
+
+test('lunch video: times said as people say them, try one lunch first, brand violet, sounds a phone can play', async () => {
+  const lv = read('src/lib/listingVideo.js')
+  assert.doesNotMatch(lv, /hundred hours/)
+  assert.match(lv, /export const clockSay/)
+  assert.match(lv, /Order just one lunch first\. No commitment\./)
+  assert.doesNotMatch(lv, /#A892FF|#8A6CFF|#C9BCFF/)
+  assert.match(lv, /#9432F4/)
+  const fx = read('src/lib/videoFx.js')
+  assert.match(fx, /function addSizzle/)
+  assert.match(fx, /export function playEffects/)
+  assert.match(read('src/pages/admin/VideoMaker.jsx'), /▶ Play with sound/)
+})
