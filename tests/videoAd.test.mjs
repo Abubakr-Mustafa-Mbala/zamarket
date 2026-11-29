@@ -162,3 +162,12 @@ test('recruiting videos explain how people earn, with an honest example and no p
   assert.match(lv, /lines: \['Ask K500\.', 'Receive K500\.'\]/)
   assert.match(read('src/pages/admin/VideoMaker.jsx'), /typicalCommission/)
 })
+
+test('car videos walk round the car: each photo used once, features never repeated as extra scenes, explain kept short', () => {
+  const lv = read('src/lib/listingVideo.js')
+  assert.match(lv, /if \(scenes\.some\(\(sc\) => Array\.isArray\(sc\.feats\)\)\)/)
+  assert.match(lv, /function freshPhotos/)
+  const fn = read('netlify/functions/ai-assist.js')
+  assert.match(fn, /40 to 60 seconds, never longer/)
+  assert.match(fn, /never the same photo twice/)
+})

@@ -353,7 +353,10 @@ export function noRepeats(out) {
   const seen = new Set()
   const key = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim()
   const scenes = (out.scenes || []).filter((x) => { const k1 = key(x.line); const k2 = key(x.say); if (seen.has(k1) || seen.has(k2)) return false; seen.add(k1); seen.add(k2); return true })
-  return { ...out, scenes }
+  // A photo used twice: the second time it is left for the video maker to
+  // fill with a photo not used yet.
+  const pics = new Set()
+  return { ...out, scenes: scenes.map((x) => { if (x.photo >= 0 && pics.has(x.photo)) return { ...x, photo: -1 }; if (x.photo >= 0) pics.add(x.photo); return x }) }
 }
 
 export function safeExplain(data, photoCount) {
@@ -604,7 +607,7 @@ export default async function assist(request) {
             'question: the opening hook, at most 9 words, that stops the scroll and speaks to the right buyer (a question or a bold true statement), e.g. "Seven seats, 4x4, diesel: the family car Zambia needs?".',
             ...(car ? ['Cover EVERY feature in the listing, grouped by what it does for the buyer (comfort, safety, tech, capability, practicality): two or three related features per scene when there are many. Every scene must say something new: never repeat a fact, a feature or a phrase from an earlier scene.'] : []),
             ...(research.length ? ['model_facts: facts about this model looked up on the web. Use the strongest of them (what the model is known for, the engine, capability) where they fit; never change their numbers.'] : []),
-            'scenes: 6 to 9 scenes, one strong point each, in a persuasive order (dream outcome, the key facts, the features that matter most, the honest answer to the main doubt, who it is perfect for). kicker: 1 to 3 words. line: words on screen, at most 55 characters, a complete punchy phrase. say: 1 or 2 sentences, 15 to 35 words, spoken plainly and with energy.',
+            'scenes: 6 to 9 scenes, one strong point each, in a persuasive order (dream outcome, the key facts, the features that matter most, the honest answer to the main doubt, who it is perfect for). kicker: 1 to 3 words. line: words on screen, at most 55 characters, a complete punchy phrase. say: 1 or 2 sentences, 15 to 35 words, spoken plainly and with energy. Every scene uses a different photo: never the same photo twice.',
             'Do NOT mention the price or any money amount, and do not ask them to call or visit: the video adds the real price and how to view it at the end.',
             'photo: the number (from 0) of the listing photo that shows what the scene talks about, or -1.',
             'No hype words (best, amazing, cheapest, hurry, limited, don\'t miss, unbeatable). No comparisons with other sellers.',
@@ -627,7 +630,7 @@ export default async function assist(request) {
           },
         },
         instructions: [
-          'You are an expert who knows this subject deeply, writing an EDUCATIONAL video (faceless, voice-over, 60 to 90 seconds) for ZaMarket, an online marketplace in Lusaka, Zambia. The viewer must finish it knowing things they did NOT know before. Basic advice everyone already knows ("check the tyres", "take a test drive", "read the manual", "check tyre pressure") is worthless here: never use it unless you make it specific to this exact model or item.',
+          'You are an expert who knows this subject deeply, writing a short EDUCATIONAL video (faceless, voice-over, 40 to 60 seconds, never longer), told with warmth and real enthusiasm, like a knowledgeable friend who loves this subject, for ZaMarket, an online marketplace in Lusaka, Zambia. The viewer must finish it knowing things they did NOT know before. Basic advice everyone already knows ("check the tyres", "take a test drive", "read the manual", "check tyre pressure") is worthless here: never use it unless you make it specific to this exact model or item.',
           car ? [
             'This is a car. Teach about THIS model and generation specifically (use the make, model and year to work out the generation and its years). Cover, in this order, one scene each, skipping any you cannot do well:',
             '1. What it is: the class of vehicle, which generation this year belongs to, and what it was designed for.',
@@ -646,7 +649,7 @@ export default async function assist(request) {
             'General facts about this kind of product must be accurate and widely accepted; anything about THIS item (size, material, what is included) only from the listing. No prices. No health or medical claims.',
           ].join(' '),
           'question: the opening hook, a short question (at most 9 words) that makes people need the answer, e.g. "Thinking of a Range Rover Evoque? Watch this first." or "Why do airbeds go flat overnight?".',
-          'scenes: 10 to 14 scenes. kicker: 1 to 3 words naming the topic of the scene (e.g. "Who it suits", "Known issue", "Ask the seller"). line: the words on screen, a complete, specific phrase, at most 60 characters, never cut off. say: what the narrator says, 2 or 3 sentences, 25 to 45 words, specific and useful, plain spoken English for Zambia, no filler.',
+          'scenes: 6 to 8 scenes (pick only the most useful points; leave the rest out). Every scene uses a different photo: never the same photo twice. kicker: 1 to 3 words naming the topic of the scene (e.g. "Who it suits", "Known issue", "Ask the seller"). line: the words on screen, a complete, specific phrase, at most 60 characters, never cut off. say: what the narrator says, 1 or 2 sentences, 15 to 30 words, specific and useful, plain spoken English for Zambia, with feeling (curiosity, admiration, care), no filler.',
           'photo: the number (from 0) of the listing photo that fits the scene best, or -1.',
           'No hype words (best, amazing, cheapest, hurry, limited). No comparisons with other shops.',
           'caption: 4 to 6 short lines for Instagram/TikTok: the hook, three lines of what the video teaches, then "Available on ZaMarket". No hashtags (added later).',
@@ -655,7 +658,7 @@ export default async function assist(request) {
         input: { listing },
       })
       if (error) return error
-      return respond(200, safeExplain(data, images.length))
+      return respond(200, noRepeats(safeExplain(data, images.length)))
     }
 
     if (task === 'photos') {

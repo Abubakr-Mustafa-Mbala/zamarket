@@ -222,7 +222,7 @@ export default function VideoMaker() {
     }
   }, [pick, showSeller, sellerName, kind, opening, cookPhoto, praise])
   const parts = useMemo(() => (subject ? videoParts(subject, kind, link) : null), [subject, kind, link])
-  const draftKey = pick ? `zm-video-v8-${kind}-${pick.id}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}${cookPhoto ? '-p' : ''}${praise ? '-a' : ''}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : ''}` : ''
+  const draftKey = pick ? `zm-video-v9-${kind}-${pick.id}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}${cookPhoto ? '-p' : ''}${praise ? '-a' : ''}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : ''}` : ''
   const [editing, setEditing] = useState(false)
   const [motion, setMotionState] = useState(() => defaultMotion(kind))
   // The full video, or the ~30-second ad cut of it.
@@ -300,7 +300,7 @@ export default function VideoMaker() {
   const build = (m, off) => applyPhotoMatch(parts.starter, m, pick.images || [], { extra: kept(m, off), keepUnseen: kind !== 'vehicle' })
   // "Explain it": the listing's own words straight away, then the AI's
   // lesson (what it is, who it's for, how to use it, what to check).
-  const explainKey = pick ? `zm-${pitching ? 'pitch' : 'explain'}-v3-${kind}-${pick.id}${showSeller ? '-n' : ''}` : ''
+  const explainKey = pick ? `zm-${pitching ? 'pitch' : 'explain'}-v4-${kind}-${pick.id}${showSeller ? '-n' : ''}` : ''
   const applyExplain = (r) => {
     const list = (pitching && pitchScenes(subject, kind, r)) || explainScenes(subject, kind, r)
     setScenes(list); setOpen(null)

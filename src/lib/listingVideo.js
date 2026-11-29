@@ -33,7 +33,7 @@ export function videoScript(item, kind = 'product', link = '') {
     // Every listed feature, grouped by what it does for the driver: one scene
     // per group (comfort, safety, tech…), each saying something new.
     const groups = featureGroups(v)
-    groups.forEach((g) => slides.push({ kicker: g.kicker, line: g.shown.join(' · ') + (g.more ? ' + more' : ''), sub: '', say: g.say }))
+    groups.forEach((g) => slides.push({ kicker: g.kicker, line: g.shown.join(' · ') + (g.more ? ' + more' : ''), sub: '', say: g.say, feats: g.all }))
     const voice = slides.map((x) => x.say).filter(Boolean).join(' ')
     return { ...finish(slides, photos, voice, captionFor(title, price, note, feats, link, ['#ZaMarketMotors', '#CarsForSaleZambia', '#Lusaka'])), end: { cta: 'Enquire on ZaMarket Motors', foot: 'Ask about it · viewings arranged', title, price: [price, note].filter(Boolean).join(' · ') } }
   }
@@ -1707,7 +1707,7 @@ export function videoParts(item, kind = 'product', link = '') {
   return { photos, blocks, starter, end: base.end, caption: base.caption, endSay: base.endSay }
 }
 
-const KEEP = ['lines', 'tiles', 'items', 'line2', 'punch', 'slot', 'ask', 'when', 'order', 'area', 'note', 'rows', 'photos', 'week', 'pkgs', 'next', 'demo', 'how', 'step', 'steps', 'fixed', 'mood', 'sfx']
+const KEEP = ['feats', 'lines', 'tiles', 'items', 'line2', 'punch', 'slot', 'ask', 'when', 'order', 'area', 'note', 'rows', 'photos', 'week', 'pkgs', 'next', 'demo', 'how', 'step', 'steps', 'fixed', 'mood', 'sfx']
 const clean = (sc) => ({ type: sc.type || '', kicker: sc.kicker || '', line: sc.line || '', sub: sc.sub || '', say: sc.say || '', ...Object.fromEntries(KEEP.filter((k) => sc[k] != null).map((k) => [k, sc[k]])) })
 
 // A new scene from a block, on a chosen photo.
@@ -1741,6 +1741,44 @@ export function applyPhotoMatch(scenes, match, images, { extra = [], most = 10, 
   const url = (i) => (Number.isInteger(i) && i >= 0 ? images[i] || null : null)
   const byFeature = new Map((match.features || []).map((f) => [f.feature, f]))
   const captionOf = new Map((match.photos || []).filter((p) => p.caption).map((p) => [images[p.index], p.caption]))
+  // A car video says its features in groups (comfort, safety…). Each group
+  // scene gets a photo of one of its features that no other scene uses, so
+  // the video walks round the whole car instead of showing the steering
+  // wheel five times; nothing is said twice.
+  if (scenes.some((sc) => Array.isArray(sc.feats))) {
+    const used = new Set()
+    const kindOf = new Map((match.photos || []).map((p) => [p.index, p.kind]))
+    const rankOf = (i) => { const k = KIND_ORDER.indexOf(kindOf.get(i) || 'other'); return k < 0 ? 99 : k }
+    const order = images.map((u, i) => ({ u, i })).filter((x) => x.u && kindOf.get(x.i) !== 'document').sort((a, b) => rankOf(a.i) - rankOf(b.i)).map((x) => x.u)
+    const cover = url(match.cover) || order[0] || null
+    const next = () => order.find((u) => !used.has(u)) || null
+    let out = scenes.map((sc, idx) => {
+      if (idx === 0 && !sc.type && cover) { used.add(cover); return { ...sc, photo: cover } }
+      if (!Array.isArray(sc.feats)) { if (sc.photo && (sc.line || sc.kicker || sc.type)) used.add(sc.photo); return sc }
+      const shown = sc.feats.map((f) => byFeature.get(f)).filter((m) => m && m.photo >= 0 && url(m.photo) && !used.has(url(m.photo)))
+      const pick = shown.find((m) => m.sure === 'yes') || shown[0]
+      const photo = pick ? url(pick.photo) : next()
+      if (photo) used.add(photo)
+      return { ...sc, photo: photo || sc.photo, ...(pick ? { checked: pick.sure === 'yes', ai: pick.sure } : {}) }
+    })
+    // Features the AI saw that you kept: only with a photo not used yet.
+    const extras = extra.filter((f) => url(f.photo) && !used.has(url(f.photo))).slice(0, 2)
+      .map((f) => { used.add(url(f.photo)); return { id: sceneId(), kicker: '', line: f.feature, sub: '', say: `${f.feature}.`, photo: url(f.photo), feature: true, checked: true, ai: 'yes', seen: true } })
+    const lastGroup = out.reduce((n, sc, i) => (Array.isArray(sc.feats) ? i : n), -1)
+    out.splice(lastGroup + 1, 0, ...extras)
+    // Plain photo scenes: a different side of the car each time.
+    const plainScene = (sc) => !sc.type && !sc.line && !sc.kicker
+    const captionOf2 = new Map((match.photos || []).filter((x) => x.caption).map((x) => [images[x.index], x.caption]))
+    out = out.map((sc) => {
+      if (!plainScene(sc)) return sc
+      const photo = next()
+      if (!photo) return null
+      used.add(photo)
+      const line = captionOf2.get(photo)
+      return { ...sc, photo, say: sc.say || (line ? `${line.replace(/[.!]+$/, '')}.` : '') }
+    }).filter(Boolean)
+    return out.slice(0, most)
+  }
   const unseen = []
   let out = []
   for (const sc of scenes) {
@@ -1825,6 +1863,20 @@ export function adCut(scenes, secs = 4, target = 32) {
 // Opens with a question in big words, then teaches: what it is, why people use
 // it, the questions buyers ask, and where to get it. Without the AI it is
 // built from the listing alone (its description, benefits and questions).
+// The written scenes' photos, each used once: a scene whose photo is taken
+// (or not given) gets the next photo nobody has used yet.
+function freshPhotos(scenes, photos) {
+  const used = new Set()
+  const pick = (want) => {
+    const u = want >= 0 ? photos[want] : null
+    if (u && !used.has(u)) { used.add(u); return u }
+    const free = photos.find((x) => !used.has(x))
+    if (free) { used.add(free); return free }
+    return u || photos[0] || null
+  }
+  return scenes.map((x) => pick(x.photo))
+}
+
 export function explainScenes(item, kind, written = null) {
   const photos = (item.images || []).filter(Boolean)
   const pic = (i) => photos[i % Math.max(1, photos.length)] || null
@@ -1834,7 +1886,8 @@ export function explainScenes(item, kind, written = null) {
   const q = written?.question || (kind === 'vehicle' ? `Is the ${name} right for you?` : `What is a ${String(item.name || '').replace(/^(a|an|the)\s+/i, '').toLowerCase()}?`)
   const out = [{ type: 'mbig', kicker: kind === 'vehicle' ? 'Before you buy' : 'Did you know?', lines: [shortLine(q, 60)], line: shortLine(q, 60), sub: '', say: q, photo: null }]
   if (written?.scenes?.length) {
-    written.scenes.forEach((x, i) => out.push({ kicker: x.kicker || '', line: shortLine(x.line, 70), sub: '', say: x.say || `${x.line}.`, photo: x.photo >= 0 ? photos[x.photo] || pic(i) : pic(i + 1) }))
+    const fresh = freshPhotos(written.scenes, photos)
+    written.scenes.forEach((x, i) => out.push({ kicker: x.kicker || '', line: shortLine(x.line, 70), sub: '', say: x.say || `${x.line}.`, photo: fresh[i] }))
   } else {
     const desc = sentences(item.description || item.short_description || '').slice(0, 1)
     if (desc[0]) out.push({ kicker: 'What it is', line: shortLine(desc[0], 70), sub: '', say: `${desc[0]}.`, photo: pic(0) })
@@ -1873,7 +1926,7 @@ export function featureGroups(v, most = 4) {
   const rest = order.filter((g) => !own.includes(g)).flatMap((g) => by[g])
   const scene = (g, all) => {
     const [kicker, say] = GROUP_SAY[g]
-    return { group: g, kicker, shown: all.slice(0, 3), more: all.length > 3, say: say(andList(all.slice(0, 6).map((x) => (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)))) }
+    return { group: g, kicker, all, shown: all.slice(0, 3), more: all.length > 3, say: say(andList(all.slice(0, 6).map((x) => (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)))) }
   }
   return [...own.map((g) => scene(g, by[g])), ...(rest.length ? [scene(own.length ? 'other' : (order[0] || 'other'), rest)] : [])]
 }
@@ -1888,7 +1941,8 @@ export function pitchScenes(item, kind, written = null) {
   if (!written?.scenes?.length) return null
   const out = []
   if (written.question) out.push({ type: 'mbig', kicker: kind === 'vehicle' ? 'ZaMarket Motors' : 'On ZaMarket', lines: [shortLine(written.question, 60)], line: shortLine(written.question, 60), sub: '', say: written.question, photo: null })
-  written.scenes.forEach((x, i) => out.push({ kicker: x.kicker || '', line: shortLine(x.line, 70), sub: '', say: x.say || `${x.line}.`, photo: x.photo >= 0 ? photos[x.photo] || pic(i) : pic(i + 1) }))
+  const fresh = freshPhotos(written.scenes, photos)
+  written.scenes.forEach((x, i) => out.push({ kicker: x.kicker || '', line: shortLine(x.line, 70), sub: '', say: x.say || `${x.line}.`, photo: fresh[i] }))
   out.push({
     kicker: kind === 'vehicle' ? 'Asking price' : 'Get it on ZaMarket', line: name, sub: [price, note].filter(Boolean).join(' · '),
     say: `${name}${price ? `, asking ${price}${note ? `, ${note.toLowerCase()}` : ''}` : ''}. ${kind === 'vehicle' ? 'Message us on WhatsApp to arrange a viewing.' : 'Order it on ZaMarket today.'}`,
