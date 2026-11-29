@@ -47,7 +47,7 @@ export default function Leads() {
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState(null)
   const [adding, setAdding] = useState(false)
-  const { data, loading, reload } = useData(() => q(
+  const { data, loading, error, reload } = useData(() => q(
     supabase.from('leads').select('*,owner:profiles(full_name),campaign:campaigns(name,code),magnet:lead_magnets(name)').order('updated_at', { ascending: false }).limit(1000)
   ).then(async (rows) => {
     const vendors = await q(supabase.from('public_vendors').select('id,business_name'))
@@ -98,9 +98,11 @@ export default function Leads() {
         </div>
       </div>
 
-      {loading ? <Loading /> : rows.length === 0 ? (
+      {loading ? <Loading /> : error ? (
+        <div className="card" role="alert"><strong>The leads could not be loaded.</strong><p className="small muted">{error}</p><button type="button" className="btn small" onClick={reload}>Try again</button></div>
+      ) : rows.length === 0 ? (
         <Empty title={stage === 'open' ? 'No open leads here' : `No ${stage} leads`}>
-          {stage === 'open' ? 'Leads arrive from checkout, lead magnets and "tell me when it\'s back" requests. You can also add one yourself.' : ''}
+          {stage === 'open' ? 'Leads arrive when someone types their name and number at checkout and stops, applies to be an affiliate or seller, makes a request on a shop, claims a free offer or asks to be told when something is back. You can also add one yourself.' : ''}
         </Empty>
       ) : (
         <div className="lead-list">
