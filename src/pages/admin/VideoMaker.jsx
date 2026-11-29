@@ -178,8 +178,8 @@ export default function VideoMaker() {
   // "Sell it": the AI writes a persuasive advert from the real facts.
   const pitching = style === 'pitch' && (kind === 'product' || kind === 'vehicle')
   // How a lunch video opens (remembered on this phone).
-  const [opening, setOpening] = useState(() => { try { return localStorage.getItem('zm-video-opening') || 'food' } catch { return 'food' } })
-  const chooseOpening = (v) => { setOpening(v); try { localStorage.setItem('zm-video-opening', v) } catch { /* ignore */ } }
+  const [opening, setOpening] = useState(() => { try { return localStorage.getItem('zm-video-opening-v2') || 'busy' } catch { return 'busy' } })
+  const chooseOpening = (v) => { setOpening(v); try { localStorage.setItem('zm-video-opening-v2', v) } catch { /* ignore */ } }
   const subject = useMemo(() => {
     const base = named0()
     return base && kind === 'lunch' ? { ...base, opening } : base
@@ -191,7 +191,7 @@ export default function VideoMaker() {
     }
   }, [pick, showSeller, sellerName, kind, opening])
   const parts = useMemo(() => (subject ? videoParts(subject, kind, link) : null), [subject, kind, link])
-  const draftKey = pick ? `zm-video-v5-${kind}-${pick.id}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : ''}` : ''
+  const draftKey = pick ? `zm-video-v6-${kind}-${pick.id}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : ''}` : ''
   const [editing, setEditing] = useState(false)
   const [motion, setMotionState] = useState(() => defaultMotion(kind))
   // The full video, or the ~30-second ad cut of it.
@@ -227,18 +227,16 @@ export default function VideoMaker() {
   // video as an offer, from the plan's own facts and photos.
   const aiKind = kind === 'vehicle' || kind === 'product' || kind === 'lunch'
   const [aiCaption, setAiCaption] = useState('')
-  const lunchKey = pick && kind === 'lunch' ? `zm-lunch-ai-v2-${pick.id}-${showSeller ? 'named' : 'za'}-${JSON.stringify([pick.title, pick.dishes, pick.cover_url, pick.in_the_box, pick.group_discounts, pick.day_discounts, pick.trial_first, pick.guarantee, pick.cutoff_hour, pick.delivery_windows]).length}` : ''
+  const lunchKey = pick && kind === 'lunch' ? `zm-lunch-ai-v3-${pick.id}-${showSeller ? 'named' : 'za'}-${JSON.stringify([pick.title, pick.dishes, pick.cover_url, pick.in_the_box, pick.group_discounts, pick.day_discounts, pick.trial_first, pick.guarantee, pick.cutoff_hour, pick.delivery_windows]).length}` : ''
   const applyLunch = (r) => {
     const written = (r.scenes || []).map((x) => sceneFrom({ scene: { kicker: x.kicker, line: x.line, sub: x.sub, say: x.say } }, x.photo_url || null))
-    // The offer card goes after the food; the booking steps and "need another
-    // day?" close the video, whatever the AI wrote.
-    // The 12:30 opening first; then the AI's scenes about the food, the cook
-    // and the savings; then the week menu, the delivery and the offer card;
-    // the booking steps and "need another day?" close it.
+    // The pain-point opening, what it is and who cooks it; then the AI's
+    // scenes about the food; the week menu and the offer card; the AI's
+    // "nothing to lose" scene; "how to order" closes it.
     const fixed = parts.starter.filter((x) => x.fixed)
     const slot = (n) => fixed.filter((x) => (x.slot || (x.type === 'offer' ? 'after' : 'close')) === n)
-    const food = Math.min(written.length, 2)
-    const list = [...slot('open'), ...written.slice(0, food), ...slot('after'), ...written.slice(food), ...slot('close')].map((x) => ({ ...x, id: x.id || sceneFrom({ scene: {} }).id }))
+    const food = Math.min(written.length, 1)
+    const list = [...slot('open'), ...slot('story'), ...written.slice(0, food), ...slot('after'), ...written.slice(food), ...slot('close')].map((x) => ({ ...x, id: x.id || sceneFrom({ scene: {} }).id }))
     setScenes(list); setOpen(null)
     setAiCaption(r.caption ? `${r.caption}\n${link}` : '')
     setAi({ state: 'done', lunch: true, count: list.length })
@@ -649,7 +647,7 @@ export default function VideoMaker() {
               <div className="vx-pace">
                 <span>Seller’s name</span>
                 <div className="vx-tabs">{[[false, 'Only ZaMarket'], [true, `Show ${sellerName.length > 22 ? `${sellerName.slice(0, 20)}…` : sellerName}`]].map(([v, l]) => <button key={String(v)} type="button" disabled={!!busy} className={showSeller === v ? 'on' : ''} onClick={() => nameSeller(v)}>{l}</button>)}</div>
-                <small className="vx-muted">{showSeller ? `The video names ${sellerName}. Remembered for this seller.` : 'The video shows only ZaMarket; the seller is not named in the words, the voice or the caption. Remembered for this seller.'}</small>
+                <small className="vx-muted">{showSeller ? `The video names ${sellerName}. Remembered for this seller.` : `The video shows only ZaMarket; the seller is not named in the words, the voice or the caption. Remembered for this seller.${kind === 'lunch' ? ' Tip: people trust a lunch more when they know who cooks it. With the seller’s OK, show their name.' : ''}`}</small>
               </div>
             )}
             {(kind === 'product' || kind === 'vehicle') && (
@@ -668,10 +666,10 @@ export default function VideoMaker() {
             )}
             {hasOpening(script.slides) && (
               <div className="vx-pace">
-                <span>Opening sound</span>
+                <span>Sound effects</span>
                 <div className="vx-tabs">{[[true, 'On'], [false, 'Off']].map(([v, l]) => <button key={l} type="button" disabled={!!busy} className={ticks === v ? 'on' : ''} onClick={() => chooseTicks(v)}>{l}</button>)}</div>
                 <button type="button" className="btn small" onClick={() => playOpening(script.slides[0])}>▶ Listen</button>
-                <small className="vx-muted">{ticks ? 'Sound effects that make people stop scrolling (no music): a whoosh and a deep hit as the words land, or the ticking clock. They play over your voice and any nasheed.' : 'The opening is silent.'}</small>
+                <small className="vx-muted">{ticks ? 'Sound effects only where something lands (no music): a whoosh and a deep hit in the opening (or the ticking clock), a pop as the price appears, a bright chime on “nothing to lose”. They play over your voice and any nasheed.' : 'No sound effects.'}</small>
               </div>
             )}
             <div className="vx-pace">
@@ -1124,8 +1122,8 @@ function nextFor(items, plan, skip = []) {
 }
 
 const OPENINGS = [
-  ['food', 'Food first', 'Your best dish fills the screen from the very first second, and “Lunch at work, sorted for the week.” lands word by word with the price. The strongest for adverts: food stops the scroll.'],
-  ['busy', 'Busy day', '“Meetings. Deadlines. No time for lunch?” lands line by line, then the food rises in with the answer. Speaks straight to busy working people.'],
+  ['busy', 'Busy day', '“Meetings. Deadlines. No time for lunch?” lands line by line, then the food rises in with the answer. Starts with the pain busy working people feel, so they keep watching.'],
+  ['food', 'Food first', 'Your best dish fills the screen from the very first second, and “Lunch at work, sorted for the week.” lands word by word with the price.'],
   ['clock', '12:30 clock', 'A ticking clock runs to 12:30, “What’s for lunch today?”, then the food rises in.'],
 ]
 

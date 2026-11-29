@@ -7,7 +7,19 @@ import { clockSwitch, sceneSeconds } from './listingVideo'
 const RATE = 48000
 
 const OPENINGS = ['clock', 'hookfood', 'hookbusy', 'mwall', 'mbig']
-export const hasOpening = (slides) => OPENINGS.includes(slides?.[0]?.type) || slides?.some((x) => x.type === 'clock')
+// Sound effects on the moments that matter later in the video, only where
+// something really lands: the price reveal (a pop), the "nothing to lose"
+// promise (a bright chime), a new idea sweeping in (a whoosh).
+export const SFX = ['pop', 'chime', 'whoosh']
+export function sceneSfx(s) {
+  if (!s || OPENINGS.includes(s.type)) return ''
+  if (SFX.includes(s.sfx)) return s.sfx
+  if (s.sfx === 'none') return ''
+  if (s.type === 'offer') return 'pop'
+  if (/nothing to lose|that lunch is free|money back|refund/i.test(`${s.kicker || ''} ${s.line || ''}`)) return 'chime'
+  return ''
+}
+export const hasOpening = (slides) => OPENINGS.includes(slides?.[0]?.type) || slides?.some((x) => x.type === 'clock' || sceneSfx(x))
 
 // The sounds each opening plays, at moments in the scene (seconds).
 function cues(s) {
@@ -47,9 +59,17 @@ export function openingMoments(slides, timeAt, length) {
     const st = timeAt(t)
     const i = Math.floor(st / S)
     const s = slides[i]
-    if (!s || !OPENINGS.includes(s.type)) { lastScene = i; continue }
+    const fx = sceneSfx(s)
+    if (!s || (!OPENINGS.includes(s.type) && !fx)) { lastScene = i; continue }
     const local = st - i * S
     if (i !== lastScene) { lastTick = -1; lastLocal = -1 }
+    if (fx) {
+      // The whoosh as the scene sweeps in; the pop and chime as its words land.
+      const at = fx === 'whoosh' ? 0.001 : fx === 'pop' ? 0.32 : 0.4
+      if (lastLocal < at && local >= at) out.push({ t, kind: fx })
+      lastScene = i; lastLocal = local
+      continue
+    }
     if (s.type === 'clock') {
       const n = Math.floor(local * 5) // five ticks a second while the hands run
       if (local < run + 0.2 && n !== lastTick) { out.push({ t, kind: n % 2 ? 'tock' : 'tick' }); lastTick = n }
@@ -72,6 +92,32 @@ function addTick(d, at, tock) {
     const body = Math.exp(-x / 0.02)
     const noise = Math.random() * 2 - 1; const hp = noise - prev; prev = noise
     d[start + n] += 0.46 * click * Math.sin(2 * Math.PI * f * x) + 0.24 * click * hp + 0.26 * body * Math.sin(2 * Math.PI * 190 * x)
+  }
+}
+
+// A bright, round "pop": the price lands.
+function addPop(d, at) {
+  const start = Math.round(at * RATE)
+  const len = Math.round(0.18 * RATE)
+  let phase = 0
+  for (let n = 0; n < len && start + n < d.length; n += 1) {
+    const x = n / RATE
+    const f = 320 + 900 * Math.exp(-x / 0.012) // a quick downward sweep, like a cork
+    phase += 2 * Math.PI * f / RATE
+    d[start + n] += 0.6 * Math.exp(-x / 0.035) * Math.sin(phase) + 0.35 * Math.exp(-x / 0.08) * Math.sin(2 * Math.PI * 95 * x)
+  }
+}
+
+// A clear, happy two-note chime ("ding-ding"): the promise that takes the worry away.
+function addChime(d, at) {
+  for (const [delay, f] of [[0, 1318.5], [0.11, 1975.5]]) {
+    const start = Math.round((at + delay) * RATE)
+    const len = Math.round(0.9 * RATE)
+    for (let n = 0; n < len && start + n < d.length; n += 1) {
+      const x = n / RATE
+      const env = Math.min(1, x / 0.003) * Math.exp(-x / 0.28)
+      d[start + n] += 0.22 * env * (Math.sin(2 * Math.PI * f * x) + 0.35 * Math.sin(2 * Math.PI * f * 2.01 * x) + 0.15 * Math.sin(2 * Math.PI * f * 3 * x))
+    }
   }
 }
 
@@ -110,6 +156,8 @@ export function openingTrack(slides, timeAt, length) {
   for (const m of moments) {
     if (m.kind === 'tick' || m.kind === 'tock') addTick(d, m.t, m.kind === 'tock')
     else if (m.kind === 'thump') addThump(d, m.t)
+    else if (m.kind === 'pop') addPop(d, m.t)
+    else if (m.kind === 'chime') addChime(d, m.t)
     else addWhoosh(d, m.t)
   }
   return buf

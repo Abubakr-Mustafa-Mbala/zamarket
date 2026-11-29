@@ -43,11 +43,11 @@ test('a video being made can be cancelled', () => {
   assert.match(read('src/pages/admin/VideoMaker.jsx'), /onClick=\{\(\) => cancelVideo\(v\.id\)\}>Cancel/)
 })
 
-test('lunch openings: food first by default, busy day, or the clock', () => {
+test('lunch openings: the busy-day pain point by default, food first, or the clock', () => {
   const lv = read('src/lib/listingVideo.js')
-  assert.match(lv, /openings\[item\.opening\] \|\| \(item\.opening === 'clock' \? null : openings\.food\)/)
+  assert.match(lv, /openings\[item\.opening\] \|\| \(item\.opening === 'clock' \? null : openings\.busy\)/)
   for (const f of ['function drawHookFood', 'function drawHookBusy']) assert.ok(lv.includes(f), f)
-  assert.match(read('src/pages/admin/VideoMaker.jsx'), /localStorage\.getItem\('zm-video-opening'\) \|\| 'food'/)
+  assert.match(read('src/pages/admin/VideoMaker.jsx'), /localStorage\.getItem\('zm-video-opening-v2'\) \|\| 'busy'/)
 })
 
 test('cancelling never marks the phone as unable to make videos quickly', () => {

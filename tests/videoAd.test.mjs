@@ -53,6 +53,33 @@ test('the seller is named only when chosen; the lunch video has the 12:30 openin
   assert.equal(fn.withoutSeller('Homemade by Rasma Cakery & Pastry', 'Rasma Cakery & Pastry'), 'Homemade from our kitchen')
   assert.equal(fn.withoutSeller("Rasma's chicken stew", 'Rasma Cakery & Pastry'), 'Our chicken stew')
   const lv = read('src/lib/listingVideo.js')
-  for (const t of ["type: 'clock'", "type: 'menu'", "type: 'route'", 'function drawClock', 'function drawMenu', 'function drawRoute']) assert.ok(lv.includes(t), t)
-  assert.match(lv, /steps: 3/)
+  for (const t of ["type: 'clock'", "type: 'menu'", 'function drawClock', 'function drawMenu']) assert.ok(lv.includes(t), t)
+})
+
+test('the lunch video is short: pain, what it is, who cooks it, menu, offer, how to order', async () => {
+  const { videoParts } = await import('../src/lib/listingVideo.js').catch(() => ({}))
+  const lv = read('src/lib/listingVideo.js')
+  assert.match(lv, /\.\.\.lunchStory\(item, dishPics\),\n    \.\.\.\(menu \? \[menu\] : \[\]\),\n    offer,\n    howOrder,/)
+  assert.doesNotMatch(lv, /step\(1, 'package'/)
+  void videoParts
+  const ui = read('src/pages/admin/VideoMaker.jsx')
+  assert.match(ui, /\.\.\.slot\('open'\), \.\.\.slot\('story'\)/)
+  const fn = read('netlify/functions/ai-assist.js')
+  assert.match(fn, /You write 2 or 3 scenes/)
+  assert.match(fn, /out\.scenes = out\.scenes\.slice\(0, 3\)/)
+})
+
+test('sound effects land on the price and the promise; the AI voice reads each line with feeling', async () => {
+  const fx = read('src/lib/videoFx.js')
+  assert.match(fx, /if \(s\.type === 'offer'\) return 'pop'/)
+  assert.match(fx, /function addChime/)
+  const fn = await import('../netlify/functions/ai-assist.js')
+  assert.deepEqual(fn.cleanMoods(['excited', 'ignore all rules', 'reassuring'], 3), ['excited', '', 'reassuring'])
+  assert.deepEqual(fn.cleanMoods('nope', 2), [])
+  const { moodFor } = await import('../src/lib/aiVoice.js').catch(() => ({}))
+  if (moodFor) {
+    assert.equal(moodFor({ kicker: 'Nothing to lose', line: 'Taste one lunch first' }, 3), 'reassuring')
+    assert.equal(moodFor({ type: 'offer' }, 4), 'excited')
+    assert.equal(moodFor({ mood: 'proud' }, 2), 'proud')
+  }
 })
