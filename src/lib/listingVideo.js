@@ -1805,8 +1805,17 @@ export function applyPhotoMatch(scenes, match, images, { extra = [], most = 10, 
     // The other photos: a different side of the car each time.
     const captionOf2 = new Map((match.photos || []).filter((x) => x.caption).map((x) => [images[x.index], x.caption]))
     const rest = images.map((u, i) => ({ u, i })).filter((x) => x.u && !used.has(x.u) && kindOf.get(x.i) !== 'document').sort((a, b) => rankOf(a.i) - rankOf(b.i))
-      .map((x) => { const line = captionOf2.get(x.u); return { id: sceneId(), kicker: '', line: '', sub: '', say: line ? `${line.replace(/[.!]+$/, '')}.` : '', photo: x.u } })
-    return [...head, ...featureScenes, ...card, ...rest].slice(0, Math.max(most, head.length + featureScenes.length + card.length + 2))
+      .map((x) => {
+        // With the AI's few words about the photo ("Spacious boot"), it is
+        // shown like a feature, in the same count; without, just the photo.
+        const line = String(captionOf2.get(x.u) || '').replace(/[.!]+$/, '').trim()
+        return line && line.length <= 48
+          ? { id: sceneId(), kicker: '', line: line.replace(/^./, (c) => c.toUpperCase()), sub: '', say: `${line.replace(/^./, (c) => c.toUpperCase())}.`, photo: x.u, feature: true, checked: true, ai: 'yes' }
+          : { id: sceneId(), kicker: '', line: '', sub: '', say: line ? `${line}.` : '', photo: x.u }
+      })
+    // The full video shows every photo (up to 16 scenes); the 30-second ad
+    // picks the best of them.
+    return [...head, ...featureScenes, ...card, ...rest].slice(0, Math.max(most, 16))
   }
   const unseen = []
   let out = []
