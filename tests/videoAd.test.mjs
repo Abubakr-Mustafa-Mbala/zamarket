@@ -177,3 +177,10 @@ test('car videos show each feature on its own photo, in sync, each photo once', 
   assert.match(lv, /Features seen in the same photo are said together in one scene/)
   assert.match(lv, /const SHOW_SAY = \{/)
 })
+
+test('car videos: whole photo by default (never cut off), a walk round the car in a buyer\'s order', () => {
+  const lv = read('src/lib/listingVideo.js')
+  assert.match(lv, /\['whole', 'Whole photo'\]/)
+  assert.match(lv, /kind === 'vehicle' \? 'whole'/)
+  assert.match(lv, /A walk round the car/)
+})

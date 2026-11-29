@@ -241,9 +241,9 @@ export default function VideoMaker() {
   const pickTone = (v) => { setAiTone(v); try { localStorage.setItem('zm-video-ai-tone', v) } catch { /* ignore */ } }
   const [hearing, setHearing] = useState(null)
   const chooseShort = (v) => { setShort(v); try { localStorage.setItem('zm-video-ad', v ? '1' : '0') } catch { /* ignore */ } }
-  useEffect(() => { let m = null; try { m = localStorage.getItem(`zm-video-motion-${kind}`) } catch { /* ignore */ } setMotionState(m || defaultMotion(kind)) }, [kind])
+  useEffect(() => { let m = null; try { m = localStorage.getItem(`zm-video-motion2-${kind}`) } catch { /* ignore */ } setMotionState(m || defaultMotion(kind)) }, [kind])
   setMotion(motion)
-  const chooseMotion = (m) => { setMotionState(m); try { localStorage.setItem(`zm-video-motion-${kind}`, m) } catch { /* ignore */ } }
+  const chooseMotion = (m) => { setMotionState(m); try { localStorage.setItem(`zm-video-motion2-${kind}`, m) } catch { /* ignore */ } }
   const [scenes, setScenes] = useState([])
   const [open, setOpen] = useState(null)
   const [choosing, setChoosing] = useState(null)

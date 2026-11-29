@@ -308,8 +308,11 @@ export const pace = () => SLIDE
 // How the photos move. Cars look great zooming in; a product photo is shown
 // whole and still, so nothing is cut off or swimming about.
 let MOTION = 'zoom'
-export const MOTIONS = [['zoom', 'Zoom in'], ['gentle', 'Gentle'], ['still', 'Still']]
-export const defaultMotion = (kind) => (kind === 'vehicle' ? 'zoom' : kind === 'lunch' ? 'gentle' : 'still')
+export const MOTIONS = [['whole', 'Whole photo'], ['zoom', 'Zoom in'], ['gentle', 'Gentle'], ['still', 'Still']]
+// "Whole photo": every photo shown complete (a car is never cut off at the
+// bumpers), moving in slowly over a soft blur of itself.
+let PUSH = 0
+export const defaultMotion = (kind) => (kind === 'vehicle' ? 'whole' : kind === 'lunch' ? 'gentle' : 'still')
 export function setMotion(m) { MOTION = MOTIONS.some(([k]) => k === m) ? m : 'zoom' }
 
 export const videoLength = (slides) => slides.length * SLIDE + END
@@ -337,7 +340,7 @@ function fill(ctx, img, x, y, w, h, z = 1, px = 0, py = 0) {
 }
 // A photo whole inside a box (nothing cut), centred.
 function fit(ctx, img, x, y, w, h) {
-  const r = Math.min(w / img.width, h / img.height)
+  const r = Math.min(w / img.width, h / img.height) * (1 + 0.06 * PUSH)
   ctx.drawImage(img, x + (w - img.width * r) / 2, y + (h - img.height * r) / 2, img.width * r, img.height * r)
 }
 
@@ -360,7 +363,8 @@ function drawScene(ctx, slides, imgs, i, local) {
   const img = Array.isArray(imgs[i]) ? null : imgs[i]
   const p = Math.min(1, local / SLIDE)
   const look = lookOf(slides, i)
-  const still = MOTION === 'still'
+  const still = MOTION === 'still' || MOTION === 'whole'
+  PUSH = MOTION === 'whole' ? ease(p) : 0
   const soft = MOTION === 'gentle'
   ctx.fillStyle = '#0E1013'; ctx.fillRect(0, 0, W, H)
   if (look === 'collage') { const list = imgs[i]; drawCollage(ctx, Array.isArray(list) ? list.filter(Boolean) : [list].filter(Boolean), s, local); return wordsBottom(ctx, s, local, { gradient: false }) }
@@ -1301,7 +1305,7 @@ function drawWhole(ctx, img, s) {
   ctx.fillStyle = 'rgba(14,16,19,.55)'; ctx.fillRect(0, 0, W, H)
   const words = s.line || s.kicker || s.type
   const top = 200; const bottom = words ? H - 600 : H - 200
-  const k = Math.min((W - 96) / img.width, (bottom - top) / img.height)
+  const k = Math.min((W - 96) / img.width, (bottom - top) / img.height) * (1 + 0.06 * PUSH)
   const dw = img.width * k; const dh = img.height * k
   const x = (W - dw) / 2; const y = top + (bottom - top - dh) / 2
   ctx.save(); roundRect(ctx, x, y, dw, dh, 28); ctx.clip(); ctx.drawImage(img, x, y, dw, dh); ctx.restore()
@@ -1786,18 +1790,13 @@ export function applyPhotoMatch(scenes, match, images, { extra = [], most = 10, 
     for (const [i, g] of [...byPhoto.entries()].filter(([i]) => used.has(url(i)))) unseenF.push(...g.feats)
     const lower = (x) => (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)
     const the = (f) => `the ${lower(f)}`
-    let lastKind = ''
-    const featureScenes = shows.map(([i, g], n) => {
+    const featureScenes = shows.map(([i, g]) => {
       const photo = url(i); used.add(photo)
       // The kind of feature most of this photo's features are.
       const count = {}
       for (const f of g.feats) { const k = groupOf.get(f.toLowerCase()) || 'other'; count[k] = (count[k] || 0) + 1 }
       const kind = Object.keys(count).sort((a, b) => count[b] - count[a])[0]
-      const [kicker, sayOne] = SHOW_SAY[kind] || SHOW_SAY.other
-      // The same kind twice in a row: the second one just carries on.
-      const sayIt = n > 0 && kind === lastKind ? (l) => `And ${l}.` : sayOne
-      lastKind = kind
-      return { id: sceneId(), kicker: n === 0 ? 'Highlights' : kicker, line: g.feats.slice(0, 3).join(' · '), sub: '', say: sayIt(andList(g.feats.slice(0, 5).map(the))), photo, feature: true, checked: g.sure, ai: g.sure ? 'yes' : 'maybe', ...(g.seen ? { seen: true } : {}) }
+      return { id: sceneId(), kind, list: andList(g.feats.slice(0, 5).map(the)), kicker: '', line: g.feats.slice(0, 3).join(' · '), sub: '', say: '', photo, feature: true, checked: g.sure, ai: g.sure ? 'yes' : 'maybe', ...(g.seen ? { seen: true } : {}) }
     })
     const spare = images.map((u, i) => ({ u, i })).filter((x) => x.u && !used.has(x.u) && kindOf.get(x.i) !== 'document').sort((a, b) => rankOf(a.i) - rankOf(b.i))[0]?.u
     if (unseenF.length && spare) used.add(spare)
@@ -1815,7 +1814,25 @@ export function applyPhotoMatch(scenes, match, images, { extra = [], most = 10, 
       })
     // The full video shows every photo (up to 16 scenes); the 30-second ad
     // picks the best of them.
-    return [...head, ...featureScenes, ...card, ...rest].slice(0, Math.max(most, 16))
+    // A walk round the car, as a buyer would look at it: front, side, back,
+    // wheels, then inside, seats, boot and engine; each feature where its
+    // photo comes. "Highlights" marks the first feature.
+    const idxOf = new Map(images.map((u, i) => [u, i]))
+    const tour = [...featureScenes, ...rest].map((sc, n) => ({ sc, n, r: rankOf(idxOf.get(sc.photo)) })).sort((a, b) => a.r - b.r || a.n - b.n).map((x) => x.sc)
+    // The words for each feature scene, in the order they now play: the
+    // same kind twice in a row just carries on ("And the…").
+    let marked = false; let lastKind = ''
+    const walked = tour.map((sc) => {
+      if (!featureScenes.includes(sc)) { lastKind = ''; return sc }
+      const [kicker, sayOne] = SHOW_SAY[sc.kind] || SHOW_SAY.other
+      const say = sc.kind === lastKind ? `And ${sc.list}.` : sayOne(sc.list)
+      lastKind = sc.kind
+      const { kind: _k, list: _l, ...rest2 } = sc
+      const out = { ...rest2, kicker: marked ? kicker : 'Highlights', say }
+      marked = true
+      return out
+    })
+    return [...head, ...walked, ...card].slice(0, Math.max(most, 18))
   }
   const unseen = []
   let out = []
