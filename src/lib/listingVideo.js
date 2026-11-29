@@ -95,7 +95,7 @@ function lunchScript(item, link) {
   // The week and the offer.
   slides.push(...at('after'))
   // Nothing to lose, in one scene.
-  if (item.trial_first || item.guarantee) slides.push({ kicker: 'Nothing to lose', line: item.trial_first ? 'First time? Taste one lunch first' : 'Late or not as described? That lunch is free', sub: item.trial_first && item.guarantee ? 'Late or not as described? It is free' : '', photo: dishPics[2] || kitchen || item.cover_url, sfx: 'chime', mood: 'reassuring', say: [item.trial_first ? 'First time? Pay for your first lunch, and the other days after you have tasted it.' : '', item.guarantee ? 'And if a lunch is late or not as described, that lunch is free.' : ''].filter(Boolean).join(' ') })
+  if (item.trial_first || item.guarantee) slides.push({ kicker: 'Nothing to lose', line: item.trial_first ? 'Taste one lunch first' : 'Late or not as described? That lunch is free', sub: item.trial_first && item.guarantee ? 'Late or wrong? It’s free' : '', photo: dishPics[2] || kitchen || item.cover_url, sfx: 'chime', mood: 'reassuring', say: [item.trial_first ? 'Not sure yet? Try one lunch first. Love it? Then book the rest of your week.' : '', item.guarantee ? 'And if a lunch is ever late, or not as described, that lunch is on us.' : ''].filter(Boolean).join(' ') })
   slides.push(...at('close'))
   const voice = slides.map((x) => x.say).filter(Boolean).join(' ')
   const out = slides.map((x) => ({ kicker: '', line: '', sub: '', ...x }))
@@ -103,33 +103,34 @@ function lunchScript(item, link) {
     captionFor(item.title || item.name, from ? `From ${from} a lunch` : '', '', [`Homemade lunch, delivered to your office${when ? ` (${when})` : ''}`, seller ? `Cooked by ${seller}, fresh on the day` : 'Cooked fresh on the day you booked', 'Order once for the whole week', ...(team.length ? [`Team orders: ${team[0].min}+ lunches ${team[0].pct}% off`] : []), ...(item.trial_first ? ['First time? Taste one lunch first'] : [])], link, ['#LusakaLunch', '#OfficeLunch', '#ZaMarket']), 24))
 }
 
-// The cook, from the "Who cooks" box on the lunch plan. Most cooks introduce
-// themselves ("I'm Halima, owner and head baker at …"): the video then says
-// "Meet Halima, owner and head baker at …" and quotes their own words about
-// how they cook (fresh, clean kitchen, years, training), never rewritten.
-const TRUST = /fresh|clean|hygien|kitchen|years?|certificate|trained|qualified|ingredients|love|every day|daily/i
-export function cookStory(text) {
-  const parts = String(text || '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean)
-  if (!parts.length) return { name: '', role: '', line: '', say: '' }
-  const intro = parts[0].match(/^(?:[Hh](?:i|ello)[,!]?\s+)?(?:[Ii] am|[Ii]['’]m|[Mm]y name is)\s+([A-Z][\p{L}'’-]+(?:\s+[A-Z][\p{L}'’-]+)?)(?:\s*,\s*|\s+(?:and\s+)?[Ii]\s+am\s+|\s+)?([^.!?]*)[.!?]?$/u)
+// The cook, from the "Who cooks" box on the lunch plan. Only their name is
+// taken as written ("I'm Halima, owner and head baker at …"); the video then
+// says something warm about them, built only from what the box really says
+// (years, training, a clean kitchen, cooking fresh, cooking with love). The AI
+// can write this line instead (cook_praise), under the same rule.
+export function cookFacts(text) {
+  const all = String(text || '').replace(/\s+/g, ' ').trim()
+  const first = all.split(/(?<=[.!?])\s+/)[0] || ''
+  const intro = first.match(/^(?:[Hh](?:i|ello)[,!]?\s+)?(?:[Ii] am|[Ii]['’]m|[Mm]y name is)\s+([A-Z][\p{L}'’-]+(?:\s+[A-Z][\p{L}'’-]+)?)(?:\s*,\s*|\s+(?:and\s+)?[Ii]\s+am\s+|\s+)?([^.!?]*)[.!?]?$/u)
   const name = intro ? intro[1] : ''
-  const role = intro ? (intro[2] || '').trim().replace(/^(?:the|a)\s+/i, (m) => m.toLowerCase()) : ''
-  const rest = intro ? parts.slice(1) : parts
-  // The quote: the sentences that build trust first, two at most, about 230 characters.
-  const ranked = [...rest.filter((x) => TRUST.test(x)), ...rest.filter((x) => !TRUST.test(x))]
-  let quote = ''
-  for (const x of ranked) { if (!quote) quote = x; else if (quote.length + x.length < 230) { quote = `${quote} ${x}`; break } }
-  if (quote.length > 260) quote = ''
-  const end = (t) => (t && !/[.!?]$/.test(t) ? `${t}.` : t)
-  if (name) {
-    const shortRole = role.length <= 60 ? role : role.split(/\s+in\s+/i)[0]
-    return { name, role, line: shortRole.length <= 60 ? shortRole.replace(/^./, (c) => c.toUpperCase()) : '',
-      say: `Meet ${name}${role ? `, ${role}` : ''}.${quote ? ` In ${name}’s own words: ${end(quote)}` : ''}` }
+  const role = intro ? (intro[2] || '').trim() : ''
+  const m = role.match(/^(?:the\s+|a\s+)?(.*?)\s+(?:at|of)\s+(.+?)(?:\s+in\s+.+)?$/i)
+  const years = all.match(/(\d{1,2})\s*(\+|plus)?\s*years?/i)
+  return {
+    name, title: m ? m[1] : role, business: m ? m[2] : '',
+    years: years ? Number(years[1]) : 0, yearsPlus: !!years?.[2],
+    trained: /certific|diploma|qualified|trained|course/i.test(all), clean: /clean|hygien|spotless/i.test(all),
+    fresh: /fresh/i.test(all), love: /\blove|passion/i.test(all),
   }
-  const first = parts[0].replace(/[.!]+$/, '')
-  let say = parts[0]
-  if (parts[1] && say.length + parts[1].length < 220) say = `${say} ${parts[1]}`
-  return { name: '', role: '', line: first.length <= 64 ? first : '', say: say.length > 260 ? '' : end(say) }
+}
+const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
+export function cookPraise(f, seller = '') {
+  if (!f?.name) return ''
+  const biz = f.business || seller
+  const yrs = f.years ? `${NUM[f.years] || f.years} years of experience${f.yearsPlus ? ' and counting' : ''}` : ''
+  const lead = yrs && f.trained ? `Certified, with ${yrs}, ` : yrs ? `With ${yrs}, ` : f.trained ? 'Properly trained, ' : ''
+  const how = [f.clean ? 'in a spotless kitchen' : '', f.love ? 'and with real love' : ''].filter(Boolean).join(', ')
+  return `Meet ${f.name}${biz ? `, the cook behind ${biz}` : ''}. ${lead}${f.name} cooks every lunch fresh on the day${how ? `, ${how}` : ''}.`
 }
 
 // "What it is" and "who cooks it": the two answers people asked for before
@@ -139,20 +140,19 @@ export function lunchStory(item, dishPics = []) {
   const from = item.from ? money(item.from, { whole: true }) : ''
   const when = lunchWhen(item)
   const kitchen = (item.proof_images || [])[0]
-  const box = String(item.in_the_box || '').replace(/\s+/g, ' ').trim()
-  const what = { fixed: true, slot: 'story', kicker: 'What it is', line: 'Homemade lunch, delivered to your office', sub: [when, from ? `from ${from}` : ''].filter(Boolean).join(' · '),
+  const what = { fixed: true, slot: 'story', kicker: 'Imagine this', line: 'Homemade lunch, brought to your office', sub: [when, from ? `from ${from}` : ''].filter(Boolean).join(' · '),
     photo: (item.cover_url && item.cover_url !== dishPics[0] ? item.cover_url : dishPics[1] || dishPics[0]) || null, mood: 'warm', sfx: 'whoosh',
-    say: `ZaMarket brings a proper homemade lunch to your office${when ? `, between ${when.replace('–', ' and ')}` : ''}${from ? `, from ${from}` : ''}. You choose the days.${box && box.length <= 90 ? ` Every box comes with ${box.replace(/[.]+$/, '')}.` : ''}` }
-  // Who cooks it, in the seller's own words from the lunch plan ("Who cooks"),
-  // when the video names the seller. Two sentences at most, never rewritten.
-  const story = seller ? cookStory(item.about_cook) : { name: '', line: '', say: '' }
-  const who = { fixed: true, slot: 'story', kicker: 'Who cooks it',
-    line: story.name ? `Meet ${story.name}` : seller ? `Cooked by ${seller}` : 'Cooked fresh in our kitchen',
-    sub: story.line || (story.name ? seller : '') || 'On the day you booked, never the day before',
-    photo: kitchen || dishPics[2] || dishPics[1] || item.cover_url || null, mood: 'proud',
-    say: !seller ? 'Our cook makes it fresh on the day you booked, never the day before.'
-      : story.name ? story.say
-        : `Your lunch is cooked by ${seller}. ${story.say || 'Fresh on the day you booked, never the day before.'}` }
+    say: `Now imagine this. Right at lunchtime, a proper homemade meal arrives at your office. No queues. No rushing out. Just good food, made for you.` }
+  // Who cooks it: their name, and warm words about them (never their own
+  // sentences read back). Only when the video names the seller.
+  const f = seller ? cookFacts(item.about_cook) : {}
+  const title = f.title && f.title.length <= 26 ? f.title.replace(/^./, (c) => c.toUpperCase()) : ''
+  const who = { fixed: true, slot: 'story', kicker: title || 'The cook',
+    line: f.name ? `Meet ${f.name}` : seller ? `Cooked by ${seller}` : 'Cooked fresh in our kitchen',
+    sub: (f.name ? f.business || seller : '') || 'Cooked fresh on the day you booked',
+    photo: item.cook_photo || kitchen || dishPics[2] || dishPics[1] || item.cover_url || null, mood: 'proud', sfx: f.name ? 'chime' : '',
+    say: !seller ? 'Our cook makes every lunch fresh on the day you booked, never the day before.'
+      : item.cook_praise || cookPraise(f, seller) || `Your lunch is cooked by ${seller}, fresh on the day you booked, never the day before.` }
   return [what, who]
 }
 
@@ -166,14 +166,14 @@ export function offerScenes(item, dishPics = []) {
   const week = o.week || []
   const from = item.from ? money(item.from, { whole: true }) : ''
   const photos = [...new Set([...dishPics, item.cover_url].filter(Boolean))].slice(0, 3)
-  const offer = { type: 'offer', fixed: true, slot: 'after', kicker: 'WEEKLY LUNCH OFFER', line: 'Your lunch, sorted for the week', week, pkgs: o.pkgs || [], next: !!o.next, photos, photo: photos[0] || null, sfx: 'pop', mood: 'excited',
-    say: o.pkgs?.length ? `Here is the offer. The full working week is ${money(o.pkgs[0].total, { whole: true })}, or choose your own days.` : 'Here is the offer: pick the full week, or just the days you want.' }
+  const offer = { type: 'offer', fixed: true, slot: 'after', kicker: 'WEEKLY LUNCH OFFER', line: 'A whole week of lunches', week, pkgs: o.pkgs || [], next: !!o.next, photos, photo: photos[0] || null, sfx: 'pop', mood: 'excited',
+    say: o.pkgs?.length ? `And the best part? A whole week of lunches is just ${money(o.pkgs[0].total, { whole: true })}. Or pick only the days you want.` : 'And the best part? Book the whole week in one go, or only the days you want.' }
   // The real menu, day by day, each day with its own dish photo.
   const menuDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((l) => { const w = week.find((x) => x.label === l); return w ? { label: l, dish: w.dish || '', photo: w.photo || null } : { label: l, open: false } })
   const menuPhotos = [...new Set(menuDays.map((d) => d.photo).filter(Boolean))]
   const cooking = menuDays.filter((d) => d.open !== false && d.dish)
   const menu = cooking.length >= 2 ? { type: 'menu', fixed: true, slot: 'after', kicker: 'This week’s menu', line: 'Your week, sorted', week: menuDays.map((d) => ({ ...d, pi: d.photo ? menuPhotos.indexOf(d.photo) : -1 })), photos: menuPhotos, photo: null, sub: '', mood: 'hungry',
-    say: `Here is the week: ${cooking.slice(0, 3).map((d) => `${({ Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday' })[d.label]}, ${d.dish}`).join('; ')}${cooking.length > 3 ? ', and more' : ''}.` } : null
+    say: `And this week? ${cooking.slice(0, 3).map((d) => `${({ Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday' })[d.label]}, ${d.dish}`).join('. ')}${cooking.length > 3 ? '. And more' : ''}.${new Set(cooking.map((d) => d.dish.toLowerCase())).size === cooking.length ? ' Something different every day.' : ''}` } : null
   // The opening: the first two seconds decide if people keep watching.
   //   busy  (default) "Meetings. Deadlines. No time for lunch?" — the pain
   //         people feel, then the food rises in
@@ -185,15 +185,15 @@ export function offerScenes(item, dishPics = []) {
   const openings = {
     food: { type: 'hookfood', fixed: true, slot: 'open', kicker: 'Weekly lunch', line: 'Lunch at work,', line2: 'sorted for the week.', sub: priceLine, photo: hero,
       say: 'Lunch at work, sorted for the whole week.', mood: 'excited' },
-    busy: { type: 'hookbusy', fixed: true, slot: 'open', kicker: 'Weekly lunch', punch: ['Meetings.', 'Deadlines.', 'No time for lunch?'], line: 'Homemade lunch, brought to your office', sub: from ? `From ${from} a lunch` : '', photo: hero,
-      say: 'Meetings. Deadlines. And no time for a proper lunch, again?', mood: 'empathetic' },
+    busy: { type: 'hookbusy', fixed: true, slot: 'open', kicker: 'Weekly lunch', punch: ['Meetings.', 'Deadlines.', 'Lunch? Skipped again.'], line: 'There’s a better way.', sub: from ? `From ${from} a lunch` : '', photo: hero,
+      say: 'Meetings. Deadlines. And lunch? Skipped, again.', mood: 'empathetic' },
   }
   const clock = openings[item.opening] || (item.opening === 'clock' ? null : openings.busy) || { type: 'clock', fixed: true, slot: 'open', kicker: 'Weekly lunch', ask: 'What’s for lunch today?', line: 'Your lunch, sorted for the week', sub: from ? `From ${from} a lunch` : '', photo: item.cover_url || dishPics[0] || null,
     say: 'Twelve thirty. What’s for lunch today?', mood: 'curious' }
   // One clear "how to order" scene closes it (no step-by-step tour).
-  const howOrder = { fixed: true, slot: 'close', kicker: 'How to order', line: 'Book once for the whole week', sub: `Order by ${cutoff}:00 the day before${team.length ? ` · ${team[0].min}+ lunches ${team[0].pct}% off` : ''}`,
+  const howOrder = { fixed: true, slot: 'close', kicker: 'Your first lunch', line: 'Book tonight. Enjoy it tomorrow.', sub: `Order by ${cutoff}:00 the day before`,
     photo: dishPics[1] || dishPics[0] || item.cover_url || null, mood: 'inviting',
-    say: `Booking takes a minute: open the link, tap your days and pay by mobile money. Order by ${cutoff} hundred hours the day before.${team.length ? ` Ordering for your team? ${team[0].min} or more lunches get ${team[0].pct} percent off.` : ''}` }
+    say: `Book before ${cutoff} hundred hours tonight, and tomorrow at lunchtime, it is at your office.${team.length ? ` Ordering for the team? ${team[0].min} or more lunches get ${team[0].pct} percent off.` : ''}` }
   return [
     clock,
     ...lunchStory(item, dishPics),
@@ -266,7 +266,7 @@ export function closingLine(kind, slides = []) {
   const said = slides.map((x) => `${x.say || ''}`).join(' ')
   const tail = 'The link is in the description.'
   if (kind === 'vehicle') return `Interested? Message us to ask anything or to book a viewing. ${tail}`
-  if (kind === 'lunch') return `Book your lunches on zamarket dot shop. ${tail}`
+  if (kind === 'lunch') return `Your first lunch is a minute away. Book it on zamarket dot shop. ${tail}`
   if (/kwacha|\bK\s?\d|price/i.test(said)) return `Order it on zamarket dot shop, delivered in Lusaka. ${tail}`
   return `See the price and order on zamarket dot shop. ${tail}`
 }
@@ -1667,7 +1667,7 @@ export function videoParts(item, kind = 'product', link = '') {
     return { photos, blocks, starter, end: base.end, caption: base.caption, endSay: base.endSay }
   }
   const photos = [...new Set((kind === 'lunch'
-    ? [item.cover_url, ...(item.dishList || []).flatMap((d) => d.images || [])]
+    ? [item.cover_url, ...(item.dishList || []).flatMap((d) => d.images || []), item.cook_photo, ...(item.proof_images || []).slice(0, 2)]
     : item.images || []).filter(Boolean))].slice(0, 20)
   const blocks = []
   if (kind === 'vehicle') {

@@ -19,6 +19,7 @@ import { matchPhotos, cachedMatch } from '../../lib/photoMatch'
 import { askAssist } from '../../lib/aiAssist'
 import { listSounds, addSound, addSoundFromLink, removeSound, savedChoice, saveChoice, soundBlob, soundWave } from '../../lib/videoSounds'
 import { DEAL_COLS } from '../public/Lunch'
+import { uploadBlob } from '../../lib/photos'
 import { lunchOfferFacts } from '../../lib/lunchPoster'
 import '../../motors.css'
 
@@ -52,7 +53,7 @@ const pickAudio = () => ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'a
 
 export default function VideoMaker() {
   const toast = useToast()
-  const { profile } = useAuth()
+  const { profile, settings } = useAuth()
   const [kind, setKind] = useState('vehicle')
   const today = PLAN[new Date().getDay()]
   const planned = useRef(null) // what Today's post asked for, applied once the list loads
@@ -184,18 +185,38 @@ export default function VideoMaker() {
   // How a lunch video opens (remembered on this phone).
   const [opening, setOpening] = useState(() => { try { return localStorage.getItem('zm-video-opening-v2') || 'busy' } catch { return 'busy' } })
   const chooseOpening = (v) => { setOpening(v); try { localStorage.setItem('zm-video-opening-v2', v) } catch { /* ignore */ } }
+  // The cook's scene in a lunch video: a picture chosen for videos (kept for
+  // the plan, separate from the real kitchen photos on the lunch page), and
+  // warm words about the cook written by the AI from the "Who cooks" box
+  // (only their name is used as written). Until the AI answers, a line built
+  // from the same facts is used.
+  const [cookPics, setCookPics] = useState(null)
+  const cookPhoto = kind === 'lunch' && pick ? ((cookPics || settings?.video_cook_pictures || {})[pick.id] || '') : ''
+  const [praise, setPraise] = useState('')
+  const praiseKey = kind === 'lunch' && pick && showSeller && pick.about_cook ? `zm-cook-praise-${pick.id}-${String(pick.about_cook).length}` : ''
+  useEffect(() => {
+    setPraise('')
+    if (!praiseKey) return undefined
+    try { const had = localStorage.getItem(praiseKey); if (had) { setPraise(had); return undefined } } catch { /* ignore */ }
+    let live = true
+    askAssist({ task: 'cook_praise', deal_id: pick.id }).then((r) => {
+      if (!live || !r?.praise) return
+      setPraise(r.praise); try { localStorage.setItem(praiseKey, r.praise) } catch { /* ignore */ }
+    }, () => {})
+    return () => { live = false }
+  }, [praiseKey])
   const subject = useMemo(() => {
     const base = named0()
-    return base && kind === 'lunch' ? { ...base, opening } : base
+    return base && kind === 'lunch' ? { ...base, opening, cook_photo: cookPhoto || null, cook_praise: showSeller ? praise : '' } : base
     function named0() {
     if (!pick || showSeller || !sellerName) return pick
     const esc = sellerName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     const scrub = (x) => (typeof x === 'string' ? x.replace(new RegExp(`\\s*(?:by|from|·|-|–)?\\s*${esc}(?:['’]s)?`, 'gi'), '').trim() : x)
     return { ...pick, vendor_name: '', title: scrub(pick.title), name: scrub(pick.name) || pick.name, tagline: scrub(pick.tagline) }
     }
-  }, [pick, showSeller, sellerName, kind, opening])
+  }, [pick, showSeller, sellerName, kind, opening, cookPhoto, praise])
   const parts = useMemo(() => (subject ? videoParts(subject, kind, link) : null), [subject, kind, link])
-  const draftKey = pick ? `zm-video-v8-${kind}-${pick.id}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : ''}` : ''
+  const draftKey = pick ? `zm-video-v8-${kind}-${pick.id}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}${cookPhoto ? '-p' : ''}${praise ? '-a' : ''}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : ''}` : ''
   const [editing, setEditing] = useState(false)
   const [motion, setMotionState] = useState(() => defaultMotion(kind))
   // The full video, or the ~30-second ad cut of it.
@@ -653,8 +674,11 @@ export default function VideoMaker() {
               <div className="vx-pace">
                 <span>Seller’s name</span>
                 <div className="vx-tabs">{[[false, 'Only ZaMarket'], [true, `Show ${sellerName.length > 22 ? `${sellerName.slice(0, 20)}…` : sellerName}`]].map(([v, l]) => <button key={String(v)} type="button" disabled={!!busy} className={showSeller === v ? 'on' : ''} onClick={() => nameSeller(v)}>{l}</button>)}</div>
-                <small className="vx-muted">{showSeller ? `The video names ${sellerName}${kind === 'lunch' ? ' and says what the lunch plan’s “Who cooks” box says about them' : ''}. Remembered for this seller.` : `The video shows only ZaMarket; the seller is not named in the words, the voice or the caption. Remembered for this seller.`}</small>
+                <small className="vx-muted">{showSeller ? `The video names ${sellerName}${kind === 'lunch' ? ', introduces the cook by name and says something warm about them, built from the plan’s “Who cooks” box' : ''}. Remembered for this seller.` : `The video shows only ZaMarket; the seller is not named in the words, the voice or the caption. Remembered for this seller.`}</small>
               </div>
+            )}
+            {kind === 'lunch' && pick && showSeller && (
+              <CookPicture deal={pick} url={cookPhoto} busy={!!busy} onSaved={(map) => setCookPics(map)} current={cookPics || settings?.video_cook_pictures || {}} />
             )}
             {(kind === 'product' || kind === 'vehicle') && (
               <div className="vx-pace">
@@ -1408,5 +1432,44 @@ function PhotoSlides({ script, assets, slug, caption, copy, close }) {
         )}
       </div>
     </Modal>
+  )
+}
+
+
+// The cook's picture for lunch videos (e.g. an illustration of the cook at
+// work). Kept for the plan in Settings; not shown on the lunch page, where
+// only real kitchen photos go.
+function CookPicture({ deal, url, busy, current, onSaved }) {
+  const toast = useToast()
+  const [saving, setSaving] = useState(false)
+  const save = async (next) => {
+    const map = { ...current }
+    if (next) map[deal.id] = next; else delete map[deal.id]
+    const { error } = await supabase.from('settings').upsert({ key: 'video_cook_pictures', value: map })
+    if (error) throw new Error(error.message)
+    onSaved(map)
+  }
+  const pickFile = async (file) => {
+    if (!file) return
+    setSaving(true)
+    try {
+      const img = await createImageBitmap(file)
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height))
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+      const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.9))
+      await save(await uploadBlob(blob))
+      toast('The cook’s picture is in the video')
+    } catch (e) { toast(e.message || 'Could not add the picture', 'error') } finally { setSaving(false) }
+  }
+  return (
+    <div className="vx-pace">
+      <span>Cook’s picture</span>
+      <div className="vx-tabs">
+        <label className={`vx-sound-add ${saving ? 'busy' : ''}`}>{saving ? 'Adding…' : url ? 'Change picture' : '+ Add a picture'}<input type="file" accept="image/*" hidden disabled={busy || saving} onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = '' }} /></label>
+        {url && <button type="button" disabled={busy || saving} onClick={() => save('').catch((e) => toast(e.message, 'error'))}>Remove</button>}
+      </div>
+      <small className="vx-muted">{url ? 'Shown when the video introduces the cook. Only in videos, not on the lunch page.' : 'Shown when the video introduces the cook, e.g. a picture of them cooking. Without one, the first kitchen photo is used.'}</small>
+    </div>
   )
 }

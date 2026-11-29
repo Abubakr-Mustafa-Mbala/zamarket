@@ -96,14 +96,13 @@ test('the closing words fit the video; WhatsApp messages carry the affiliate ref
   assert.match(read('src/components/vehicle/contact.js'), /withRef\(whatsappText/)
   assert.match(read('src/pages/public/Lunch.jsx'), /withRef\(`Hello ZaMarket, I have a question/)
   assert.match(read('src/pages/admin/Orders.jsx'), /Sent by an affiliate\?/)
-  assert.match(lv, /export function cookStory/)
+  assert.match(lv, /export function cookPraise/)
   assert.match(read('src/pages/admin/VideoMaker.jsx'), /lunchNamed \? !named\.has\(`hide:\$\{sellerKey\}`\)/)
 })
 
-test('the cook is introduced by name with their own words; store requests fit the shop; every lead path keeps the affiliate', () => {
+test('the cook is introduced by name with warm words; store requests fit the shop; every lead path keeps the affiliate', () => {
   const lv = read('src/lib/listingVideo.js')
-  assert.match(lv, /In \$\{name\}’s own words/)
-  assert.match(lv, /line: story\.name \? `Meet \$\{story\.name\}`/)
+  assert.match(lv, /line: f\.name \? `Meet \$\{f\.name\}`/)
   const sr = read('src/components/StoreRequest.jsx')
   assert.match(sr, /export const requestKinds = \(lunch\) => \(lunch \? LUNCH_KINDS : KINDS\)/)
   assert.match(sr, /ref: sentBy \|\| null/)
@@ -115,4 +114,21 @@ test('the cook is introduced by name with their own words; store requests fit th
   assert.match(read('src/pages/public/GrowthPages.jsx'), /p_ref: ref/)
   assert.match(read('src/pages/admin/Orders.jsx'), /useWhoSent\(/)
   assert.match(read('src/pages/admin/Deals.jsx'), /useWhoSent\(f\.phone\)/)
+})
+
+test('the cook scene: name only, warm words checked against the story, and a picture for videos', async () => {
+  const fn = await import('../netlify/functions/ai-assist.js')
+  const story = "I'm Halima, owner and head baker. I have been baking for 4+ years. I keep my kitchen clean."
+  assert.equal(fn.cookName(story), 'Halima')
+  assert.equal(fn.cookName('We cook fresh food.'), '')
+  assert.ok(fn.safeCookPraise('Meet Halima: four years of baking, a spotless kitchen.', 'Halima', story))
+  assert.equal(fn.safeCookPraise('Meet Halima, ten years at the stove.', 'Halima', story), '')
+  assert.equal(fn.safeCookPraise('Meet Halima, the best cook in Lusaka.', 'Halima', story), '')
+  assert.equal(fn.safeCookPraise('I am Halima and I cook.', 'Halima', story), '')
+  const ui = read('src/pages/admin/VideoMaker.jsx')
+  assert.match(ui, /task: 'cook_praise'/)
+  assert.match(ui, /key: 'video_cook_pictures'/)
+  const lv = read('src/lib/listingVideo.js')
+  assert.match(lv, /photo: item\.cook_photo \|\| kitchen/)
+  assert.doesNotMatch(lv, /You choose the days/)
 })
