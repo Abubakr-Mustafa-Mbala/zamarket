@@ -40,7 +40,9 @@ export function AuthProvider({ children }) {
     setProfile(data || null)
     if (data && ['vendor', 'reseller'].includes(data.role)) {
       const table = data.role === 'vendor' ? 'vendors' : 'resellers'
-      const { data: p } = await supabase.from(table).select('*').eq('user_id', userId).maybeSingle()
+      // The approved row first, so an old duplicate can never lock someone out.
+      const { data: rows } = await supabase.from(table).select('*').eq('user_id', userId).order('created_at')
+      const p = (rows || []).find((x) => x.status === 'approved') || (rows || [])[0] || null
       setProfile({ ...data, partner: p })
     }
   }, [])

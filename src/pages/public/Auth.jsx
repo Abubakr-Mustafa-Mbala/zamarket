@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PENDING, packPending, readPending } from '../../lib/pendingApplication'
 import { Link, useNavigate, useParams, Navigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
@@ -295,24 +295,31 @@ export function Apply() {
   }, [])
 
   // Load existing application, or send one saved before email confirmation.
+  // Runs once per person: signing in fires this more than once, and each run
+  // used to send the saved application again (one person, two applications).
+  const sending = useRef('')
+  const mine = () => supabase.from(table).select('*').eq('user_id', user.id).order('created_at').limit(1).maybeSingle()
   useEffect(() => {
     if (!user) return
-    (async () => {
-      const { data } = await supabase.from(table).select('*').eq('user_id', user.id).maybeSingle()
+    const key = `${user.id}:${kind}`
+    if (sending.current === key) return
+    sending.current = key
+    ;(async () => {
+      const { data } = await mine()
       if (!data) {
         try {
           const pending = readPending(localStorage.getItem(PENDING))
-          if (!pending) localStorage.removeItem(PENDING)
+          if (!pending || pending.kind === kind) localStorage.removeItem(PENDING)
           if (pending && pending.kind === kind) {
-            const { data: made } = await supabase.from(table).insert(buildRow(isVendor, pending.f, user, profile, pending.attribution || attribution)).select().single()
-            localStorage.removeItem(PENDING)
-            if (made) { setExisting(made); await refresh(); return }
+            const { data: made, error } = await supabase.from(table).insert(buildRow(isVendor, pending.f, user, profile, pending.attribution || attribution)).select().single()
+            const got = made || (error?.code === '23505' ? (await mine()).data : null)
+            if (got) { setExisting(got); await refresh(); return }
           }
         } catch { /* ignore */ }
       }
       setExisting(data || null)
     })()
-  }, [user, kind])
+  }, [user?.id, kind])
 
   if (loading || (user && existing === undefined)) return <Loading />
   if (existing) return (
@@ -393,6 +400,8 @@ export function Apply() {
         return
       }
       const { data: made, error } = await supabase.from(table).insert(buildRow(isVendor, f, u, profile, attribution)).select().single()
+      // Already applied (a second tap): show the one we have.
+      if (error?.code === '23505') { const { data: had } = await supabase.from(table).select('*').eq('user_id', u.id).limit(1).maybeSingle(); if (had) { setExisting(had); await refresh(); return } }
       if (error) throw error
       setExisting(made)
       await refresh()

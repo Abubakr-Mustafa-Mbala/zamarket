@@ -96,3 +96,15 @@ test('an affiliate can copy their link from the first screen', () => {
   assert.match(r, /<CopyMyLink link=/)
   assert.match(r, /navigator\.clipboard/)
 })
+
+test('one application per person: sent once after sign-in, and the database refuses a second', () => {
+  const a = read('src/pages/public/Auth.jsx')
+  assert.match(a, /if \(sending\.current === key\) return/)
+  assert.match(a, /\}, \[user\?\.id, kind\]\)/)
+  assert.match(a, /error\?\.code === '23505'/)
+  const sql = read('supabase/migrations/20261129b_one_application_per_person_REVIEW.sql')
+  assert.match(sql, /create unique index if not exists resellers_one_per_user on resellers \(user_id\) where user_id is not null/)
+  assert.match(sql, /order by \(status = 'approved'\) desc/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 40 of 40 — 20261129b_one_application_per_person_REVIEW\.sql/)
+  assert.match(read('src/lib/auth.jsx'), /find\(\(x\) => x\.status === 'approved'\)/)
+})
