@@ -1789,18 +1789,17 @@ export function applyPhotoMatch(scenes, match, images, { extra = [], most = 10, 
     const shows = [...byPhoto.entries()].filter(([i]) => !used.has(url(i))).sort((a, b) => best(a[1]) - best(b[1]))
     for (const [i, g] of [...byPhoto.entries()].filter(([i]) => used.has(url(i)))) unseenF.push(...g.feats)
     const lower = (x) => (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)
-    const the = (f) => `the ${lower(f)}`
     const featureScenes = shows.map(([i, g]) => {
       const photo = url(i); used.add(photo)
       // The kind of feature most of this photo's features are.
       const count = {}
       for (const f of g.feats) { const k = groupOf.get(f.toLowerCase()) || 'other'; count[k] = (count[k] || 0) + 1 }
       const kind = Object.keys(count).sort((a, b) => count[b] - count[a])[0]
-      return { id: sceneId(), kind, list: andList(g.feats.slice(0, 5).map(the)), kicker: '', line: g.feats.slice(0, 3).join(' · '), sub: '', say: '', photo, feature: true, checked: g.sure, ai: g.sure ? 'yes' : 'maybe', ...(g.seen ? { seen: true } : {}) }
+      return { id: sceneId(), kind, list: andList(g.feats.slice(0, 5).map(lower)), feats: g.feats.slice(0, 5), mood: 'excited', kicker: '', line: g.feats.slice(0, 3).join(' · '), sub: '', say: '', photo, feature: true, checked: g.sure, ai: g.sure ? 'yes' : 'maybe', ...(g.seen ? { seen: true } : {}) }
     })
     const spare = images.map((u, i) => ({ u, i })).filter((x) => x.u && !used.has(x.u) && kindOf.get(x.i) !== 'document').sort((a, b) => rankOf(a.i) - rankOf(b.i))[0]?.u
     if (unseenF.length && spare) used.add(spare)
-    const card = unseenF.length ? [{ id: sceneId(), type: 'specs', kicker: 'Also has', note: 'Features listed by the seller', rows: unseenF.slice(0, 6).map((f) => [f, '✓']), line: '', sub: '', say: `It also has ${andList(unseenF.slice(0, 6).map(the))}.`, photo: spare || cover || images[0] || null }] : []
+    const card = unseenF.length ? [{ id: sceneId(), type: 'specs', kicker: 'Also has', note: 'Features listed by the seller', rows: unseenF.slice(0, 6).map((f) => [f, '✓']), line: '', sub: '', say: `It also comes with ${andList(unseenF.slice(0, 6).map(lower))}.`, photo: spare || cover || images[0] || null }] : []
     // The other photos: a different side of the car each time.
     const captionOf2 = new Map((match.photos || []).filter((x) => x.caption).map((x) => [images[x.index], x.caption]))
     const rest = images.map((u, i) => ({ u, i })).filter((x) => x.u && !used.has(x.u) && kindOf.get(x.i) !== 'document').sort((a, b) => rankOf(a.i) - rankOf(b.i))
@@ -1809,7 +1808,7 @@ export function applyPhotoMatch(scenes, match, images, { extra = [], most = 10, 
         // shown like a feature, in the same count; without, just the photo.
         const line = String(captionOf2.get(x.u) || '').replace(/[.!]+$/, '').trim()
         return line && line.length <= 48
-          ? { id: sceneId(), kicker: '', line: line.replace(/^./, (c) => c.toUpperCase()), sub: '', say: `${line.replace(/^./, (c) => c.toUpperCase())}.`, photo: x.u, feature: true, checked: true, ai: 'yes' }
+          ? { id: sceneId(), kicker: '', line: line.replace(/^./, (c) => c.toUpperCase()), sub: '', say: `${line.replace(/^./, (c) => c.toUpperCase())}.`, photo: x.u, feature: true, checked: true, ai: 'yes', mood: 'excited', caption: true }
           : { id: sceneId(), kicker: '', line: '', sub: '', say: line ? `${line}.` : '', photo: x.u }
       })
     // The full video shows every photo (up to 16 scenes); the 30-second ad
@@ -1825,7 +1824,7 @@ export function applyPhotoMatch(scenes, match, images, { extra = [], most = 10, 
     const walked = tour.map((sc) => {
       if (!featureScenes.includes(sc)) { lastKind = ''; return sc }
       const [kicker, sayOne] = SHOW_SAY[sc.kind] || SHOW_SAY.other
-      const say = sc.kind === lastKind ? `And ${sc.list}.` : sayOne(sc.list)
+      const say = sc.kind === lastKind ? `Plus ${sc.list}.` : sayOne(sc.list)
       lastKind = sc.kind
       const { kind: _k, list: _l, ...rest2 } = sc
       const out = { ...rest2, kicker: marked ? kicker : 'Highlights', say }
@@ -1961,13 +1960,13 @@ export function explainScenes(item, kind, written = null) {
 // control." Up to four groups; at most three features shown per scene.
 // What the narrator says over a photo that shows these features.
 const SHOW_SAY = {
-  comfort: ['Comfort', (l) => `Step inside: ${l}.`],
-  safety: ['Safety', (l) => `For peace of mind, there's ${l}.`],
-  tech: ['Technology', (l) => `And the tech: ${l}.`],
-  driving: ['On the road', (l) => `On the road, you get ${l}.`],
-  convenience: ['Everyday ease', (l) => `Little things that make life easier: ${l}.`],
-  exterior: ['The look', (l) => `From the outside: ${l}.`],
-  other: ['Look closer', (l) => `Look closer: ${l}.`],
+  comfort: ['Comfort', (l) => `Step inside, and you get ${l}.`],
+  safety: ['Safety', (l) => `For real peace of mind, it has ${l}.`],
+  tech: ['Technology', (l) => `It comes loaded with ${l}.`],
+  driving: ['On the road', (l) => `On the road, you've got ${l}.`],
+  convenience: ['Everyday ease', (l) => `It makes every day easier, with ${l}.`],
+  exterior: ['The look', (l) => `And just look at it: ${l}.`],
+  other: ['Look closer', (l) => `It comes with ${l}.`],
 }
 const GROUP_SAY = {
   comfort: ['Comfort', (l) => `Inside, it's all comfort: ${l}.`],

@@ -184,3 +184,11 @@ test('car videos: whole photo by default (never cut off), a walk round the car i
   assert.match(lv, /kind === 'vehicle' \? 'whole'/)
   assert.match(lv, /A walk round the car/)
 })
+
+test('car videos: the AI writes one excited, natural line per photo scene, checked to name its features', async () => {
+  const fn = await import('../netlify/functions/ai-assist.js')
+  assert.ok(fn.safeCarLine('Sink into soft leather seats while the panoramic sunroof floods the cabin with light!', ['Leather seats', 'Panoramic sunroof']))
+  assert.equal(fn.safeCarLine('Leather everywhere!', ['Leather seats', 'Sunroof']), '')
+  assert.equal(fn.safeCarLine('The best leather seats, perfect condition.', ['Leather seats']), '')
+  assert.match(read('src/pages/admin/VideoMaker.jsx'), /task: 'car_lines'/)
+})

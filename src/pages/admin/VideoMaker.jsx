@@ -297,7 +297,29 @@ export default function VideoMaker() {
   // Spotted features the AI was sure of are in unless you take them out;
   // "maybe" ones are out unless you put them in.
   const kept = (m, off) => (m.spotted || []).filter((f) => (f.sure === 'yes' ? !off.has(f.feature) : off.has(`+${f.feature}`)))
-  const build = (m, off) => applyPhotoMatch(parts.starter, m, pick.images || [], { extra: kept(m, off), keepUnseen: kind !== 'vehicle' })
+  const build = (m, off) => carLines(applyPhotoMatch(parts.starter, m, pick.images || [], { extra: kept(m, off), keepUnseen: kind !== 'vehicle' }))
+  // A car video's spoken lines, written by the AI with excitement, one per
+  // photo scene, naming exactly what that photo shows (kept for this car on
+  // this phone). Until they arrive, the video's own lines are used.
+  const carLines = (list) => {
+    if (kind !== 'vehicle' || !Array.isArray(list)) return list
+    const want = list.filter((x) => x.feature && (Array.isArray(x.feats) || x.caption))
+    if (!want.length) return list
+    const key = `zm-car-lines-${pick.id}-${want.map((x) => (x.feats || [x.line]).join('+')).join('|').length}`
+    const withLines = (lines) => (l) => l.map((x) => { const k = want.findIndex((w) => w.id === x.id); return k >= 0 && lines[k] ? { ...x, say: lines[k] } : x })
+    let had = null
+    try { had = JSON.parse(localStorage.getItem(key) || 'null') } catch { had = null }
+    if (Array.isArray(had) && had.length === want.length) return withLines(had)(list)
+    const v = vehicleOf(pick)
+    askAssist({ task: 'car_lines', car: { make: v.make, model: v.model, year: v.year }, scenes: want.map((x) => ({ features: x.feats || [], caption: x.caption ? x.line : '' })) })
+      .then((r) => {
+        const lines = Array.isArray(r?.lines) ? r.lines : []
+        if (!lines.some(Boolean)) return
+        try { localStorage.setItem(key, JSON.stringify(lines)) } catch { /* full */ }
+        if (!touched.current) setScenes((cur) => withLines(lines)(cur))
+      }, () => {})
+    return list
+  }
   // "Explain it": the listing's own words straight away, then the AI's
   // lesson (what it is, who it's for, how to use it, what to check).
   const explainKey = pick ? `zm-${pitching ? 'pitch' : 'explain'}-v4-${kind}-${pick.id}${showSeller ? '-n' : ''}` : ''
