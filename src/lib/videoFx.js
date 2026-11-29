@@ -12,13 +12,12 @@ const OPENINGS = ['clock', 'hookfood', 'hookbusy', 'mwall', 'mbig']
 // the price reveal (a pop), the "nothing to lose" promise (a bright chime),
 // a new idea sweeping in (a whoosh). Built to be heard on a phone speaker:
 // no sound relies on deep bass a small speaker cannot play.
-export const SFX = ['pop', 'chime', 'whoosh', 'sizzle']
+export const SFX = ['pop', 'chime']
 export function sceneSfx(s) {
   if (!s || OPENINGS.includes(s.type)) return ''
-  if (SFX.includes(s.sfx)) return s.sfx
+  if (s.sfx === 'pop' || s.sfx === 'chime') return s.sfx
   if (s.sfx === 'none') return ''
   if (s.type === 'offer') return 'pop'
-  if (s.type === 'menu' || s.mood === 'hungry') return 'sizzle'
   if (/nothing to lose|that lunch is free|money back|refund/i.test(`${s.kicker || ''} ${s.line || ''}`)) return 'chime'
   return ''
 }
@@ -139,39 +138,7 @@ function addThump(d, at) {
     const f = 120 + 160 * Math.exp(-x / 0.03) // pitch falls fast, like a drum
     phase += 2 * Math.PI * f / RATE
     const noise = Math.random() * 2 - 1; const hp = noise - prev; prev = noise
-    d[start + n] += 0.7 * Math.exp(-x / 0.09) * (Math.sin(phase) + 0.45 * Math.sin(2 * phase) + 0.2 * Math.sin(3 * phase)) + 0.45 * Math.exp(-x / 0.012) * hp
-  }
-}
-
-// Air rushing past: noise through a band that sweeps up and back.
-function addWhoosh(d, at) {
-  const start = Math.round(at * RATE)
-  const len = Math.round(0.6 * RATE)
-  let lp = 0; let lp2 = 0
-  for (let n = 0; n < len && start + n < d.length; n += 1) {
-    const k = n / len
-    const cut = 0.04 + 0.32 * Math.sin(Math.PI * Math.min(1, k * 1.2)) // the band opens, then closes
-    const noise = Math.random() * 2 - 1
-    lp += cut * (noise - lp)
-    lp2 += 0.03 * (lp - lp2) // take away the rumble
-    d[start + n] += 1.5 * Math.sin(Math.PI * k) ** 1.5 * (lp - lp2)
-  }
-}
-
-// A pan sizzling: bright hiss with little oil crackles, fading in and out
-// (about two seconds), on the food scenes.
-function addSizzle(d, at) {
-  const start = Math.round(at * RATE)
-  const len = Math.round(2.2 * RATE)
-  let prev = 0; let hp = 0; let crackle = 0
-  for (let n = 0; n < len && start + n < d.length; n += 1) {
-    const x = n / RATE
-    const env = Math.min(1, x / 0.35) * Math.min(1, (2.2 - x) / 0.7)
-    const noise = Math.random() * 2 - 1
-    hp = 0.85 * (hp + noise - prev); prev = noise // keep only the bright part
-    if (Math.random() < 0.0016) crackle = 0.3 + Math.random() * 0.3
-    crackle *= 0.992
-    d[start + n] += env * (0.16 * hp + crackle * (Math.random() * 2 - 1))
+    d[start + n] += 0.7 * Math.exp(-x / 0.09) * (Math.sin(phase) + 0.45 * Math.sin(2 * phase) + 0.2 * Math.sin(3 * phase)) + 0.08 * Math.exp(-x / 0.006) * hp
   }
 }
 
@@ -186,11 +153,10 @@ export function openingTrack(slides, timeAt, length) {
     else if (m.kind === 'thump') addThump(d, m.t)
     else if (m.kind === 'pop') addPop(d, m.t)
     else if (m.kind === 'chime') addChime(d, m.t)
-    else if (m.kind === 'sizzle') addSizzle(d, m.t)
-    else addWhoosh(d, m.t)
+    // The noisy whoosh and sizzle are left out: they sounded harsh.
   }
-  // Soft-limit where sounds overlap, so they stay loud but never crackle.
-  for (let i = 0; i < d.length; i += 1) if (d[i] > 0.6 || d[i] < -0.6) d[i] = Math.tanh(d[i])
+  // Soft, in the background: well under the voice, never harsh.
+  for (let i = 0; i < d.length; i += 1) d[i] = 0.35 * Math.tanh(d[i])
   return buf
 }
 export const clockTrack = openingTrack

@@ -225,8 +225,9 @@ export default function VideoMaker() {
   const [studio, setStudio] = useState(() => { try { return localStorage.getItem('zm-video-studio') !== '0' } catch { return true } })
   const chooseStudio = (v) => { setStudio(v); try { localStorage.setItem('zm-video-studio', v ? '1' : '0') } catch { /* ignore */ } }
   // The ticking clock under the 12:30 opening: on unless you turn it off.
-  const [ticks, setTicks] = useState(() => { try { return localStorage.getItem('zm-video-ticks') !== '0' } catch { return true } })
-  const chooseTicks = (v) => { setTicks(v); try { localStorage.setItem('zm-video-ticks', v ? '1' : '0') } catch { /* ignore */ } }
+  // Sound effects are off unless you switch them on.
+  const [ticks, setTicks] = useState(() => { try { return localStorage.getItem('zm-video-sfx') === '1' } catch { return false } })
+  const chooseTicks = (v) => { setTicks(v); try { localStorage.setItem('zm-video-sfx', v ? '1' : '0') } catch { /* ignore */ } }
   // The AI voice: which voice and how it sounds, remembered on this phone.
   const [aiVoice, setAiVoice] = useState(() => { try { return localStorage.getItem('zm-video-ai-voice') || 'marin' } catch { return 'marin' } })
   const [aiTone, setAiTone] = useState(() => { try { return localStorage.getItem('zm-video-ai-tone') || 'warm' } catch { return 'warm' } })
@@ -703,7 +704,7 @@ export default function VideoMaker() {
                 <span>Sound effects</span>
                 <div className="vx-tabs">{[[true, 'On'], [false, 'Off']].map(([v, l]) => <button key={l} type="button" disabled={!!busy} className={ticks === v ? 'on' : ''} onClick={() => chooseTicks(v)}>{l}</button>)}</div>
                 <button type="button" className="btn small" onClick={() => { stopFx.current?.(); setOpen(null); setPace(secs); setReplay((n) => n + 1); stopFx.current = playEffects(script.slides, videoLength(script.slides)) }}>▶ Play with sound</button>
-                <small className="vx-muted">{ticks ? 'No music, only effects where something lands: a ticking clock and hits in the opening, a whoosh as each idea sweeps in, a pan sizzling on the food, a pop as the price appears, a bright chime on the promise. Tap “Play with sound” to watch the preview with them (turn your phone’s sound up).' : 'No sound effects.'}</small>
+                <small className="vx-muted">{ticks ? 'A few soft effects, no music: a light tick and soft taps in the opening, a soft pop as the price appears, a gentle chime on the promise. Tap “Play with sound” to hear them with the preview.' : 'Off: no sound effects, only your voice (and any nasheed).'}</small>
               </div>
             )}
             <div className="vx-pace">

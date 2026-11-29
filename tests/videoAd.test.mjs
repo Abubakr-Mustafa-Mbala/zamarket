@@ -140,7 +140,6 @@ test('lunch video: times said as people say them, try one lunch first, the origi
   assert.match(lv, /Order just one lunch first\. No commitment\./)
   assert.match(lv, /#A892FF/)
   const fx = read('src/lib/videoFx.js')
-  assert.match(fx, /function addSizzle/)
   assert.match(fx, /export function playEffects/)
   assert.match(read('src/pages/admin/VideoMaker.jsx'), /▶ Play with sound/)
 })
