@@ -183,7 +183,7 @@ A guided tour of every page an affiliate uses, on a phone, in the order you will
 
 **Lesson**
 
-- Sign in at zamarket.shop with the Google account you applied with. Your dashboard opens at Sell (the Home tab at the bottom).
+- Sign in at zamarket.shop with Google, always with the same Google account: the one you made your login with after you were approved. Your dashboard opens at Sell (the Home tab at the bottom).
 - The bottom bar has Home, Promote, Earnings and Academy. More options are in the menu: Promote products, Vehicles, Promotion studio, My earnings, Academy and Commissions.
 - Your dashboard shows your monthly goal, what you have earned and what is pending. It is your daily starting point.
 - If a page ever says your session expired, sign in again. Nothing is lost.
