@@ -30,14 +30,11 @@ export function videoScript(item, kind = 'product', link = '') {
     // The specifications as a clear card, row by row, over a darkened photo.
     const rows = vehicleFacts(v).filter((f) => f.key !== 'location').slice(0, 8).map((f) => [f.label, String(f.value)])
     if (rows.length) slides.push({ type: 'specs', kicker: 'Specifications', rows, line: '', sub: '', say: `${facts.join(', ')}${v.engine ? `, ${v.engine} engine` : ''}.` })
-    feats.forEach((f, i) => slides.push({ kicker: i === 0 ? 'Highlights' : '', line: f, sub: '', say: i === 0 ? `It comes with ${f.toLowerCase()}.` : `${f}.` }))
-    const voice = [
-      `${title}${v.location ? `, in ${v.location}` : ''}.`,
-      price ? `Asking ${price}${note ? `, ${note.toLowerCase()}` : ''}.` : '',
-      facts.length ? `${facts.join(', ')}.` : '',
-      feats.length ? `It comes with ${feats.slice(0, 3).join(', ')}.` : '',
-      'Photos, details and enquiries on zamarket dot shop. Link in the description.',
-    ].filter(Boolean).join(' ')
+    // Every listed feature, grouped by what it does for the driver: one scene
+    // per group (comfort, safety, tech…), each saying something new.
+    const groups = featureGroups(v)
+    groups.forEach((g) => slides.push({ kicker: g.kicker, line: g.shown.join(' · ') + (g.more ? ' + more' : ''), sub: '', say: g.say }))
+    const voice = slides.map((x) => x.say).filter(Boolean).join(' ')
     return { ...finish(slides, photos, voice, captionFor(title, price, note, feats, link, ['#ZaMarketMotors', '#CarsForSaleZambia', '#Lusaka'])), end: { cta: 'Enquire on ZaMarket Motors', foot: 'Ask about it · viewings arranged', title, price: [price, note].filter(Boolean).join(' · ') } }
   }
   if (kind === 'lunch') return lunchScript(item, link)
@@ -1842,6 +1839,36 @@ export function explainScenes(item, kind, written = null) {
 
 // "Sell it": the AI's persuasive scenes, then the real price from the
 // listing and how to see it. The AI never writes the price.
+// A car's features in groups, best group first, with a line that says them
+// all: "Inside, it's all comfort: leather seats, climate control and cruise
+// control." Up to four groups; at most three features shown per scene.
+const GROUP_SAY = {
+  comfort: ['Comfort', (l) => `Inside, it's all comfort: ${l}.`],
+  safety: ['Safety', (l) => `For peace of mind, you get ${l}.`],
+  tech: ['Technology', (l) => `The tech you'll use every day: ${l}.`],
+  driving: ['On the road', (l) => `On the road, it gives you ${l}.`],
+  convenience: ['Everyday ease', (l) => `And the little things that make life easier: ${l}.`],
+  exterior: ['The look', (l) => `From the outside: ${l}.`],
+  other: ['Also included', (l) => `It also comes with ${l}.`],
+}
+const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+export function featureGroups(v, most = 4) {
+  const ranked = rankFeatures(v?.features || [])
+  const order = []
+  const by = {}
+  for (const f of ranked) { const g = GROUP_SAY[f.group] ? f.group : 'other'; if (!by[g]) { by[g] = []; order.push(g) } by[g].push(f.label) }
+  // Groups of two or more get their own scene; single features and anything
+  // past the last scene go together in one "Also included" scene, so every
+  // listed feature is said once.
+  const own = order.filter((g) => g !== 'other' && by[g].length >= 2).slice(0, most)
+  const rest = order.filter((g) => !own.includes(g)).flatMap((g) => by[g])
+  const scene = (g, all) => {
+    const [kicker, say] = GROUP_SAY[g]
+    return { group: g, kicker, shown: all.slice(0, 3), more: all.length > 3, say: say(andList(all.slice(0, 6).map((x) => (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)))) }
+  }
+  return [...own.map((g) => scene(g, by[g])), ...(rest.length ? [scene(own.length ? 'other' : (order[0] || 'other'), rest)] : [])]
+}
+
 export function pitchScenes(item, kind, written = null) {
   const photos = (item.images || []).filter(Boolean)
   const pic = (i) => photos[i % Math.max(1, photos.length)] || null

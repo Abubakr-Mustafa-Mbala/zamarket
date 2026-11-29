@@ -143,3 +143,14 @@ test('lunch video: times said as people say them, try one lunch first, the origi
   assert.match(fx, /export function playEffects/)
   assert.match(read('src/pages/admin/VideoMaker.jsx'), /▶ Play with sound/)
 })
+
+test('car videos: every feature said once in groups; the AI looks the model up and never repeats a scene', async () => {
+  const lv = read('src/lib/listingVideo.js')
+  assert.match(lv, /export function featureGroups/)
+  const fn = await import('../netlify/functions/ai-assist.js')
+  assert.equal(fn.noRepeats({ scenes: [{ line: 'Seven seats', say: 'a' }, { line: 'seven seats!', say: 'b' }] }).scenes.length, 1)
+  const src = read('netlify/functions/ai-assist.js')
+  assert.match(src, /tools: \[\{ type: 'web_search' \}\]/)
+  assert.match(src, /Cover EVERY feature in the listing/)
+  assert.match(read('src/pages/admin/VideoMaker.jsx'), /task: 'car_research'/)
+})

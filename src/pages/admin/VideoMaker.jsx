@@ -294,7 +294,7 @@ export default function VideoMaker() {
   const build = (m, off) => applyPhotoMatch(parts.starter, m, pick.images || [], { extra: kept(m, off), keepUnseen: kind !== 'vehicle' })
   // "Explain it": the listing's own words straight away, then the AI's
   // lesson (what it is, who it's for, how to use it, what to check).
-  const explainKey = pick ? `zm-${pitching ? 'pitch' : 'explain'}-v2-${kind}-${pick.id}${showSeller ? '-n' : ''}` : ''
+  const explainKey = pick ? `zm-${pitching ? 'pitch' : 'explain'}-v3-${kind}-${pick.id}${showSeller ? '-n' : ''}` : ''
   const applyExplain = (r) => {
     const list = (pitching && pitchScenes(subject, kind, r)) || explainScenes(subject, kind, r)
     setScenes(list); setOpen(null)
@@ -307,7 +307,20 @@ export default function VideoMaker() {
     if (cached?.scenes?.length) return applyExplain(cached)
     setAi({ state: 'writing', explain: true, pitch: pitching })
     try {
-      const r = await askAssist({ task: 'explain', product_id: pick.id, mode: pitching ? 'pitch' : 'explain' })
+      // For a car advert, first look up what this model is known for (kept
+      // for this car on this phone), then write the advert with those facts.
+      let research = []
+      if (pitching && kind === 'vehicle') {
+        const rk = `zm-car-facts-${pick.id}`
+        try { research = JSON.parse(localStorage.getItem(rk) || '[]') } catch { research = [] }
+        if (!research.length) {
+          setAi({ state: 'writing', explain: true, pitch: true, note: 'Looking up what this model is known for…' })
+          try { research = (await askAssist({ task: 'car_research', product_id: pick.id }))?.facts || [] } catch { research = [] }
+          try { if (research.length) localStorage.setItem(rk, JSON.stringify(research)) } catch { /* full */ }
+          setAi({ state: 'writing', explain: true, pitch: true })
+        }
+      }
+      const r = await askAssist({ task: 'explain', product_id: pick.id, mode: pitching ? 'pitch' : 'explain', ...(research.length ? { research } : {}) })
       if (!r.scenes?.length) { setAi({ state: 'error', explain: true, note: 'the AI did not write anything safe to use; the video uses the listing’s own words' }); return }
       try { localStorage.setItem(explainKey, JSON.stringify(r)) } catch { /* full */ }
       if (touched.current) { setAi({ state: 'done', explain: true, count: r.scenes.length, late: true }); return }
