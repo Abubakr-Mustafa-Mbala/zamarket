@@ -105,6 +105,6 @@ test('one application per person: sent once after sign-in, and the database refu
   const sql = read('supabase/migrations/20261129b_one_application_per_person_REVIEW.sql')
   assert.match(sql, /create unique index if not exists resellers_one_per_user on resellers \(user_id\) where user_id is not null/)
   assert.match(sql, /order by \(status = 'approved'\) desc/)
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 40 of 40 — 20261129b_one_application_per_person_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 40 of 41 — 20261129b_one_application_per_person_REVIEW\.sql/)
   assert.match(read('src/lib/auth.jsx'), /find\(\(x\) => x\.status === 'approved'\)/)
 })

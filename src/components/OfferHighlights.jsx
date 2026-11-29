@@ -43,11 +43,11 @@ export default function OfferHighlights({ vendorId, store = null }) {
           <button type="button" className="hl-item hl-ask" onClick={() => setAsking(true)}>
             <span className="hl-ring"><span className="hl-photo hl-plus" aria-hidden="true">+</span></span>
             <b>Request</b>
-            <small>Extra day, event…</small>
+            <small>{deals.length ? 'Extra day, event…' : 'Ask the shop'}</small>
           </button>
         )}
       </div>
-      {asking && <StoreRequestForm store={store} onClose={() => setAsking(false)} />}
+      {asking && <StoreRequestForm store={store} lunch={deals.length > 0} onClose={() => setAsking(false)} />}
     </section>
   )
 }

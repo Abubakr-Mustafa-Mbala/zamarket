@@ -397,7 +397,7 @@ export function WeeklyOrder({ deal, vendor = null, menu, preview = false, delive
           <span>Need Saturday, Sunday or another day?</span><b>Send a request →</b>
         </button>
       )}
-      {asking && <StoreRequestForm store={vendor} kind="extra_day" onClose={() => setAsking(false)} />}
+      {asking && <StoreRequestForm store={vendor} lunch kind="extra_day" onClose={() => setAsking(false)} />}
 
       <div className="ln-perday">
         <div><strong>Lunches each day</strong><small>Ordering for colleagues too? Add more.</small></div>

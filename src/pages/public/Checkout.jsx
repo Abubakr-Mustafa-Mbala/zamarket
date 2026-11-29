@@ -247,12 +247,16 @@ export function Checkout() {
     const digits = (f.phone || '').replace(/\D/g, '')
     if (!f.full_name.trim() || digits.length < 9) return
     const t = setTimeout(() => {
-      supabase.rpc('capture_checkout_lead', {
+      const args = {
         p_name: f.full_name.trim(), p_phone: f.phone,
         p_items: items.map((i) => `${i.qty} × ${i.name}`).join(', ').slice(0, 180),
         p_campaign_code: touch?.type === 'campaign' ? touch.code : null,
         p_store: touch?.type === 'store' ? touch.code : touch?.store || null,
-      })
+      }
+      // The affiliate who sent them keeps the credit even if they stop here.
+      const ref = attribution?.()?.referral_code || null
+      supabase.rpc('capture_checkout_lead', ref ? { ...args, p_ref: ref } : args)
+        .then(({ error }) => { if (error && ref) supabase.rpc('capture_checkout_lead', args) }, () => {})
     }, 1500)
     return () => clearTimeout(t)
   }, [f.full_name, f.phone])

@@ -103,16 +103,33 @@ function lunchScript(item, link) {
     captionFor(item.title || item.name, from ? `From ${from} a lunch` : '', '', [`Homemade lunch, delivered to your office${when ? ` (${when})` : ''}`, seller ? `Cooked by ${seller}, fresh on the day` : 'Cooked fresh on the day you booked', 'Order once for the whole week', ...(team.length ? [`Team orders: ${team[0].min}+ lunches ${team[0].pct}% off`] : []), ...(item.trial_first ? ['First time? Taste one lunch first'] : [])], link, ['#LusakaLunch', '#OfficeLunch', '#ZaMarket']), 24))
 }
 
-// The first one or two sentences of the cook's story, as written, for the
-// voice (up to about 220 characters), and a short first sentence for the screen.
+// The cook, from the "Who cooks" box on the lunch plan. Most cooks introduce
+// themselves ("I'm Halima, owner and head baker at …"): the video then says
+// "Meet Halima, owner and head baker at …" and quotes their own words about
+// how they cook (fresh, clean kitchen, years, training), never rewritten.
+const TRUST = /fresh|clean|hygien|kitchen|years?|certificate|trained|qualified|ingredients|love|every day|daily/i
 export function cookStory(text) {
   const parts = String(text || '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean)
-  if (!parts.length) return { line: '', say: '' }
+  if (!parts.length) return { name: '', role: '', line: '', say: '' }
+  const intro = parts[0].match(/^(?:[Hh](?:i|ello)[,!]?\s+)?(?:[Ii] am|[Ii]['’]m|[Mm]y name is)\s+([A-Z][\p{L}'’-]+(?:\s+[A-Z][\p{L}'’-]+)?)(?:\s*,\s*|\s+(?:and\s+)?[Ii]\s+am\s+|\s+)?([^.!?]*)[.!?]?$/u)
+  const name = intro ? intro[1] : ''
+  const role = intro ? (intro[2] || '').trim().replace(/^(?:the|a)\s+/i, (m) => m.toLowerCase()) : ''
+  const rest = intro ? parts.slice(1) : parts
+  // The quote: the sentences that build trust first, two at most, about 230 characters.
+  const ranked = [...rest.filter((x) => TRUST.test(x)), ...rest.filter((x) => !TRUST.test(x))]
+  let quote = ''
+  for (const x of ranked) { if (!quote) quote = x; else if (quote.length + x.length < 230) { quote = `${quote} ${x}`; break } }
+  if (quote.length > 260) quote = ''
+  const end = (t) => (t && !/[.!?]$/.test(t) ? `${t}.` : t)
+  if (name) {
+    const shortRole = role.length <= 60 ? role : role.split(/\s+in\s+/i)[0]
+    return { name, role, line: shortRole.length <= 60 ? shortRole.replace(/^./, (c) => c.toUpperCase()) : '',
+      say: `Meet ${name}${role ? `, ${role}` : ''}.${quote ? ` In ${name}’s own words: ${end(quote)}` : ''}` }
+  }
+  const first = parts[0].replace(/[.!]+$/, '')
   let say = parts[0]
   if (parts[1] && say.length + parts[1].length < 220) say = `${say} ${parts[1]}`
-  if (say.length > 240) say = ''
-  const first = parts[0].replace(/[.!]+$/, '')
-  return { line: first.length <= 64 ? first : '', say: say && !/[.!?]$/.test(say) ? `${say}.` : say }
+  return { name: '', role: '', line: first.length <= 64 ? first : '', say: say.length > 260 ? '' : end(say) }
 }
 
 // "What it is" and "who cooks it": the two answers people asked for before
@@ -128,10 +145,14 @@ export function lunchStory(item, dishPics = []) {
     say: `ZaMarket brings a proper homemade lunch to your office${when ? `, between ${when.replace('–', ' and ')}` : ''}${from ? `, from ${from}` : ''}. You choose the days.${box && box.length <= 90 ? ` Every box comes with ${box.replace(/[.]+$/, '')}.` : ''}` }
   // Who cooks it, in the seller's own words from the lunch plan ("Who cooks"),
   // when the video names the seller. Two sentences at most, never rewritten.
-  const story = seller ? cookStory(item.about_cook) : { line: '', say: '' }
-  const who = { fixed: true, slot: 'story', kicker: 'Who cooks it', line: seller ? `Cooked by ${seller}` : 'Cooked fresh in our kitchen', sub: story.line || 'On the day you booked, never the day before',
+  const story = seller ? cookStory(item.about_cook) : { name: '', line: '', say: '' }
+  const who = { fixed: true, slot: 'story', kicker: 'Who cooks it',
+    line: story.name ? `Meet ${story.name}` : seller ? `Cooked by ${seller}` : 'Cooked fresh in our kitchen',
+    sub: story.line || (story.name ? seller : '') || 'On the day you booked, never the day before',
     photo: kitchen || dishPics[2] || dishPics[1] || item.cover_url || null, mood: 'proud',
-    say: seller ? `Your lunch is cooked by ${seller}. ${story.say || 'Fresh on the day you booked, never the day before.'}` : 'Our cook makes it fresh on the day you booked, never the day before.' }
+    say: !seller ? 'Our cook makes it fresh on the day you booked, never the day before.'
+      : story.name ? story.say
+        : `Your lunch is cooked by ${seller}. ${story.say || 'Fresh on the day you booked, never the day before.'}` }
   return [what, who]
 }
 

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useWhoSent, whoSentNote } from '../../lib/whoSent'
 import { supabase, q } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import { useAuth } from '../../lib/auth'
@@ -262,6 +263,9 @@ function RecordBuyer({ onClose, onDone }) {
   const { data: affs } = useAffiliates()
   const { data: cars } = useData(() => q(supabase.from('products').select('id,name,price').eq('status', 'published').in('sales_model', ['negotiate', 'enquire']).order('created_at', { ascending: false })), [])
   const [f, setF] = useState({ product: '', name: '', phone: '', note: '', offer: '', code: '' })
+  const who = useWhoSent(f.phone)
+  const [touched, setTouched] = useState(false)
+  useEffect(() => { if (who?.code && !touched) setF((x) => ({ ...x, code: who.code })) }, [who?.code, touched])
   const [busy, setBusy] = useState(false)
   const save = async (e) => {
     e.preventDefault()
@@ -288,10 +292,11 @@ function RecordBuyer({ onClose, onDone }) {
         <Field label="What they asked (optional)"><Input value={f.note} onChange={(v) => setF({ ...f, note: v })} /></Field>
         <Field label="Their offer (optional)"><Input money value={f.offer} onChange={(v) => setF({ ...f, offer: v })} /></Field>
         <Field label="Brought by an affiliate?" hint="If their WhatsApp message ends with “Ref: …”, choose that affiliate.">
-          <select className="input" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })}>
+          <select className="input" value={f.code} onChange={(e) => { setTouched(true); setF({ ...f, code: e.target.value }) }}>
             <option value="">No affiliate</option>
             {(affs || []).map((a) => <option key={a.id} value={a.code}>{a.full_name} ({a.code})</option>)}
           </select>
+          {who && <small className="good">{whoSentNote(who)}</small>}
         </Field>
         <button className="btn buy block" disabled={busy}>{busy ? 'Saving…' : 'Record'}</button>
       </form>

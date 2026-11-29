@@ -10,6 +10,7 @@ import { Badge, Table, Loading, Modal, Field, Input, Select, Textarea, useToast,
 import { useLocations } from '../public/Checkout'
 import { niceDate } from '../../lib/madeToOrder'
 import Icon from '../../lib/icons'
+import { useWhoSent, whoSentNote } from '../../lib/whoSent'
 
 const FILTERS = [['', 'All'], ['pending', 'New'], ['active', 'In progress'], ['completed', 'Completed'], ['problem', 'Problems']]
 const ACTIVE = ['confirmed', 'payment_pending', 'paid', 'processing', 'ready_for_dispatch', 'out_for_delivery', 'delivered']
@@ -419,6 +420,9 @@ export function ManualSale({ onClose, onDone, resellerCode }) {
   // A WhatsApp buyer an affiliate sent: their message ends with "Ref: <code>".
   const { data: affs } = useData(() => (resellerCode ? Promise.resolve([]) : q(supabase.from('resellers').select('id,full_name,code').eq('status', 'approved').not('code', 'is', null).order('full_name'))), [resellerCode])
   const [sentBy, setSentBy] = useState('')
+  const who = useWhoSent(resellerCode ? '' : f.phone)
+  const [touched, setTouched] = useState(false)
+  useEffect(() => { if (who?.code && !touched) setSentBy(who.code) }, [who?.code, touched])
   const [neededBy, setNeededBy] = useState('')
   const hasMto = items.some((it) => (products || []).find((p) => p.id === it.product_id)?.fulfilment === 'made_to_order')
   const set = (k) => (v) => setF((c) => ({ ...c, [k]: v, ...(k === 'province_id' ? { district_id: '' } : {}) }))
@@ -454,7 +458,8 @@ export function ManualSale({ onClose, onDone, resellerCode }) {
           <Field label="Where did the sale happen?"><Select value={f.channel} onChange={set('channel')} options={CHANNELS} /></Field>
           {!resellerCode && <Field label="Where did the customer come from?"><Select value={f.source} onChange={set('source')} options={SOURCES} /></Field>}
           {!resellerCode && <Field label="Sent by an affiliate?" hint="If their WhatsApp message ends with “Ref: …”, choose that affiliate so they are paid.">
-            <Select value={sentBy} onChange={setSentBy} options={(affs || []).map((a) => [a.code, `${a.full_name} (${a.code})`])} placeholder="No affiliate" />
+            <Select value={sentBy} onChange={(v) => { setTouched(true); setSentBy(v) }} options={(affs || []).map((a) => [a.code, `${a.full_name} (${a.code})`])} placeholder="No affiliate" />
+            {who && <small className="good">{whoSentNote(who)}</small>}
           </Field>}
         </div>
         <div className="stack-sm">

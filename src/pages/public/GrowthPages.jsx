@@ -15,7 +15,7 @@ const FORMAT_WORD = { guide: 'Free guide', checklist: 'Free checklist', voucher:
 // /free/:slug — a lead magnet. Name and phone in, the guide or voucher out.
 export function MagnetPage() {
   const { slug } = useParams()
-  const { touch } = useCart()
+  const { touch, attribution } = useCart()
   const toast = useToast()
   const [m, setM] = useState(null)
   const [f, setF] = useState({ name: '', phone: '', email: '' })
@@ -33,10 +33,13 @@ export function MagnetPage() {
   const submit = async (e) => {
     e.preventDefault()
     setBusy(true)
-    const { data, error } = await supabase.rpc('claim_magnet', {
+    const args = {
       p_slug: slug, p_name: f.name.trim(), p_phone: f.phone, p_email: f.email || null,
       p_campaign_code: touch?.type === 'campaign' ? touch.code : null,
-    })
+    }
+    const ref = attribution?.()?.referral_code || null
+    let { data, error } = await supabase.rpc('claim_magnet', ref ? { ...args, p_ref: ref } : args)
+    if (error && ref && /function|p_ref|schema cache/i.test(error.message)) ({ data, error } = await supabase.rpc('claim_magnet', args))
     setBusy(false)
     if (error) return toast(error.message, true)
     setResult(data)

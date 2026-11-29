@@ -195,7 +195,7 @@ export default function VideoMaker() {
     }
   }, [pick, showSeller, sellerName, kind, opening])
   const parts = useMemo(() => (subject ? videoParts(subject, kind, link) : null), [subject, kind, link])
-  const draftKey = pick ? `zm-video-v7-${kind}-${pick.id}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : ''}` : ''
+  const draftKey = pick ? `zm-video-v8-${kind}-${pick.id}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : ''}` : ''
   const [editing, setEditing] = useState(false)
   const [motion, setMotionState] = useState(() => defaultMotion(kind))
   // The full video, or the ~30-second ad cut of it.
@@ -231,7 +231,7 @@ export default function VideoMaker() {
   // video as an offer, from the plan's own facts and photos.
   const aiKind = kind === 'vehicle' || kind === 'product' || kind === 'lunch'
   const [aiCaption, setAiCaption] = useState('')
-  const lunchKey = pick && kind === 'lunch' ? `zm-lunch-ai-v3-${pick.id}-${showSeller ? 'named' : 'za'}-${JSON.stringify([pick.title, pick.dishes, pick.cover_url, pick.in_the_box, pick.group_discounts, pick.day_discounts, pick.trial_first, pick.guarantee, pick.cutoff_hour, pick.delivery_windows]).length}` : ''
+  const lunchKey = pick && kind === 'lunch' ? `zm-lunch-ai-v4-${pick.id}-${showSeller ? 'named' : 'za'}-${JSON.stringify([pick.title, pick.dishes, pick.cover_url, pick.in_the_box, pick.group_discounts, pick.day_discounts, pick.trial_first, pick.guarantee, pick.cutoff_hour, pick.delivery_windows]).length}` : ''
   const applyLunch = (r) => {
     const written = (r.scenes || []).map((x) => sceneFrom({ scene: { kicker: x.kicker, line: x.line, sub: x.sub, say: x.say } }, x.photo_url || null))
     // The pain-point opening, what it is and who cooks it; then the AI's
