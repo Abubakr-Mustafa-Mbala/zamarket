@@ -9,6 +9,8 @@ import { offerCopy, CHECKOUT_TYPES } from '../../lib/offers'
 import { dateRules, checkDate, daysText, niceDate, LOCATION_TEXT } from '../../lib/madeToOrder'
 import { useShopInfo } from '../../lib/departments'
 import { trackBeginCheckout, trackPurchase } from '../../lib/analytics'
+import { useAuth } from '../../lib/auth'
+import { withRef } from '../../lib/waRef'
 
 // What the customer will actually be charged for delivery.
 //
@@ -240,7 +242,11 @@ export function Checkout() {
   const { provinces, districts } = useLocations()
   const nav = useNavigate()
   const toast = useToast()
+  const { settings } = useAuth()
   const [busy, setBusy] = useState(false)
+  // If placing the order fails, the reason is kept for the team (in Leads)
+  // and the customer can send the same order on WhatsApp in one tap.
+  const [failed, setFailed] = useState('')
   const [f, setF] = useState({ full_name: '', phone: '', email: '', province_id: '', district_id: '', area: '', address: '', instructions: '' })
   // If they stop before placing the order, the team can follow up.
   useEffect(() => {
@@ -307,7 +313,17 @@ export function Checkout() {
       },
     })
     setBusy(false)
-    if (error) return toast(error.message, true)
+    if (error) {
+      const why = String(error.message || 'unknown').slice(0, 120)
+      setFailed(why)
+      toast(why, true)
+      const lines = items.map((i) => `${i.qty} × ${i.name}`).join(', ')
+      const ref = attribution?.()?.referral_code || null
+      const args = { p_name: f.full_name.trim(), p_phone: f.phone, p_items: `ORDER FAILED (${why}): ${lines}`.slice(0, 180), p_campaign_code: null, p_store: null }
+      supabase.rpc('capture_checkout_lead', ref ? { ...args, p_ref: ref } : args).then(({ error: e2 }) => { if (e2 && ref) supabase.rpc('capture_checkout_lead', args) }, () => {})
+      return
+    }
+    setFailed('')
     trackPurchase(data.order_number, data.total, items)
     track('order', { path: '/checkout' })
     // Ask the server to announce the order. Deliberately not awaited and
@@ -392,6 +408,18 @@ export function Checkout() {
       )}
       <p className="small muted">No payment is taken now. This is a checkout estimate; the order confirmation will show the server-calculated total. We'll contact you to confirm payment and delivery.</p>
       <button className="btn primary block" disabled={busy || (rules && rules.allowed.length === 0)}>{busy ? 'Placing order…' : 'Place order'}</button>
+      {failed && (
+        <div className="card" role="alert" style={{ borderColor: 'var(--warn, #f59e0b)' }}>
+          <strong>Your order did not go through.</strong>
+          <p className="small">{failed}</p>
+          {settings?.company_whatsapp && (
+            <a className="btn buy block" target="_blank" rel="noreferrer"
+              href={`https://wa.me/${String(settings.company_whatsapp).replace(/\D/g, '').replace(/^0/, '260')}?text=${encodeURIComponent(withRef(`Hi ZaMarket, I'd like to order: ${items.map((i) => `${i.qty} × ${i.name}`).join(', ')}. My name is ${f.full_name || '…'}, ${[f.area, district?.name].filter(Boolean).join(', ')}.`, attribution?.()?.referral_code))}`}>
+              Send this order on WhatsApp instead
+            </a>
+          )}
+        </div>
+      )}
     </form>
   )
 }

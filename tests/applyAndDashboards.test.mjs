@@ -116,3 +116,9 @@ test('coupons can be saved again: no variable named like the id column, one coup
   assert.match(sql, /drop function if exists public\.coupon_check\(text, numeric, uuid\);/)
   assert.match(read('supabase/run-in-supabase.sql'), /SECTION 42 of 42 — 20261129d_fix_save_coupon_REVIEW\.sql/)
 })
+
+test('a failed checkout is kept for the team and the customer can send the order on WhatsApp', () => {
+  const c = read('src/pages/public/Checkout.jsx')
+  assert.match(c, /ORDER FAILED \(\$\{why\}\)/)
+  assert.match(c, /Send this order on WhatsApp instead/)
+})
