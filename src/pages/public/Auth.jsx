@@ -6,6 +6,7 @@ import { useAuth } from '../../lib/auth'
 import { Field, Input, Select, useToast, Loading } from '../../components/ui'
 import { useDepartments } from '../../lib/departments'
 import { recruitmentAttribution } from '../../lib/affiliateRecruitment'
+import { trackApplication } from '../../lib/analytics'
 
 // A path is only safe if it is a path on this site. Resolving it against our
 // own origin is the check that cannot be talked around: a scheme, a
@@ -279,6 +280,12 @@ export function Apply() {
   const [f, setF] = useState({})
   const [busy, setBusy] = useState(false)
   const [waitingEmail, setWaitingEmail] = useState(false)
+  // Sent without signing in (the usual way now): the team calls them back.
+  const [sentQuick, setSentQuick] = useState(null)
+  const [withGoogle, setWithGoogle] = useState(false)
+  // Facebook, Instagram and TikTok open links in their own browser, where
+  // Google refuses to sign anyone in. There, only the no-sign-in way is shown.
+  const inApp = typeof navigator !== 'undefined' && /FBAN|FBAV|FB_IAB|Instagram|musical_ly|TikTok|Line\//i.test(navigator.userAgent || '')
   const [terms, setTerms] = useState(null)
   const set = (k) => (e) => setF((c) => ({ ...c, [k]: e.target.value }))
 
@@ -327,6 +334,22 @@ export function Apply() {
       {existing.status === 'approved' && <Link className="btn big primary block" to={isVendor ? '/vendor' : '/sell'}>Open my dashboard</Link>}
     </div>
   )
+  if (sentQuick) return (
+    <div className="wizard">
+      <div className="done-card">
+        <div className="done-tick">✓</div>
+        <div className="strong">Application received</div>
+        <div className="small">Thank you, {sentQuick.name}. Our team reviews every application and will call or WhatsApp you on <b>{sentQuick.phone}</b>, usually within a day. You do not need to do anything else now.</div>
+      </div>
+      <div className="card flat small stack-sm">
+        <strong>What happens next</strong>
+        <p>{isVendor
+          ? 'We talk with you about what you sell and visit or see where you work from. Once you are approved, we send you a link to make your login and add your products.'
+          : 'We talk with you for a few minutes about how it works. Once you are approved, we send you a link to make your login with your Google account, then you get your own links and the free training.'}</p>
+        <Link to={isVendor ? '/sellers' : '/affiliates'}>{isVendor ? 'See the shops already on ZaMarket →' : 'How affiliate selling works →'}</Link>
+      </div>
+    </div>
+  )
   if (waitingEmail) return (
     <div className="wizard">
       <div className="done-card">
@@ -343,6 +366,19 @@ export function Apply() {
     setBusy(true)
     try {
       let u = user
+      // The usual way: send it now, no account needed yet.
+      if (!u && !withGoogle) {
+        const details = isVendor ? [f.business_name, f.description, f.payout_info].filter(Boolean).join(' · ') : [f.categories, f.experience].filter(Boolean).join(' · ')
+        const { data: ok, error } = await supabase.rpc('apply_without_account', {
+          p_kind: isVendor ? 'vendor' : 'reseller', p_name: f.full_name || '', p_phone: f.phone || '', p_area: f.location || '',
+          p_details: details || null, p_source: attribution?.source || null, p_campaign: attribution?.campaign || null,
+        })
+        if (error) throw new Error(/apply_without_account/.test(error.message) ? 'Applying is being updated. Please try again in a few minutes, or message us on WhatsApp.' : error.message)
+        if (!ok) throw new Error('Please check your name and phone number (10 digits, like 0977 123 456).')
+        trackApplication(isVendor ? 'vendor' : 'reseller')
+        setSentQuick({ name: (f.full_name || '').split(' ')[0], phone: f.phone })
+        return
+      }
       if (!u) {
         // Sellers and affiliates hold earnings, so their account is the one
         // that must not become unrecoverable. Applying signs them in with
@@ -367,9 +403,7 @@ export function Apply() {
     }
   }
 
-  const steps = user
-    ? ['Tell us about you', 'We review it', 'We call you']
-    : ['Tell us about you', 'Choose your Google account', 'We review and call you']
+  const steps = ['Tell us about you', 'We review it', 'We call you']
 
   return (
     <form onSubmit={submit} className="wizard apply-form">
@@ -436,18 +470,11 @@ export function Apply() {
       </details>
 
       {!user && (
-        <div className="stack card">
-          <div className="big-label">Next: your Google account</div>
-          <p className="small">
-            The button below opens Google. Pick your account and you come
-            straight back here. Your answers are kept and sent for you.
-          </p>
-          <p className="small muted">
-            That Google account becomes your ZaMarket login, so your earnings
-            are behind a password only Google holds. ZaMarket never sees it.
-          </p>
-          <span className="small muted">Already have an account? <Link to={loginPath}>Sign in first</Link></span>
-        </div>
+        <p className="small muted">
+          No account or sign-in needed to apply. Once you are approved, we send
+          you a link to make your login with Google, so your earnings are behind
+          a password only Google holds. <Link to={loginPath}>Already have an account? Sign in</Link>
+        </p>
       )}
 
       {!isVendor && <p className="tiny muted">We use your application details to evaluate your request and contact you about the affiliate programme. Please provide only your own information. <Link to="/about">See our business details and contact information.</Link></p>}
@@ -465,10 +492,14 @@ export function Apply() {
         </span>
       </label>
 
-      <button className="btn big primary block" disabled={busy}>
-        {busy ? (user ? 'Sending…' : 'Opening Google…') : (user ? 'Send my application' : 'Continue with Google')}
+      <button className="btn big primary block" disabled={busy} onClick={() => setWithGoogle(false)}>
+        {busy && !withGoogle ? 'Sending…' : 'Send my application'}
       </button>
-      {!user && <p className="tiny muted" style={{ textAlign: 'center', marginTop: -8 }}>Nothing is sent until you have chosen your account.</p>}
+      {!user && !inApp && (
+        <button className="btn ghost block" disabled={busy} onClick={() => setWithGoogle(true)}>
+          {busy && withGoogle ? 'Opening Google…' : 'Or apply and make my login with Google now'}
+        </button>
+      )}
     </form>
   )
 }

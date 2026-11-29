@@ -11,13 +11,13 @@ const benefits = [
 ]
 const faq = [
   ['Does it cost anything to join?', 'No. Joining is free, and you never pay to share products. You do not buy stock.'],
-  ['How long does applying take?', 'About two minutes: continue with Google, answer a few questions about you, and send. Our team reviews every application.'],
+  ['How long does applying take?', 'About one minute: your name, phone number and area, then send. No account or sign-in needed. Our team reviews every application and calls you.'],
   ['Do I need previous sales experience?', 'No. The training starts from the beginning. You do need a willingness to learn and to promote products responsibly.'],
   ['Is this a job with a monthly salary?', 'No. This is an independent, commission-based affiliate opportunity. There is no fixed salary and no guaranteed income.'],
   ['Do I have to buy products or keep stock?', 'No. Affiliates share products; ZaMarket handles order confirmation and fulfilment as described in the programme terms.'],
   ['When do I earn commission?', 'Commission depends on the product and a qualifying completed order. Cancelled, returned or fraudulent orders do not qualify. Your dashboard shows the current status.'],
   ['Will I receive training?', 'Yes. Once your application is approved, you are given access to our academy, which is a separate learning platform with its own sign-in. ZaMarket itself is where you get your link, browse products and see your earnings. The academy details are sent to you after approval.'],
-  ['What happens after applying?', 'Create your account, submit your application and wait for our team to review it. You can check the application status on the same page.'],
+  ['What happens after applying?', 'Our team reviews it and calls or WhatsApps you, usually within a day. Once you are approved, we send you a link to make your login with Google and get your own links.'],
 ]
 
 export default function AffiliateRecruitment() {
@@ -56,7 +56,7 @@ export default function AffiliateRecruitment() {
       </div>
       <div className="affiliate-fit">
         <div><strong>Good for you if</strong><ul><li>you have many contacts on WhatsApp, or friends at work and in your groups</li><li>people often ask you where to buy things</li><li>you are a student, a creator, already selling on Facebook, or simply want a skill</li></ul></div>
-        <div><strong>What you need</strong><ul><li>a smartphone with WhatsApp</li><li>a Google account (to sign in safely: your earnings stay tied to it)</li><li>an hour or two a week to share and reply</li></ul></div>
+        <div><strong>What you need</strong><ul><li>a smartphone with WhatsApp</li><li>a Google account later, once you are approved (your login, so your earnings stay safe)</li><li>an hour or two a week to share and reply</li></ul></div>
       </div>
     </section>
 

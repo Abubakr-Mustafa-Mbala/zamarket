@@ -10,7 +10,7 @@
 
 
 -- ============================================================
--- SECTION 1 of 38 — 20261103_affiliate_recruitment_REVIEW.sql
+-- SECTION 1 of 39 — 20261103_affiliate_recruitment_REVIEW.sql
 -- ============================================================
 
 -- ZA Market affiliate recruitment, REVIEW BEFORE DEPLOYMENT.
@@ -67,7 +67,7 @@ drop function if exists public.is_approved_affiliate();
 
 
 -- ============================================================
--- SECTION 2 of 38 — 20261103_blog_media_staff_upload_REVIEW.sql
+-- SECTION 2 of 39 — 20261103_blog_media_staff_upload_REVIEW.sql
 -- ============================================================
 
 -- REVIEW AND APPLY in Supabase SQL editor before using Blog > Upload.
@@ -124,7 +124,7 @@ grant execute on function public.blog_report() to authenticated;
 
 
 -- ============================================================
--- SECTION 3 of 38 — 20261103_record_payment_reconciliation_REVIEW.sql
+-- SECTION 3 of 39 — 20261103_record_payment_reconciliation_REVIEW.sql
 -- ============================================================
 
 create or replace function record_payment(p_order uuid, p_method text, p_amount numeric, p_reference text default null)
@@ -160,7 +160,7 @@ end $$;
 
 
 -- ============================================================
--- SECTION 4 of 38 — 20261103_product_poster_support_REVIEW.sql
+-- SECTION 4 of 39 — 20261103_product_poster_support_REVIEW.sql
 -- ============================================================
 
 -- Product share posters: let the poster carry the seller's own branding.
@@ -193,7 +193,7 @@ grant select on public_products to anon, authenticated;
 
 
 -- ============================================================
--- SECTION 5 of 38 — 20261104_growth_analytics_REVIEW.sql
+-- SECTION 5 of 39 — 20261104_growth_analytics_REVIEW.sql
 -- ============================================================
 
 -- Growth measurement, REVIEW BEFORE DEPLOYMENT.
@@ -333,7 +333,7 @@ grant execute on function public.growth_report(date, date) to authenticated;
 
 
 -- ============================================================
--- SECTION 6 of 38 — 20261104_order_alerts_REVIEW.sql
+-- SECTION 6 of 39 — 20261104_order_alerts_REVIEW.sql
 -- ============================================================
 
 -- Being told about an order when nobody is watching the screen.
@@ -439,7 +439,7 @@ revoke all on function public.claim_order_alert(int) from public, anon, authenti
 
 
 -- ============================================================
--- SECTION 7 of 38 — 20261104_giveaways_REVIEW.sql
+-- SECTION 7 of 39 — 20261104_giveaways_REVIEW.sql
 -- ============================================================
 
 -- Giveaways, REVIEW BEFORE DEPLOYMENT.
@@ -704,7 +704,7 @@ grant execute on function public.giveaway_public(text) to anon, authenticated;
 
 
 -- ============================================================
--- SECTION 8 of 38 — 20261104_giveaway_conversion_REVIEW.sql
+-- SECTION 8 of 39 — 20261104_giveaway_conversion_REVIEW.sql
 -- ============================================================
 
 -- Turning a giveaway into something that pays for itself.
@@ -860,7 +860,7 @@ grant execute on function public.giveaway_report(text, int) to authenticated;
 
 
 -- ============================================================
--- SECTION 9 of 38 — 20261104_vendor_stock_REVIEW.sql
+-- SECTION 9 of 39 — 20261104_vendor_stock_REVIEW.sql
 -- ============================================================
 
 -- Stock that vendors can actually count, and a prize that cannot be sold.
@@ -1328,7 +1328,7 @@ grant execute on function public.vendor_set_stock(uuid, int, boolean) to authent
 
 
 -- ============================================================
--- SECTION 10 of 38 — 20261104_ai_blog_quota_REVIEW.sql
+-- SECTION 10 of 39 — 20261104_ai_blog_quota_REVIEW.sql
 -- ============================================================
 
 -- APPLY IN SUPABASE SQL EDITOR BEFORE ENABLING THE AI BLOG WRITER.
@@ -1371,7 +1371,7 @@ grant execute on function public.claim_ai_blog_generation() to authenticated;
 
 
 -- ============================================================
--- SECTION 11 of 38 — 20261105_promo_referrals_REVIEW.sql
+-- SECTION 11 of 39 — 20261105_promo_referrals_REVIEW.sql
 -- ============================================================
 
 -- Giveaway non-winner referral rewards.
@@ -2349,7 +2349,7 @@ end $$;
 
 
 -- ============================================================
--- SECTION 12 of 38 — 20261105_multi_prize_REVIEW.sql
+-- SECTION 12 of 39 — 20261105_multi_prize_REVIEW.sql
 -- ============================================================
 
 -- More than one prize in a giveaway.
@@ -2729,7 +2729,7 @@ grant execute on function public.giveaway_prize_slots(uuid) to authenticated;
 
 
 -- ============================================================
--- SECTION 13 of 38 — 20261105_all_entries_on_wheel_REVIEW.sql
+-- SECTION 13 of 39 — 20261105_all_entries_on_wheel_REVIEW.sql
 -- ============================================================
 
 -- Everybody goes on the wheel.
@@ -2803,7 +2803,7 @@ grant execute on function public.giveaway_public(text) to anon, authenticated;
 
 
 -- ============================================================
--- SECTION 14 of 38 — 20261106_public_offers_anon_fix.sql
+-- SECTION 14 of 39 — 20261106_public_offers_anon_fix.sql
 -- ============================================================
 
 -- Logged-out visitors could not load the marketplace: public_offers ran
@@ -2817,7 +2817,7 @@ alter view public.public_offers set (security_invoker = off);
 
 
 -- ============================================================
--- SECTION 15 of 38 — 20261106_coupons_complete_REVIEW.sql
+-- SECTION 15 of 39 — 20261106_coupons_complete_REVIEW.sql
 -- ============================================================
 
 -- ZaMarket coupons — finish the system. REVIEW BEFORE DEPLOYMENT.
@@ -3305,7 +3305,7 @@ end $$;
 
 
 -- ============================================================
--- SECTION 16 of 38 — 20261106_front_page_and_delete_REVIEW.sql
+-- SECTION 16 of 39 — 20261106_front_page_and_delete_REVIEW.sql
 -- ============================================================
 
 -- ZaMarket — choose what lands on the front page, and remove mistakes.
@@ -3482,7 +3482,7 @@ grant execute on function public.delete_product(uuid) to authenticated;
 
 
 -- ============================================================
--- SECTION 17 of 38 — 20261109_vehicle_success_fee_REVIEW.sql
+-- SECTION 17 of 39 — 20261109_vehicle_success_fee_REVIEW.sql
 -- ============================================================
 
 -- ZaMarket Motors — seller-funded success-fee split.
@@ -3670,7 +3670,7 @@ end $$;
 
 
 -- ============================================================
--- SECTION 18 of 38 — 20261109_affiliate_monthly_earnings_goals_REVIEW.sql
+-- SECTION 18 of 39 — 20261109_affiliate_monthly_earnings_goals_REVIEW.sql
 -- ============================================================
 
 -- ZaMarket Affiliate Hub: personal monthly commission goals and private metrics.
@@ -3733,7 +3733,7 @@ grant execute on function public.affiliate_goal_metrics(uuid) to authenticated;
 
 
 -- ============================================================
--- SECTION 19 of 38 — 20261109_affiliate_vehicle_rewards_REVIEW.sql
+-- SECTION 19 of 39 — 20261109_affiliate_vehicle_rewards_REVIEW.sql
 -- ============================================================
 
 -- ZaMarket Motors: approved affiliates may see their estimated reward in Kwacha
@@ -3765,7 +3765,7 @@ comment on function public.affiliate_vehicle_reward_estimates() is
   'Only approved affiliates receive estimated referral rewards for published vehicles. Estimates use advertised price and can change with final close. No seller terms are exposed.';
 
 -- ============================================================
--- SECTION 20 of 38 — 20261111_winners_recovery_proposals_REVIEW.sql
+-- SECTION 20 of 39 — 20261111_winners_recovery_proposals_REVIEW.sql
 -- ============================================================
 
 -- Winner contact details, account recovery, seller-proposed giveaways and
@@ -4232,7 +4232,7 @@ revoke all on function public.claim_ai_assist(text) from public, anon;
 grant execute on function public.claim_ai_assist(text) to authenticated;
 
 -- ============================================================
--- SECTION 21 of 38 — 20261111_delivery_fund_REVIEW.sql
+-- SECTION 21 of 39 — 20261111_delivery_fund_REVIEW.sql
 -- ============================================================
 
 -- The delivery fund.
@@ -4480,7 +4480,7 @@ revoke all on function public.delivery_fund_summary(date, date) from public, ano
 grant execute on function public.delivery_fund_summary(date, date) to authenticated;
 
 -- ============================================================
--- SECTION 22 of 38 — 20261112_storefront_delivery_message_REVIEW.sql
+-- SECTION 22 of 39 — 20261112_storefront_delivery_message_REVIEW.sql
 -- ============================================================
 
 -- ZaMarket storefront: an optional, editable delivery sentence.
@@ -4525,7 +4525,7 @@ grant select (store_delivery_message) on public.vendors to anon, authenticated;
 grant select on public.public_vendors to anon, authenticated;
 
 -- ============================================================
--- SECTION 23 of 38 — 20261112_academy_code_REVIEW.sql
+-- SECTION 23 of 39 — 20261112_academy_code_REVIEW.sql
 -- ============================================================
 
 -- Each affiliate's access code for Al-Halaqa, the academy where affiliates
@@ -4559,7 +4559,7 @@ create trigger trg_resellers_academy_code before insert or update on public.rese
   for each row execute function public.resellers_academy_code_guard();
 
 -- ============================================================
--- SECTION 24 of 38 — 20261114_vehicle_affiliate_deals_REVIEW.sql
+-- SECTION 24 of 39 — 20261114_vehicle_affiliate_deals_REVIEW.sql
 -- ============================================================
 
 -- Vehicle buyers and the affiliate who brought them.
@@ -4625,7 +4625,7 @@ revoke all on function public.set_deal_affiliate(uuid, text, text) from public, 
 grant execute on function public.set_deal_affiliate(uuid, text, text) to authenticated;
 
 -- ============================================================
--- SECTION 25 of 38 — 20261115_lunch_plans_REVIEW.sql
+-- SECTION 25 of 39 — 20261115_lunch_plans_REVIEW.sql
 -- ============================================================
 
 -- Lunch plans: scheduled homemade lunches delivered to workplaces.
@@ -4910,7 +4910,7 @@ grant execute on function public.meal_kitchen(date, uuid) to authenticated;
 
 
 -- ============================================================
--- SECTION 26 of 38 — 20261116_traffic_tracking_REVIEW.sql
+-- SECTION 26 of 39 — 20261116_traffic_tracking_REVIEW.sql
 -- ============================================================
 -- 26. Traffic and vehicle interest: who visits, what they look at, what they tap.
 --
@@ -5024,7 +5024,7 @@ grant execute on function public.traffic_summary(int) to authenticated;
 
 
 -- ============================================================
--- SECTION 27 of 38 — 20261116_lunch_team_discounts_REVIEW.sql
+-- SECTION 27 of 39 — 20261116_lunch_team_discounts_REVIEW.sql
 -- ============================================================
 -- 27. Lunch plans: team discounts and customer requests.
 --
@@ -5182,7 +5182,7 @@ grant execute on function public.meal_kitchen(date, uuid) to authenticated;
 
 
 -- ============================================================
--- SECTION 28 of 38 — 20261117_weekly_lunch_REVIEW.sql
+-- SECTION 28 of 39 — 20261117_weekly_lunch_REVIEW.sql
 -- ============================================================
 -- 28. Weekly lunch: lunch-only dishes, paying after the first lunch, no
 --     double bookings, and a clearer kitchen.
@@ -5507,7 +5507,7 @@ grant execute on function public.meal_kitchen(date, uuid) to authenticated;
 
 
 -- ============================================================
--- SECTION 29 of 38 — 20261118a_numbers_stock_REVIEW.sql
+-- SECTION 29 of 39 — 20261118a_numbers_stock_REVIEW.sql
 -- ============================================================
 -- 29. Honest numbers and quieter stock alerts. (Section 30 adds the alerts.)
 --
@@ -5822,7 +5822,7 @@ $$;
 
 
 -- ============================================================
--- SECTION 30 of 38 — 20261118b_alerts_emails_REVIEW.sql
+-- SECTION 30 of 39 — 20261118b_alerts_emails_REVIEW.sql
 -- ============================================================
 -- 30. Alerts that reach you: phone alerts for everything in the bell, and emails.
 --     Run after section 29.
@@ -5969,7 +5969,7 @@ grant usage, select on sequence public.email_outbox_id_seq to service_role;
 grant execute on function public.action_center_for(uuid) to service_role;
 
 -- ============================================================
--- SECTION 31 of 38 — 20261118c_lunch_reviews_REVIEW.sql
+-- SECTION 31 of 39 — 20261118c_lunch_reviews_REVIEW.sql
 -- ============================================================
 -- 31. Weekly lunch: customer messages (WhatsApp screenshots) kept apart from
 --     kitchen photos, shown whole in their own section, never on posters.
@@ -5979,7 +5979,7 @@ alter table public.meal_deals add column if not exists review_images text[] not 
 grant select (review_images) on public.meal_deals to anon, authenticated;
 
 -- ============================================================
--- SECTION 32 of 38 — 20261119a_video_sounds_REVIEW.sql
+-- SECTION 32 of 39 — 20261119a_video_sounds_REVIEW.sql
 -- ============================================================
 -- 32. Video maker: your background sounds (nasheeds), kept online so they
 --     show on every phone you sign in on. A PRIVATE folder: only the team
@@ -6009,7 +6009,7 @@ for delete to authenticated
 using (bucket_id = 'video-sounds' and (public.is_staff() or public.can_market()));
 
 -- ============================================================
--- SECTION 33 of 38 — 20261119b_store_requests_REVIEW.sql
+-- SECTION 33 of 39 — 20261119b_store_requests_REVIEW.sql
 -- ============================================================
 -- 33. Requests from a seller's store: "Can I have lunch on Saturday too?",
 --     an event order, something not on the shop. The customer leaves a name,
@@ -6049,7 +6049,7 @@ revoke all on function submit_store_request(jsonb) from public;
 grant execute on function submit_store_request(jsonb) to anon, authenticated;
 
 -- ============================================================
--- SECTION 34 of 38 — 20261120a_find_customers_REVIEW.sql
+-- SECTION 34 of 39 — 20261120a_find_customers_REVIEW.sql
 -- ============================================================
 -- 34. Find customers: offices for the weekly lunch, people you know,
 -- referrals, and a weekly report for each seller.
@@ -6106,7 +6106,7 @@ revoke all on function public.seller_report(uuid, int) from public;
 grant execute on function public.seller_report(uuid, int) to authenticated;
 
 -- ============================================================
--- SECTION 35 of 38 — 20261120b_growth_numbers_REVIEW.sql
+-- SECTION 35 of 39 — 20261120b_growth_numbers_REVIEW.sql
 -- ============================================================
 -- 35. Real numbers: the whole road from a visit to money, for staff.
 --
@@ -6163,7 +6163,7 @@ revoke all on function public.growth_numbers(int) from public;
 grant execute on function public.growth_numbers(int) to authenticated;
 
 -- ============================================================
--- SECTION 36 of 38 — 20261120c_meta_pixel_REVIEW.sql
+-- SECTION 36 of 39 — 20261120c_meta_pixel_REVIEW.sql
 -- ============================================================
 -- 36. Meta Pixel (Facebook and Instagram ads), off until you paste an ID.
 --
@@ -6182,7 +6182,7 @@ select ensure_policy('read_settings', 'settings', 'select',
 
 
 -- ============================================================
--- SECTION 37 of 38 — 20261121a_no_trip_REVIEW.sql
+-- SECTION 37 of 39 — 20261121a_no_trip_REVIEW.sql
 -- ============================================================
 -- 37. Deliveries that cost nothing.
 --
@@ -6300,7 +6300,7 @@ end $$;
 
 
 -- ============================================================
--- SECTION 38 of 38 — 20261121b_shop_anon_fix_REVIEW.sql
+-- SECTION 38 of 39 — 20261121b_shop_anon_fix_REVIEW.sql
 -- ============================================================
 -- 38. URGENT: the shop failed to load for everyone not signed in.
 --
@@ -6310,3 +6310,48 @@ end $$;
 -- the database refused the whole list ("permission denied", Ref 42501).
 -- Signed-in staff were unaffected. lunch_only says nothing private.
 grant select (lunch_only) on public.products to anon, authenticated;
+
+
+-- ============================================================
+-- SECTION 39 of 39 — 20261129a_apply_without_account_REVIEW.sql
+-- ============================================================
+-- 39. Apply without signing in first.
+--
+-- Affiliate and seller applications used to need a Google sign-in before
+-- anything was saved. Facebook and Instagram open links in their own
+-- browser, where Google refuses to sign anyone in, so people who came from an
+-- advert filled in the form and then hit a wall. Now the application is saved
+-- at once as a lead (name, phone, area, what they want), it shows in Leads
+-- and Today's tasks to call back today, and you get an email. The Google
+-- login is made later, after approval, in a normal browser.
+create or replace function public.apply_without_account(p_kind text, p_name text, p_phone text, p_area text,
+  p_details text default null, p_source text default null, p_campaign text default null)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare v uuid; who text; tell text;
+begin
+  if p_kind not in ('reseller', 'vendor') then return false; end if;
+  if length(norm_phone(p_phone)) < 10 or length(trim(coalesce(p_name, ''))) < 2 then return false; end if;
+  who := case when p_kind = 'vendor' then 'seller' else 'affiliate' end;
+  -- One application per phone every 10 minutes is plenty.
+  if exists (select 1 from leads where phone = norm_phone(p_phone) and source = who || '_application' and created_at > now() - interval '10 minutes') then return true; end if;
+  v := upsert_lead(left(trim(p_name), 80), p_phone,
+    case when lower(coalesce(p_source, '')) ~ '(facebook|instagram|meta|fb|ig|ad)' then 'paid' else 'organic' end,
+    left('Wants to become a ZaMarket ' || who || coalesce(' · ' || nullif(trim(p_area), ''), '') || coalesce(' · ' || nullif(trim(p_details), ''), '')
+      || coalesce(' · from ' || nullif(trim(p_source), ''), '') || coalesce(' / ' || nullif(trim(p_campaign), ''), ''), 300),
+    null, null, null, null, null, who || '_application');
+  if v is null then return false; end if;
+  update leads set area = coalesce(nullif(left(trim(p_area), 80), ''), area), next_follow_up = current_date, updated_at = now() where id = v;
+  -- Tell the team at once, by email, if an alert address is set.
+  select nullif(trim(both '"' from value::text), '') into tell from settings where key = 'alert_email';
+  if tell is not null then
+    perform queue_email(tell, 'application',
+      'New ' || who || ' application: ' || left(trim(p_name), 60),
+      E'Name: ' || left(trim(p_name), 80) || E'\nPhone: ' || norm_phone(p_phone) || E'\nArea: ' || coalesce(nullif(trim(p_area), ''), '-')
+        || coalesce(E'\nAbout: ' || nullif(left(trim(p_details), 200), ''), '') || coalesce(E'\nCame from: ' || nullif(trim(p_source), ''), '')
+        || E'\n\nCall or WhatsApp them today. They are in Leads.',
+      '/admin/leads');
+  end if;
+  return true;
+end $$;
+revoke all on function public.apply_without_account(text, text, text, text, text, text, text) from public;
+grant execute on function public.apply_without_account(text, text, text, text, text, text, text) to anon, authenticated;

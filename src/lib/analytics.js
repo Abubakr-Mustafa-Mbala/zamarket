@@ -143,3 +143,6 @@ export const trackPurchase = (orderNumber, total, lines) => {
 // phone: the two moments that show someone means it.
 export const trackLunchBooked = (ref, total) => pixelEvent('Lead', { content_name: 'Weekly lunch', content_category: 'lunch', currency: 'ZMW', value: Number(total) || 0 }, ref ? `lunch-${ref}` : '')
 export const trackContact = (kind, productId) => pixelEvent(kind === 'enquiry' ? 'Lead' : 'Contact', productId ? { content_ids: [String(productId)], content_type: 'product' } : {})
+// An affiliate or seller applied: a Lead for Meta, so recruitment adverts can
+// be measured and optimised on real applications, not page views.
+export const trackApplication = (kind) => pixelEvent('CompleteRegistration', { content_name: kind === 'vendor' ? 'Seller application' : 'Affiliate application', content_category: kind === 'vendor' ? 'seller' : 'affiliate' })

@@ -52,10 +52,13 @@ test('the application page says what will happen before asking for anything', ()
   const auth = read('src/pages/public/Auth.jsx')
   const apply = auth.slice(auth.indexOf('export function Apply'))
   assert.match(apply, /className="apply-steps"/)
-  assert.match(apply, /Choose your Google account/)
-  // The button names the next thing that happens, not a bare "Send".
-  assert.match(apply, /'Continue with Google'/)
+  // Applying needs no sign-in: Google refuses to sign people in inside the
+  // Facebook / Instagram browser, where advert visitors land. The Google
+  // login is made after approval, and the Google button is hidden in-app.
+  assert.match(apply, /apply_without_account/)
   assert.match(apply, /'Send my application'/)
+  assert.match(apply, /FBAN\|FBAV/)
+  assert.match(apply, /!user && !inApp &&/)
   assert.doesNotMatch(apply, /: 'Send'\}/)
   // Still no password field and no account created with a password.
   assert.doesNotMatch(apply, /type="password"/)
