@@ -192,3 +192,10 @@ test('car videos: the AI writes one excited, natural line per photo scene, check
   assert.equal(fn.safeCarLine('The best leather seats, perfect condition.', ['Leather seats']), '')
   assert.match(read('src/pages/admin/VideoMaker.jsx'), /task: 'car_lines'/)
 })
+
+test('you can tell the AI what you want; Write again gives a fresh version', () => {
+  const ui = read('src/pages/admin/VideoMaker.jsx')
+  assert.match(ui, /Tell the AI what you want \(optional\)/)
+  assert.match(ui, /guide: guide\.trim\(\)/)
+  assert.match(read('netlify/functions/ai-assist.js'), /This is a rewrite: open with a different hook/)
+})

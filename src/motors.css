@@ -827,3 +827,5 @@ button.vx-sound-add { background: transparent; font: inherit; font-weight: 800; 
 .vx-video-pick button.sug { outline: 2px solid rgba(252, 199, 101, .6); }
 .vx-video-sug { position: absolute; top: 6px; left: 6px; z-index: 1; font-style: normal; font-size: .62rem; font-weight: 800; padding: 3px 7px; border-radius: 999px; background: #FCC765; color: #1a1300; }
 @media (max-width: 560px) { .vx-choose-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.vx-ai-guide { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; font-size: .85rem; }
+.vx-ai-guide textarea { width: 100%; min-height: 64px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: inherit; font: inherit; font-size: .95rem; resize: vertical; }

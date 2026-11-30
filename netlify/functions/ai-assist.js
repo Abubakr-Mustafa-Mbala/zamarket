@@ -328,6 +328,14 @@ async function speakChecked(apiKey, text, voice, tone, mood) {
 // how to use it, what to check. General, well-known facts about that kind of
 // thing are allowed; anything about THIS item comes only from its listing.
 // A scene with a number the listing does not have, or with hype, is dropped.
+// The owner's notes for this version ("start with the price", "mention the
+// tow bar"): followed where true to the facts, never a licence to invent.
+const guideNote = (g, again = false) => {
+  const t = truncate(String(g || '').replace(/\s+/g, ' ').trim(), 400)
+  const fresh = again ? ['This is a rewrite: open with a different hook, use different wording and a different order of points from a typical first draft, still only from the same facts.'] : []
+  return [...fresh, ...(t ? [`The shop owner asked for this version: "${t}". Follow it as closely as the facts allow (order, emphasis, length, what to include or leave out). If it asks for something the facts do not support, leave that part out instead of inventing it.`] : [])]
+}
+
 // One AI line for a car scene: it must name each of the scene's features
 // (by its main word), stay short, and carry no numbers, prices or hype.
 export function safeCarLine(text, features = []) {
@@ -545,7 +553,7 @@ export default async function assist(request) {
             caption: { type: 'string' },
           },
         },
-        instructions: [
+        instructions: [...guideNote(input.guide, !!input.again),
           'You write 1 or 2 scenes for the middle of a SHORT (about 30 seconds) vertical promotional video for a weekly homemade lunch plan in Lusaka, Zambia, sold on ZaMarket.',
           'Audience: busy working professionals, managers and teams in Lusaka who value good food and their time. This is a proper, mid-priced homemade lunch (not a budget snack): sell quality, freshness, reliability, time saved and no queues. Never sell it as cheap or compare it to street food.',
           'The video already has: a pain-point opening (busy day, no time for a proper lunch), a "what it is" scene (homemade lunch delivered to your office, the delivery time and price from), a "who cooks it" scene (the cook by name, with warm words about them, cooked fresh on the day), the week menu day by day, the offer card with the package prices, and one "how to order" scene with the order-by time and the team discount. Do not repeat any of those. Viewers said earlier videos were too long and not informative: every scene must tell them something new and concrete.',
@@ -635,7 +643,7 @@ export default async function assist(request) {
               caption: { type: 'string' },
             },
           },
-          instructions: [
+          instructions: [...guideNote(input.guide, !!input.again),
             'You are the best direct-response copywriter in Zambia, writing a 40 to 60 second faceless video advert (voice-over plus words on screen) for ZaMarket, an online marketplace in Lusaka. Goal: the right buyer finishes it thinking "this is exactly what I need, I must go and see it", because the facts are presented so well that saying no feels like a mistake.',
             'Use only TRUE things: facts from the listing (features, year, mileage, engine, seats, description) and well-known, accurate facts about this model or this kind of product. Never invent condition, history, ownership, service records, discounts, other buyers, deadlines or scarcity. Never claim THIS item is reliable, accident-free, inspected or perfect.',
             'How to make it compelling: open with the buyer\'s dream outcome or the problem this solves, in their words. Turn every feature into what it MEANS for the buyer\'s daily life in Zambia (school runs, rainy-season roads, trips to the Copperbelt or Livingstone, the family, the business, fuel, comfort, status, peace of mind). Stack the value: show how much they get, one strong point per scene. Use concrete numbers from the listing (year, km, engine size, seats). Address the main doubt honestly (e.g. fuel, parts, size) with a true reason it is fine for the right buyer. Speak to one buyer, "you".',
@@ -665,7 +673,7 @@ export default async function assist(request) {
             caption: { type: 'string' },
           },
         },
-        instructions: [
+        instructions: [...guideNote(input.guide, !!input.again),
           'You are an expert who knows this subject deeply, writing a short EDUCATIONAL video (faceless, voice-over, 40 to 60 seconds, never longer), told with warmth and real enthusiasm, like a knowledgeable friend who loves this subject, for ZaMarket, an online marketplace in Lusaka, Zambia. The viewer must finish it knowing things they did NOT know before. Basic advice everyone already knows ("check the tyres", "take a test drive", "read the manual", "check tyre pressure") is worthless here: never use it unless you make it specific to this exact model or item.',
           car ? [
             'This is a car. Teach about THIS model and generation specifically (use the make, model and year to work out the generation and its years). Cover, in this order, one scene each, skipping any you cannot do well:',

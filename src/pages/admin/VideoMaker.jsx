@@ -273,13 +273,16 @@ export default function VideoMaker() {
     setAiCaption(r.caption ? `${r.caption}\n${link}` : '')
     setAi({ state: 'done', lunch: true, count: list.length })
   }
+  // What you tell the AI to include or change ("mention the Friday fish",
+  // "start with the price", "shorter"). Sent with the next "Write again".
+  const [guide, setGuide] = useState('')
   const runLunch = async (fresh) => {
     let cached = null
     if (!fresh) { try { cached = JSON.parse(localStorage.getItem(lunchKey) || 'null') } catch { cached = null } }
     if (cached?.scenes?.length) return applyLunch(cached)
     setAi({ state: 'writing' })
     try {
-      const r = await askAssist({ task: 'lunch_video', deal_id: pick.id, hide_seller: !showSeller })
+      const r = await askAssist({ task: 'lunch_video', deal_id: pick.id, hide_seller: !showSeller, ...(guide.trim() ? { guide: guide.trim() } : {}), ...(fresh ? { again: true } : {}) })
       try { localStorage.setItem(lunchKey, JSON.stringify(r)) } catch { /* full */ }
       if (touched.current) { setAi({ state: 'done', lunch: true, count: (r.scenes || []).length, late: true }); return }
       applyLunch(r)
@@ -348,7 +351,7 @@ export default function VideoMaker() {
           setAi({ state: 'writing', explain: true, pitch: true })
         }
       }
-      const r = await askAssist({ task: 'explain', product_id: pick.id, mode: pitching ? 'pitch' : 'explain', ...(research.length ? { research } : {}) })
+      const r = await askAssist({ task: 'explain', product_id: pick.id, mode: pitching ? 'pitch' : 'explain', ...(research.length ? { research } : {}), ...(guide.trim() ? { guide: guide.trim() } : {}), ...(fresh ? { again: true } : {}) })
       if (!r.scenes?.length) { setAi({ state: 'error', explain: true, note: 'the AI did not write anything safe to use; the video uses the listing’s own words' }); return }
       try { localStorage.setItem(explainKey, JSON.stringify(r)) } catch { /* full */ }
       if (touched.current) { setAi({ state: 'done', explain: true, count: r.scenes.length, late: true }); return }
@@ -682,7 +685,7 @@ export default function VideoMaker() {
             <button type="button" className="vx-btn ghost" onClick={() => setPick(null)} disabled={!!busy}>← Choose another</button>
             <h2>{title(pick)}</h2>
             <p className="vx-muted tiny">About {Math.round(videoLength(script.slides || []))} seconds · {script.slides.length} scenes · MP4{fast() ? ' · made in seconds, you can leave the page' : ''}</p>
-            {aiKind && <AiCheck ai={ai} again={aiAgain} toggle={toggleSeen} isKept={isKept} car={kind === 'vehicle'} />}
+            {aiKind && <AiCheck ai={ai} again={aiAgain} toggle={toggleSeen} isKept={isKept} car={kind === 'vehicle'} guide={guide} setGuide={setGuide} />}
             <div className="vx-video-buttons">
               <button type="button" className="vx-btn primary big" disabled={!assets || !!busy} onClick={() => make(false)}>{busy === 'silent' ? 'Recording…' : 'Make video'}</button>
               <button type="button" className="vx-btn outline vx-talk-btn" disabled={!assets || !!busy} onClick={() => { setTalking((x) => !x); setReading(false) }}>{busy === 'take' && talking ? 'Cutting to your voice…' : 'Talk freely: the video follows you'}</button>
@@ -925,7 +928,7 @@ function SoundWave({ sound, start, length, onStart, at }) {
 }
 
 // What the AI found in the photos, in one line, with a way to ask again.
-function AiCheck({ ai, again, toggle, isKept, car }) {
+function AiCheck({ ai, again, toggle, isKept, car, guide, setGuide }) {
   if (ai.state === 'idle') return null
   return (
     <div className={`vx-ai is-${ai.state}`} role="status">
@@ -960,7 +963,13 @@ function AiCheck({ ai, again, toggle, isKept, car }) {
         </div>
       )}
       {ai.state === 'error' && <span>{ai.explain ? `The AI could not write the explainer (${ai.note}). The video uses the listing’s own words.` : `The AI photo check did not work: ${ai.note}`}</span>}
-      {ai.state !== 'checking' && ai.state !== 'writing' && <button type="button" className="vx-btn ghost" onClick={again}>{ai.lunch || ai.explain ? 'Write again' : 'Check again'}</button>}
+      {ai.state !== 'checking' && ai.state !== 'writing' && (ai.lunch || ai.explain) && (
+        <label className="vx-ai-guide">
+          <span>Tell the AI what you want (optional), then tap Write again</span>
+          <textarea rows={2} maxLength={400} value={guide} onChange={(e) => setGuide(e.target.value)} placeholder="e.g. Start with the price. Mention the 7 seats and the tow bar. Make it shorter and more exciting." />
+        </label>
+      )}
+      {ai.state !== 'checking' && ai.state !== 'writing' && <button type="button" className="vx-btn ghost" onClick={again}>{ai.lunch || ai.explain ? (guide?.trim() ? 'Write again with my notes' : 'Write again') : 'Check again'}</button>}
     </div>
   )
 }
