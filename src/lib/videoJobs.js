@@ -84,9 +84,9 @@ export async function startVideo(spec) {
 
 // A video made the old way (real-time recording) on a phone that cannot
 // build videos frame by frame: kept in the same list.
-export async function keepVideo({ title, slug, kind, caption, blob, seconds }) {
+export async function keepVideo({ title, slug, kind, caption, blob, seconds, plain = null }) {
   await loadVideos()
-  const job = { id: `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, title, slug, kind, caption, createdAt: Date.now(), status: 'ready', progress: 1, seen: false, blob, size: blob.size, seconds, ext: 'mp4' }
+  const job = { id: `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, title, slug, kind, caption, createdAt: Date.now(), status: 'ready', progress: 1, seen: false, blob, size: blob.size, seconds, ext: 'mp4', ...(plain ? { plain } : {}) }
   jobs = [job, ...jobs]
   await save(job)
   emit(true)
@@ -134,7 +134,7 @@ async function pump() {
   try {
     const { renderJob } = await import('./videoRender')
     const r = await renderJob(job.spec, (p) => { job.progress = p; emit() }, () => cancelled.has(job.id))
-    Object.assign(job, { status: 'ready', blob: r.blob, seconds: r.seconds, size: r.blob.size, ext: 'mp4', progress: 1, finishedAt: Date.now() })
+    Object.assign(job, { status: 'ready', blob: r.blob, seconds: r.seconds, size: r.blob.size, ext: 'mp4', progress: 1, finishedAt: Date.now(), ...(r.plain ? { plain: r.plain } : {}) })
     delete job.spec.audio // the voice (or the sound) is inside the video now
     delete job.spec.music
     await save(job)

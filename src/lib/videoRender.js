@@ -53,6 +53,7 @@ export async function renderJob(spec, onProgress, stopped = () => false) {
   // to the video's length, faded in and out.
   // With your voice, it plays softly underneath.
   let bed = null
+  const raw = voice // the sound before any nasheed, kept so it can come off later
   if (spec.music?.blob) {
     try {
       bed = await soundBed(spec.music.blob, spec.music.start || 0, voice ? voice.duration : length)
@@ -83,6 +84,11 @@ export async function renderJob(spec, onProgress, stopped = () => false) {
   let ticks = null
   if (spec.ticks !== false) { try { ticks = openingTrack(slides, timeAt, length) } catch (e) { console.warn('[video] ticks skipped', e) } }
   const audio = ticks ? await mixTracks([voice || bed, ticks], length) : voice || bed
+  // With a nasheed: the same sound without it, for "Remove the nasheed".
+  let plain = null
+  if (spec.music?.blob && (voice !== raw || bed)) {
+    try { const p = ticks ? await mixTracks([raw, ticks], length) : raw; const { wavOf } = await import('./videoNasheed'); plain = p ? wavOf(p) : 'silent' } catch { plain = null }
+  }
   if (audio) { sound = new mb.AudioBufferSource({ codec: 'aac', bitrate: 128000 }); output.addAudioTrack(sound) }
   await output.start()
   if (sound) { await sound.add(audio); sound.close() }
@@ -109,5 +115,5 @@ export async function renderJob(spec, onProgress, stopped = () => false) {
     throw e
   }
   onProgress?.(1)
-  return { blob: new Blob([target.buffer], { type: 'video/mp4' }), width: w, height: h, seconds: length }
+  return { blob: new Blob([target.buffer], { type: 'video/mp4' }), width: w, height: h, seconds: length, plain }
 }

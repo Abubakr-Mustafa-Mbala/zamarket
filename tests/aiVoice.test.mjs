@@ -13,7 +13,7 @@ test('AI voice: checked lines, only staff quota, realtime model (speech models s
   const src = read('netlify/functions/ai-assist.js')
   assert.match(src, /gpt-realtime-2\.1-mini/)
   assert.doesNotMatch(src, /v1\/audio\/speech/)
-  assert.ok(src.includes("['photos', 'lunch_video', 'voice', 'explain'].includes(task) ? 'lead'"))
+  assert.ok(src.includes("const qtask = task === 'voice' ? 'voice'"))
 })
 
 test('AI voice is laid out scene by scene, each long enough to see', async () => {

@@ -266,6 +266,7 @@ export default function App() {
         <Route path="products" element={<VendorProducts />} />
         <Route path="shopfront" element={<VendorStore />} />
         <Route path="studio" element={<VendorStudio />} />
+        <Route path="videos" element={<VideoMaker seller />} />
         <Route path="orders" element={<VendorOrders />} />
         <Route path="payouts" element={<VendorPayouts />} />
         <Route path="products/:id/page" element={<OfferingBuilder />} />

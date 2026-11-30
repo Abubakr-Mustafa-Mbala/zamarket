@@ -422,12 +422,15 @@ export default async function assist(request) {
   try {
     // The database decides who may use which helper and how often. A role
     // claimed by the browser is never trusted.
-    const quota = await fetch(`${sb}/rest/v1/rpc/claim_ai_assist`, {
-      // Matching photos is for the team's videos: the same permission and
-      // hourly limit as drafting a lead message.
-      method: 'POST', headers: authHeaders, body: JSON.stringify({ p_task: ['photos', 'lunch_video', 'voice', 'explain'].includes(task) ? 'lead' : task }),
-      signal: AbortSignal.timeout(6500),
-    })
+    // Video helpers: the team for anything; an approved seller only for
+    // their own listing (the database checks the item). The AI voice is the
+    // team's alone. Before SQL 43 the database only knows "lead".
+    const VIDEO = ['photos', 'lunch_video', 'explain', 'cook_praise', 'car_research', 'car_lines']
+    const qtask = task === 'voice' ? 'voice' : VIDEO.includes(task) ? 'video' : task
+    const item = [input.product_id, input.deal_id].map((x) => String(x || '')).find((x) => uuid.test(x)) || null
+    const claim = (body) => fetch(`${sb}/rest/v1/rpc/claim_ai_assist`, { method: 'POST', headers: authHeaders, body: JSON.stringify(body), signal: AbortSignal.timeout(6500) })
+    let quota = await claim({ p_task: qtask, p_item: item })
+    if (quota.status === 404 || (quota.status === 400 && qtask !== task)) quota = await claim({ p_task: qtask === task ? task : 'lead' })
     if (quota.status === 401) return fail(401, 'Your sign-in has expired')
     if (quota.status === 403) return fail(403, 'You do not have permission to use this helper')
     if (quota.status === 404) return fail(503, 'The AI helper is not set up in the database yet. Run the latest SQL.')

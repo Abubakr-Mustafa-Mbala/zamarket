@@ -77,6 +77,7 @@ const VENDOR_NAV = [
   { to: '/vendor/vehicles', label: 'My vehicles' },
   { to: '/vendor/lunch', label: 'Lunch plans' },
   { to: '/vendor/studio', label: 'Creative Studio' },
+  { to: '/vendor/videos', label: 'Video maker' },
   { to: '/vendor/orders', label: 'Orders' },
   { to: '/vendor/earnings', label: 'My earnings' },
   { to: '/vendor/payouts', label: 'Payouts' },
