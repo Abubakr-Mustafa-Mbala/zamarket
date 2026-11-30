@@ -256,6 +256,7 @@ export default function App() {
         <Route path="vehicles" element={<ResellerVehicles />} />
         <Route path="find-customers" element={<FindCustomers />} />
         <Route path="training" element={<Training />} />
+        <Route path="videos" element={<VideoMaker affiliate />} />
         <Route path="new-sale" element={<ResellerNewSale />} />
         <Route path="commissions" element={<ResellerCommissions />} />
         <Route path="earnings" element={<ResellerEarnings />} />
@@ -266,7 +267,6 @@ export default function App() {
         <Route path="products" element={<VendorProducts />} />
         <Route path="shopfront" element={<VendorStore />} />
         <Route path="studio" element={<VendorStudio />} />
-        <Route path="videos" element={<VideoMaker seller />} />
         <Route path="orders" element={<VendorOrders />} />
         <Route path="payouts" element={<VendorPayouts />} />
         <Route path="products/:id/page" element={<OfferingBuilder />} />

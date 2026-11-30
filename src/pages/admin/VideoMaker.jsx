@@ -51,14 +51,16 @@ const shareFile = async (file) => { try { await navigator.share({ files: [file],
 // you leave the page). Others record in real time, as before.
 const pickAudio = () => ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'].find((m) => { try { return MediaRecorder.isTypeSupported(m) } catch { return false } }) || ''
 
-// seller: a seller making videos of their OWN listings. Same videos, the
-// ZaMarket brand and their own links; the AI voice (and the helpers that
-// listen to a recording) stay with the team, so a seller asks for it.
-export default function VideoMaker({ seller = false }) {
+// affiliate: an approved affiliate making videos of live listings to promote.
+// Same videos and the ZaMarket brand, with THEIR link (their code), so every
+// sale is credited to them. The AI voice (and the helpers that listen to a
+// recording) stay with the team: an affiliate asks for it.
+export default function VideoMaker({ affiliate = false }) {
   const toast = useToast()
   const { profile, settings } = useAuth()
-  const vendorId = seller ? profile?.partner?.id || null : null
-  const [kind, setKind] = useState(seller ? 'product' : 'vehicle')
+  const [kind, setKind] = useState(affiliate ? 'product' : 'vehicle')
+  // The team making a video an affiliate asked for: the link carries THEIR code.
+  const [asFor, setAsFor] = useState(null)
   const today = PLAN[new Date().getDay()]
   const planned = useRef(null) // what Today's post asked for, applied once the list loads
   const [skipped, setSkipped] = useState([])
@@ -121,7 +123,7 @@ export default function VideoMaker({ seller = false }) {
     if (kind === 'lunch') {
       // The same columns the lunch page reads (the database does not hand out
       // every column of a lunch plan, so '*' came back empty).
-      ;(vendorId ? supabase.from('meal_deals').select(DEAL_COLS).eq('status', 'published').eq('vendor_id', vendorId) : supabase.from('meal_deals').select(DEAL_COLS).eq('status', 'published')).then(async ({ data, error }) => {
+      ;supabase.from('meal_deals').select(DEAL_COLS).eq('status', 'published').then(async ({ data, error }) => {
         if (error) { console.warn('[video] lunch plans', error); setItems([]); return }
         const list = await Promise.all((data || []).map(async (d) => {
           const dishes = await loadDealDishes(d)
@@ -146,15 +148,14 @@ export default function VideoMaker({ seller = false }) {
     }
     let q = supabase.from('public_products').select('*').eq('status', 'published').order('created_at', { ascending: false }).limit(80)
     q = kind === 'vehicle' ? q.eq('offering_type', 'vehicle') : q.neq('offering_type', 'vehicle')
-    if (seller) q = q.eq('vendor_id', vendorId || '00000000-0000-4000-8000-000000000000')
     q.then(({ data }) => setItems((data || []).filter((p) => (p.images || []).length)))
-  }, [kind, vendorId])
+  }, [kind])
 
   useEffect(() => {
     const p = planned.current
     if (!p || !items || p.kind !== kind) return
     planned.current = null
-    // A seller's request: open exactly that listing (a car is in Cars).
+    // An affiliate's request: open exactly that listing (a car is in Cars).
     if (p.id) {
       const hit = items.find((x) => x.id === p.id)
       if (hit) { setPick(hit); return }
@@ -175,7 +176,7 @@ export default function VideoMaker({ seller = false }) {
   }
   const suggestedId = useMemo(() => (items?.length > 1 ? nextFor(items, { kind })?.id : null), [items, kind])
   const begin = (s) => { markUsed(pick?.id); return startVideo(s) }
-  const code = seller ? null : profile?.partner?.code
+  const code = asFor?.code || profile?.partner?.code
   const link = pick ? (kind === 'market' ? pick.link : kind === 'lunch'
     ? `https://zamarket.shop/lunch/${pick.slug}`
     : kind === 'vehicle' && pick.slug ? `https://zamarket.shop/car/${encodeURIComponent(pick.slug)}${code ? `?r=${encodeURIComponent(code)}` : ''}`
@@ -627,16 +628,17 @@ export default function VideoMaker({ seller = false }) {
   return (
     <div className="vx vx-form vx-video">
       <div className="vx-form-head">
-        <div><h1>Video maker</h1>{seller && <p><b>Videos of your own listings,</b> with the ZaMarket brand and the link to buy. Read the script in your own voice, or ask us for the AI voice.</p>}<p>Turn a car, a product or a lunch plan into a short vertical video for TikTok, Reels, Facebook and WhatsApp status, made from its own photos and details. No face or camera needed.</p></div>
+        <div><h1>Video maker</h1>{affiliate && <p><b>Videos to promote live listings,</b> with the ZaMarket brand and <b>your own link</b>, so every sale from the video is credited to you. Read the script in your own voice, or ask us for the AI voice.</p>}<p>Turn a car, a product or a lunch plan into a short vertical video for TikTok, Reels, Facebook and WhatsApp status, made from its own photos and details. No face or camera needed.</p></div>
       </div>
       {!pick && <MyVideos videos={videos} toast={toast} copy={copy} kit={{ sounds, setSounds, sound, setSound, music, fetching }} />}
-      {!seller && !pick && <SellerRequests onOpen={(r) => { const k = r.deal_id ? 'lunch' : 'product'; planned.current = { kind: k, id: r.deal_id || r.product_id }; if (kind === k && items) setItems([...items]); else setKind(k) }} />}
+      {!affiliate && !pick && <VideoRequests onOpen={(r) => { const k = r.deal_id ? 'lunch' : 'product'; setAsFor(r.reseller?.code ? { code: r.reseller.code, name: r.reseller.full_name || 'the affiliate' } : null); planned.current = { kind: k, id: r.deal_id || r.product_id }; if (kind === k && items) setItems([...items]); else setKind(k) }} />}
+      {!affiliate && asFor && <p className="vx-ai-note">Making this for <b>{asFor.name}</b>: the link in the video and caption carries their code, so the sale is theirs. <button type="button" className="vx-btn outline" onClick={() => setAsFor(null)}>Use my own link</button></p>}
       {/* Make whatever you want, whenever you want. Today's plan is only a
           suggestion, marked on its card. */}
       <section className="vx-choose">
         <h2>What do you want to make?</h2>
         <div className="vx-choose-grid">
-          {CHOICES.filter((c) => !seller || c.kind !== 'market').map((c) => {
+          {CHOICES.filter((c) => !affiliate || c.kind !== 'market').map((c) => {
             const on = kind === c.kind && (!c.style || style === c.style)
             const sug = today.kind === c.kind && (today.style || '') === (c.style || '') && !!today.short === !!c.short
             return (
@@ -646,7 +648,7 @@ export default function VideoMaker({ seller = false }) {
             )
           })}
         </div>
-        {!seller && <div className="vx-today-go">
+        {!affiliate && <div className="vx-today-go">
           <small>Not sure? Today’s suggestion: <b>{today.label}</b> · {today.why}.</small>
           <button type="button" className="vx-btn ghost" disabled={!!busy} onClick={() => makeToday(false)}>Pick it for me</button>
           {pick && kind === today.kind && <button type="button" className="vx-btn ghost" disabled={!!busy} onClick={() => makeToday(true)}>Another</button>}
@@ -654,7 +656,7 @@ export default function VideoMaker({ seller = false }) {
       </section>
 
       {!pick ? (
-        items === null ? <Loading /> : !items.length ? <p className="vx-muted">{seller ? 'You have nothing live here yet. Videos are made from your published listings.' : 'Nothing live here yet.'}</p> : (
+        items === null ? <Loading /> : !items.length ? <p className="vx-muted">Nothing live here yet.</p> : (
           <div className="vx-video-pick">
             {items.map((p) => (
               <button key={p.id} type="button" onClick={() => setPick(p)} className={p.id === suggestedId ? 'sug' : ''}>
@@ -701,17 +703,17 @@ export default function VideoMaker({ seller = false }) {
             {aiKind && <AiCheck ai={ai} again={aiAgain} toggle={toggleSeen} isKept={isKept} car={kind === 'vehicle'} guide={guide} setGuide={setGuide} />}
             <div className="vx-video-buttons">
               <button type="button" className="vx-btn primary big" disabled={!assets || !!busy} onClick={() => make(false)}>{busy === 'silent' ? 'Recording…' : 'Make video'}</button>
-              {!seller && <button type="button" className="vx-btn outline vx-talk-btn" disabled={!assets || !!busy} onClick={() => { setTalking((x) => !x); setReading(false) }}>{busy === 'take' && talking ? 'Cutting to your voice…' : 'Talk freely: the video follows you'}</button>}
-              {!seller && <button type="button" className="vx-btn outline" disabled={!assets || !!busy} onClick={() => { setReading((x) => !x); setTalking(false) }}>{busy === 'take' && reading ? 'Placing your voice…' : 'Read the script and record'}</button>}
-              <button type="button" className="vx-btn outline" disabled={!assets || !!busy} onClick={() => make(true)}>{busy === 'voice' ? 'Recording your voice…' : seller ? 'Record your voice while the scenes play' : 'Record while the scenes play'}</button>
-              {!seller && <button type="button" className="vx-btn outline" disabled={!assets || !!busy} onClick={makeAi}>{busy === 'ai' ? 'The AI is reading…' : 'Make it with an AI voice'}</button>}
+              {!affiliate && <button type="button" className="vx-btn outline vx-talk-btn" disabled={!assets || !!busy} onClick={() => { setTalking((x) => !x); setReading(false) }}>{busy === 'take' && talking ? 'Cutting to your voice…' : 'Talk freely: the video follows you'}</button>}
+              {!affiliate && <button type="button" className="vx-btn outline" disabled={!assets || !!busy} onClick={() => { setReading((x) => !x); setTalking(false) }}>{busy === 'take' && reading ? 'Placing your voice…' : 'Read the script and record'}</button>}
+              <button type="button" className="vx-btn outline" disabled={!assets || !!busy} onClick={() => make(true)}>{busy === 'voice' ? 'Recording your voice…' : affiliate ? 'Record your voice while the scenes play' : 'Record while the scenes play'}</button>
+              {!affiliate && <button type="button" className="vx-btn outline" disabled={!assets || !!busy} onClick={makeAi}>{busy === 'ai' ? 'The AI is reading…' : 'Make it with an AI voice'}</button>}
               <button type="button" className="vx-btn outline" disabled={!assets || !!busy} onClick={() => setSlides(true)}>Make photo slides</button>
             </div>
             {slides && assets && <PhotoSlides script={script} assets={assets} slug={pick?.slug || 'zamarket'} caption={script.caption} copy={copy} close={() => setSlides(false)} />}
             {talking && <TalkFreely key={pick?.id} pick={pick} title={title(pick)} kind={kind} script={script} photos={talkPhotos} busy={!!busy} onMake={makeTalk} toast={toast} close={() => setTalking(false)} />}
             {reading && <ReadScript script={script} endSay={endSay} kind={kind} busy={!!busy} onUse={useTake} hearAi={hearAi} hearing={hearing} toast={toast} close={() => setReading(false)} />}
-            {seller && <AskAiVoice kind={kind} pick={pick} toast={toast} />}
-            {!seller && <section className="vx-card-block vx-aivoice">
+            {affiliate && <AskAiVoice kind={kind} pick={pick} toast={toast} />}
+            {!affiliate && <section className="vx-card-block vx-aivoice">
               <h3>AI voice</h3>
               <div className="vx-tabs">{AI_VOICES.map(([v, l]) => <button key={v} type="button" disabled={!!busy} className={aiVoice === v ? 'on' : ''} onClick={() => pickVoice(v)}>{l}</button>)}</div>
               <div className="vx-tabs">{AI_TONES.map(([v, l]) => <button key={v} type="button" disabled={!!busy} className={aiTone === v ? 'on' : ''} onClick={() => pickTone(v)}>{l}</button>)}</div>
@@ -740,7 +742,7 @@ export default function VideoMaker({ seller = false }) {
                 <small className="vx-muted">{showSeller ? `The video names ${sellerName}${kind === 'lunch' ? ', introduces the cook by name and says something warm about them, built from the plan’s “Who cooks” box' : ''}. Remembered for this seller.` : `The video shows only ZaMarket; the seller is not named in the words, the voice or the caption. Remembered for this seller.`}</small>
               </div>
             )}
-            {!seller && kind === 'lunch' && pick && showSeller && (
+            {!affiliate && kind === 'lunch' && pick && showSeller && (
               <CookPicture deal={pick} url={cookPhoto} busy={!!busy} onSaved={(map) => setCookPics(map)} current={cookPics || settings?.video_cook_pictures || {}} />
             )}
             {(kind === 'product' || kind === 'vehicle') && (
@@ -1558,8 +1560,8 @@ function CookPicture({ deal, url, busy, current, onSaved }) {
 }
 
 
-// A seller asks the team to read their video with the AI voice (or to make
-// a video for them). The founder gets an email; the request shows in the
+// An affiliate asks the team to read their video with the AI voice (or to
+// make a video for them). The founder gets an email; the request shows in the
 // founder's video maker.
 function AskAiVoice({ kind, pick, toast }) {
   const [note, setNote] = useState('')
@@ -1589,27 +1591,27 @@ function AskAiVoice({ kind, pick, toast }) {
   )
 }
 
-// For the team: what sellers asked for (newest first), with a way to open
-// the listing and mark it done.
-function SellerRequests({ onOpen }) {
+// For the team: what affiliates asked for (oldest first), with a way to open
+// the listing (with their link) and mark it done.
+function VideoRequests({ onOpen }) {
   const toast = useToast()
   const [list, setList] = useState(null)
-  const load = () => supabase.from('video_requests').select('id,kind,note,status,created_at,product_id,deal_id,vendor:vendors(business_name),product:products(name),deal:meal_deals(title)').eq('status', 'open').order('created_at').then(({ data, error }) => setList(error ? [] : data || []), () => setList([]))
+  const load = () => supabase.from('video_requests').select('id,kind,note,status,created_at,product_id,deal_id,reseller:resellers(full_name,code),product:products(name),deal:meal_deals(title)').eq('status', 'open').order('created_at').then(({ data, error }) => setList(error ? [] : data || []), () => setList([]))
   useEffect(() => { load() }, [])
   if (!list?.length) return null
   const answer = async (r, status) => {
-    const reply = status === 'declined' ? window.prompt('Why not? (the seller sees this)') || '' : ''
+    const reply = status === 'declined' ? window.prompt('Why not? (the affiliate sees this)') || '' : ''
     const { error } = await supabase.rpc('answer_video_request', { p_id: r.id, p_status: status, p_reply: reply || null })
     if (error) return toast(error.message, true)
-    toast(status === 'done' ? 'Marked done. Send the video to the seller on WhatsApp.' : 'Answered'); load()
+    toast(status === 'done' ? 'Marked done. Send the video to the affiliate on WhatsApp.' : 'Answered'); load()
   }
   return (
     <section className="vx-card-block">
-      <h3>Sellers are asking ({list.length})</h3>
+      <h3>Affiliates are asking ({list.length})</h3>
       <ul className="vx-requests">
         {list.map((r) => (
           <li key={r.id}>
-            <div><b>{r.vendor?.business_name || 'A seller'}</b>: {r.kind === 'ai_voice' ? 'AI voice for' : 'a video of'} {r.product?.name || r.deal?.title || 'a listing'}{r.note ? <small className="vx-muted"> · “{r.note}”</small> : null}</div>
+            <div><b>{r.reseller?.full_name || 'An affiliate'}</b>: {r.kind === 'ai_voice' ? 'AI voice for' : 'a video of'} {r.product?.name || r.deal?.title || 'a listing'}{r.note ? <small className="vx-muted"> · “{r.note}”</small> : null}</div>
             <div className="vx-tabs">
               <button type="button" onClick={() => onOpen(r)}>Open</button>
               <button type="button" onClick={() => answer(r, 'done')}>Done</button>
