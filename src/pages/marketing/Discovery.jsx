@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import { money, datetime } from '../../lib/format'
+import { OUTCOME, RUN_LABEL, diagLine, followRun, runSummary } from '../../lib/machine'
 import { Loading, Empty, useToast } from '../../components/ui'
 import { waNumber } from '../../lib/phone'
 
@@ -18,7 +19,7 @@ import { waNumber } from '../../lib/phone'
 // It never messages anyone. A high score is not a qualified lead: that needs a reply.
 const PRI = { high: ['High priority', 'disc-high'], promising: ['Promising', 'disc-prom'], qualify: ['Needs qualifying', 'disc-qual'], low: ['Low', 'disc-low'] }
 const STATUS = { new: 'New', contacted: 'Contacted', replied: 'Replied', converted: 'Now a lead', not_buyer: 'Not a buyer', no_reply: 'No reply', expired: 'Expired' }
-const DROP = { seller: 'sellers', not_buyer: 'not buying', unverified_link: 'links not found by the search', no_words: 'no words of theirs', not_in_post: 'not in the pasted post', bad_link: 'bad links', excluded: 'excluded words', too_old: 'too old', unreadable: 'unreadable' }
+const DROP = { seller: 'sellers', not_buyer: 'not buying', unverified_link: 'links not found by the search', no_words: 'no words of theirs', not_in_post: 'not in the pasted post', bad_link: 'bad links', excluded: 'excluded words', too_old: 'too old', unreadable: 'unreadable', off_target: 'about something else', already_known: 'already known', site_did_not_load: 'site did not load' }
 const lines = (s) => String(s || '').split(/\n|,/).map((x) => x.trim()).filter(Boolean)
 
 async function callDiscover(body) {
@@ -31,11 +32,6 @@ async function callDiscover(body) {
   if (!out) throw new Error('Lead discovery is not deployed yet.')
   if (!r.ok) throw new Error(out.error || 'It did not work. Try again.')
   return out
-}
-function summarise(res) {
-  const r = res?.result || {}
-  if (r.already) return 'Already saved.'
-  return `Kept ${r.saved || 0} new · ${r.duplicates || 0} already known · ${r.rejected || 0} dropped${r.below ? ` · ${r.below} below the campaign's minimum score` : ''}.`
 }
 const csvRows = (text) => {
   const rows = []; let row = []; let cell = ''; let q = false
@@ -63,7 +59,7 @@ export default function Discovery() {
   const [paste, setPaste] = useState({ text: '', url: '', date: '', contact: '' })
   const [convert, setConvert] = useState(null)
   const { data, error, loading, reload } = useData(async () => {
-    const [o, c, s, r, st, spent, qs, perf] = await Promise.all([
+    const [o, c, s, r, st, spent, qs, perf, costs] = await Promise.all([
       supabase.from('buying_opportunities').select('*').order('discovered_at', { ascending: false }).limit(300),
       supabase.from('discovery_campaigns').select('*').order('created_at', { ascending: false }),
       supabase.from('discovery_sources').select('*').order('state'),
@@ -72,10 +68,11 @@ export default function Discovery() {
       supabase.rpc('discovery_spent', { p_campaign: null }),
       supabase.from('discovery_queries').select('*').order('kept', { ascending: false }).order('runs', { ascending: true }),
       supabase.rpc('discovery_performance'),
+      supabase.rpc('machine_costs', { p_days: 30 }),
     ])
     for (const x of [o, c, s, r, st]) if (x.error) throw new Error(/relation .* does not exist|schema cache/i.test(x.error.message) ? 'Run SQL 45 in Supabase to switch lead discovery on.' : x.error.message)
     // before SQL 46 there are no phrases or performance yet: the rest still works
-    return { opps: o.data || [], camps: c.data || [], sources: s.data || [], runs: r.data || [], settings: st.data || {}, spent: Number(spent.data || 0), queries: qs.error ? null : qs.data || [], perf: perf.error ? null : perf.data }
+    return { opps: o.data || [], camps: c.data || [], sources: s.data || [], runs: r.data || [], settings: st.data || {}, spent: Number(spent.data || 0), queries: qs.error ? null : qs.data || [], perf: perf.error ? null : perf.data, costs: costs.error ? null : costs.data }
   }, [])
   const [setDraft, setSetDraft] = useState(null)
 
@@ -94,12 +91,23 @@ export default function Discovery() {
   }
   const runNow = async (c) => {
     setBusy(c.id)
-    try { toast(`Searching… ${summarise(await callDiscover({ action: 'run', campaign_id: c.id }))}`) } catch (e) { toast(e.message, true) }
+    try {
+      const r = await callDiscover({ action: 'run', campaign_id: c.id })
+      toast('Started on the server. It usually takes a minute or two; you can leave this page.')
+      reload()
+      if (r.run) toast(runSummary(await followRun(r.run)))
+    } catch (e) { toast(e.message, true) }
     setBusy(''); reload()
   }
   const importRows = async (source, items) => {
     setBusy('import')
-    try { const r = await callDiscover({ action: 'import', source, items }); toast(summarise(r)); setPaste({ text: '', url: '', date: '', contact: '' }); setTab('found') } catch (e) { toast(e.message, true) }
+    try {
+      const r = await callDiscover({ action: 'import', source, items })
+      setPaste({ text: '', url: '', date: '', contact: '' })
+      toast('Reading the posts on the server…')
+      if (r.run) toast(runSummary(await followRun(r.run)))
+      setTab('found')
+    } catch (e) { toast(e.message, true) }
     setBusy(''); reload()
   }
   const saveCampaign = async (e) => {
@@ -218,15 +226,19 @@ export default function Discovery() {
           </div>))}</div>
       )}
 
+      {tab === 'runs' && data.costs && <Costs costs={data.costs} />}
       {tab === 'runs' && data.perf && <Performance perf={data.perf} />}
       {tab === 'runs' && (data.runs.length === 0
         ? <Empty title="No runs yet">Each search and import is recorded here with what it found and what it cost.</Empty>
         : <div className="wanted-list">{data.runs.map((r) => (
           <div key={r.id} className="wanted-card">
-            <div className="wanted-top"><b>{r.campaign?.name || ({ csv: 'CSV import', paste: 'Pasted post', osm: 'ABM: finding businesses (OpenStreetMap)', company_site: 'ABM: reading company websites', manual_business: 'ABM: business added by hand' }[r.source]) || 'Web search'}</b><span className="small muted">{datetime(r.started_at)} · {r.trigger === 'schedule' ? 'automatic' : r.trigger}</span></div>
-            <p className="small">{r.status === 'running' ? 'Running…' : r.status === 'skipped' ? `Skipped: ${r.error}` : r.status === 'failed' ? `Failed: ${r.error || 'unknown error'}` : r.found === 0 ? 'Searched fine: no posts came back for this phrase' : `Kept ${r.saved} · ${r.duplicates} already known · ${r.rejected} dropped${r.below ? ` · ${r.below} below minimum` : ''}`}{r.query ? ` · searched “${r.query}”` : ''}</p>
+            <div className="wanted-top"><b>{r.campaign?.name || RUN_LABEL[r.source] || r.source}</b><span className="small muted">{datetime(r.started_at)} · {r.trigger === 'schedule' ? 'automatic' : r.trigger}</span></div>
+            <p className="small">{r.status === 'running' ? 'Running on the server…' : r.status === 'skipped' ? `Skipped: ${r.error}` : r.status === 'failed' ? `Failed: ${r.error || 'unknown error'}` : r.outcome && r.outcome !== 'ok' ? OUTCOME[r.outcome] || r.outcome : r.found === 0 ? 'Searched fine: nothing came back' : `Kept ${r.saved} · ${r.duplicates} already known · ${r.rejected} dropped${r.below ? ` · ${r.below} below minimum` : ''}`}{r.query ? ` · searched “${r.query}”` : ''}</p>
+            {diagLine(r.diag) && <p className="small muted">{diagLine(r.diag)}</p>}
             {r.rejected_why && Object.keys(r.rejected_why).length > 0 && <p className="small muted">Dropped: {Object.entries(r.rejected_why).map(([k, n]) => `${n} ${DROP[k] || k}`).join(', ')}</p>}
-            <p className="small muted">{r.status === 'running' ? `Reserved US$${Number(r.reserved_usd ?? r.cost_usd ?? 0).toFixed(4)}` : `Cost about US$${Number(r.cost_usd || 0).toFixed(4)}${r.reserved_usd != null && Number(r.reserved_usd) !== Number(r.cost_usd) ? ` (reserved US$${Number(r.reserved_usd).toFixed(4)} before it ran)` : ''}`}</p>
+            {r.diag?.why && Object.keys(r.diag.why).length > 0 && !r.rejected_why && <p className="small muted">Dropped: {Object.entries(r.diag.why).map(([k, n]) => `${n} ${DROP[k] || k}`).join(', ')}</p>}
+            {r.diag?.campaign_rests && <p className="small" role="status">{r.diag.campaign_rests}</p>}
+            <p className="small muted">{r.status === 'running' ? `Reserved US$${Number(r.reserved_usd ?? r.cost_usd ?? 0).toFixed(4)}` : `Cost about US$${Number(r.cost_usd || 0).toFixed(4)}${r.cost_basis === 'reserved' ? ' (no usage figures came back, so the reserved amount is counted: it may have been billed)' : r.cost_basis === 'free' ? ' (free source)' : r.reserved_usd != null && Number(r.reserved_usd) !== Number(r.cost_usd) ? ` (reserved US$${Number(r.reserved_usd).toFixed(4)} before it ran${r.diag?.overran_reservation_by ? `; over by US$${Number(r.diag.overran_reservation_by).toFixed(4)}` : ''})` : ''}`}</p>
           </div>))}</div>)}
 
       {tab === 'settings' && (() => {
@@ -324,6 +336,22 @@ function Phrases({ c, qs, rpc }) {
   )
 }
 
+// Every engine's spending in the last 30 days: what was wasted and what each useful result cost.
+const ENGINE_NAME = { discovery: 'Lead discovery', abm: 'ABM', backlink: 'Backlinks', other: 'Other' }
+function Costs({ costs }) {
+  const per = (cost, n) => (n > 0 ? `US$${(cost / n).toFixed(3)}` : '—')
+  const usd = (n) => `US$${Number(n || 0).toFixed(3)}`
+  return (
+    <div className="card stack">
+      <h3 style={{ margin: 0 }}>Spending, last 30 days</h3>
+      <div className="disc-scroll"><table className="table"><thead><tr><th>Engine</th><th>Runs</th><th>Spent</th><th>On failed runs</th><th>On empty runs</th><th>Not confirmed</th><th>Useful results</th><th>Per useful result</th></tr></thead><tbody>
+        {(costs.engines || []).map((e) => <tr key={e.engine}><td>{ENGINE_NAME[e.engine] || e.engine}</td><td>{e.runs}</td><td>{usd(e.spent)}</td><td>{usd(e.failed_spend)} ({e.failed_runs})</td><td>{usd(e.empty_spend)} ({e.empty_runs})</td><td>{usd(e.unconfirmed_spend)}</td><td>{e.useful} {e.useful_label}</td><td>{per(Number(e.spent), e.useful)}</td></tr>)}
+      </tbody></table></div>
+      <p className="tiny muted">Costs are estimates from OpenAI's usage figures and the prices set on Netlify; your OpenAI usage page is the true bill. “Not confirmed” is money counted from the reservation because no usage figures came back (a timeout): it may or may not have been billed.</p>
+    </div>
+  )
+}
+
 // What finding buyers costs, per source and per campaign.
 function Performance({ perf }) {
   const per = (cost, n) => (n > 0 ? `US$${(cost / n).toFixed(2)}` : '—')
@@ -335,7 +363,7 @@ function Performance({ perf }) {
         {(perf.by_campaign || []).map((c) => <tr key={c.id}><td>{c.name}</td><td>US${Number(c.cost).toFixed(2)}</td><td>{c.valid}</td><td>{per(Number(c.cost), c.valid)}</td><td>{c.leads}</td><td>{per(Number(c.cost), c.leads)}</td></tr>)}
       </tbody></table></div>
       <div className="disc-scroll"><table className="table"><thead><tr><th>Source</th><th>Searches</th><th>Came back empty</th><th>Failed</th><th>Kept</th><th>Leads</th></tr></thead><tbody>
-        {(perf.by_source || []).map((x) => <tr key={x.source}><td>{{ web_search: 'Web search', csv: 'CSV', paste: 'Pasted', osm: 'OpenStreetMap', company_site: 'Company websites', manual_business: 'Added by hand' }[x.source] || x.source}</td><td>{x.runs}</td><td>{x.empty_runs}</td><td>{x.failed}</td><td>{x.kept}</td><td>{x.leads}</td></tr>)}
+        {(perf.by_source || []).map((x) => <tr key={x.source}><td>{RUN_LABEL[x.source] || x.source}</td><td>{x.runs}</td><td>{x.empty_runs}</td><td>{x.failed}</td><td>{x.kept}</td><td>{x.leads}</td></tr>)}
       </tbody></table></div>
     </div>
   )

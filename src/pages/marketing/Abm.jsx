@@ -4,6 +4,7 @@ import { useData } from '../../lib/useData'
 import { datetime } from '../../lib/format'
 import { Loading, Empty, useToast } from '../../components/ui'
 import { waNumber } from '../../lib/phone'
+import { followRun, OUTCOME } from '../../lib/machine'
 
 // ABM: business accounts worth winning, found and researched by the server.
 //   Accounts   each business: score and tier with the reasons, facts with
@@ -82,10 +83,13 @@ export default function Abm() {
     setBusy(p.id + s)
     try {
       const r = await callDiscover({ action: 'abm', profile_id: p.id, step: s })
-      const x = r.result || {}
-      toast(s === 'osm' || s === 'abm_web' ? `${s === 'osm' ? 'Map' : 'Web'}: looked for ${r.kind}, ${x.new || 0} new businesses, ${x.duplicates || 0} already known.`
-        : s === 'abm_people' ? `${x.people || 0} decision-maker${x.people === 1 ? '' : 's'} named (only when a public page names them).`
-          : `Researched ${x.researched || 0} business${x.researched === 1 ? '' : 'es'}${x.people ? `, ${x.people} people named on their sites` : ''}.`)
+      toast('Started on the server. It can take a minute or two; you can leave this page.')
+      reload()
+      const run = r.run ? await followRun(r.run) : null
+      toast(!run ? 'Still running on the server. The result will appear here and in Lead discovery → Runs.'
+        : run.status === 'failed' ? `Failed: ${run.error || OUTCOME[run.outcome] || 'unknown error'}`
+          : s === 'abm_people' ? `${run.saved || 0} decision-maker${run.saved === 1 ? '' : 's'} named (only when a public page names them).`
+            : `${OUTCOME[run.outcome] || 'Done'}: ${run.saved || 0} saved, ${run.duplicates || 0} already known.`)
     } catch (e) { toast(e.message, true) }
     setBusy(''); reload()
   }

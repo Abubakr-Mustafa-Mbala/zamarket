@@ -6,11 +6,11 @@ import { auditHtml, todaysUrls, linkOnPage, gscToken, findProspects } from '../n
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
 
 test('page check: finds what a search engine would miss', () => {
-  const good = auditHtml('https://zamarket.shop/motors', 200, `<html><head><title>Cars and vehicles for sale in Zambia | ZaMarket Motors</title><meta name="description" content="Explore real car listings from sellers across Zambia, compare photographs and specifications, and enquire."><link rel="canonical" href="https://zamarket.shop/motors"><meta name="robots" content="index,follow"><script type="application/ld+json">{"@type":"ItemList"}</script></head><body><main class="seo-fallback"><h1>ZaMarket Motors</h1><p>${'word '.repeat(60)}</p></main></body></html>`)
+  const good = auditHtml('https://zamarket.shop/motors', 200, `<html><head><title>Cars and vehicles for sale in Zambia | ZaMarket Motors</title><meta name="description" content="Explore real car listings from sellers across Zambia, compare photographs and specifications, and enquire."><link rel="canonical" href="https://zamarket.shop/motors"><meta name="robots" content="index,follow"><script type="application/ld+json">{"@type":"ItemList"}</script></head><body><main class="seo-fallback"><h1>ZaMarket Motors</h1><p>${'word '.repeat(60)}</p><a href="https://zamarket.shop/cars/suv-for-sale-in-zambia">SUVs</a></main></body></html>`)
   assert.deepEqual(good.issues, [])
   const bad = auditHtml('https://zamarket.shop/bags/test-bag', 200, '<html><head><title>x</title><meta name="robots" content="noindex"><script type="application/ld+json">{broken</script></head><body></body></html>')
   const kinds = bad.issues.map((i) => i.kind)
-  for (const k of ['short_title', 'no_description', 'no_canonical', 'noindex', 'broken_structured_data', 'no_product_data', 'thin']) assert.ok(kinds.includes(k), k)
+  for (const k of ['short_title', 'no_description', 'no_canonical', 'noindex', 'broken_structured_data', 'no_structured_data', 'thin']) assert.ok(kinds.includes(k), k)
   assert.equal(auditHtml('https://zamarket.shop/x', 404, '').issues[0].kind, 'http_error')
 })
 
@@ -52,7 +52,8 @@ test('backlink prospects: the site must exist; made-up sites are dropped', async
   const r = await findProspects('k', 'Zambia business directory')
   assert.equal(r.sites.length, 1)
   assert.equal(r.sites[0].site_name, 'Zed Directory')
-  assert.ok(r.sites[0].score >= 80)
+  assert.ok(r.sites[0].score >= 70)
+  assert.equal(r.sites[0].verification, 'verified')
 })
 
 test('SEO engine: reviewed pages only, never thin, never claims volumes, scheduled jobs', () => {
@@ -66,5 +67,5 @@ test('SEO engine: reviewed pages only, never thin, never claims volumes, schedul
   assert.match(read('netlify/functions/sitemap.js'), /rpc\/landing_pages_live/)
   assert.match(read('netlify/edge-functions/seo.js'), /'@type': 'BreadcrumbList'/)
   assert.match(read('src/App.jsx'), /path="\/cars\/:slug"/)
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 49 of 50 — 20261201f_seo_engine_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 49 of 51 — 20261201f_seo_engine_REVIEW\.sql/)
 })

@@ -22,6 +22,7 @@ const ACTIVITY = {
   backlink: ['live links', 'sites contacted', 'visits from them'],
 }
 const KIND = { order: 'Order', deal: 'Vehicle deal', lunch: 'Lunch plan' }
+const STATUS = { ok: 'Done', partial: 'Partly done', no_results: 'Ran: nothing new', no_data: 'Ran: no data yet', skipped: 'Skipped', failed: 'Failed', timeout: 'Timed out', running: 'Running' }
 const usd = (n) => `US$${Number(n || 0).toFixed(2)}`
 
 export default function Briefing() {
@@ -36,7 +37,7 @@ export default function Briefing() {
     const [b, r, jobs] = await Promise.all([
       supabase.rpc('get_briefing', { p_day: day }),
       supabase.rpc('acquisition_revenue', { p_days: days }),
-      supabase.from('automation_jobs').select('*').in('key', ['acq_attribute', 'content_discover', 'daily_briefing']).order('key'),
+      supabase.from('automation_jobs').select('*').order('key'),
     ])
     for (const x of [b, r]) if (x.error) throw new Error(/does not exist|schema cache/i.test(x.error.message) ? 'Run SQL 50 in Supabase to switch this on.' : x.error.message)
     return { brief: b.data, rev: r.data || {}, jobs: jobs.data || [] }
@@ -153,11 +154,13 @@ export default function Briefing() {
 
       {tab === 'jobs' && (
         <div className="card stack">
-          <p className="small muted">These run inside the database every 15 minutes from the server's 2-minute tick, so they keep going with your phone and computer off. Lead discovery, ABM and the SEO checks have their own schedules (every 20 minutes, every 30 minutes and hourly).</p>
+          <p className="small muted">Every automatic job, with its last attempt, last success and status. They run on Netlify's schedules (searches and page checks in a background worker, the rest inside the database), so they keep going with your phone and computer off. Lead discovery and ABM runs are listed in Lead discovery → Runs.</p>
           {data.jobs.map((j) => (
             <div key={j.key} className="wanted-top small">
-              <span><b>{j.name}</b><br /><span className="muted">{j.last_ok_at ? `last done ${datetime(j.last_ok_at)}` : 'not run yet'}{j.last_error ? ` · last problem: ${j.last_error}` : ''} · next {datetime(j.next_run_at)}</span></span>
-              <button type="button" className="btn small" disabled={!!busy} onClick={() => act('run_job_now', { p_key: j.key }, 'Done.')}>{busy === 'run_job_now' ? 'Running…' : 'Run now'}</button>
+              <span><b>{j.name}</b> <span className={`disc-pri ${['failed', 'timeout'].includes(j.last_status) ? 'disc-low' : 'disc-high'}`}>{STATUS[j.last_status] || 'Not run yet'}</span><br /><span className="muted">{j.last_attempt_at ? `last tried ${datetime(j.last_attempt_at)}` : 'not tried yet'}{j.last_ok_at ? ` · last worked ${datetime(j.last_ok_at)}` : ''}{j.last_error ? ` · problem: ${j.last_error}` : ''} · next {datetime(j.next_run_at)}</span></span>
+              {['acq_attribute', 'content_discover', 'daily_briefing'].includes(j.key)
+                ? <button type="button" className="btn small" disabled={!!busy} onClick={() => act('run_job_now', { p_key: j.key }, 'Done.')}>{busy === 'run_job_now' ? 'Running…' : 'Run now'}</button>
+                : <Link className="btn small ghost" to="/admin/marketing/seo-engine">Open</Link>}
             </div>
           ))}
         </div>

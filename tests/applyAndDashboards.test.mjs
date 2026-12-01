@@ -105,7 +105,7 @@ test('one application per person: sent once after sign-in, and the database refu
   const sql = read('supabase/migrations/20261129b_one_application_per_person_REVIEW.sql')
   assert.match(sql, /create unique index if not exists resellers_one_per_user on resellers \(user_id\) where user_id is not null/)
   assert.match(sql, /order by \(status = 'approved'\) desc/)
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 40 of 50 — 20261129b_one_application_per_person_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 40 of 51 — 20261129b_one_application_per_person_REVIEW\.sql/)
   assert.match(read('src/lib/auth.jsx'), /find\(\(x\) => x\.status === 'approved'\)/)
 })
 
@@ -114,7 +114,7 @@ test('coupons can be saved again: no variable named like the id column, one coup
   assert.match(sql, /returning coupons\.id into cid;/)
   assert.doesNotMatch(sql, /\breturning id into id\b/)
   assert.match(sql, /drop function if exists public\.coupon_check\(text, numeric, uuid\);/)
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 42 of 50 — 20261129d_fix_save_coupon_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 42 of 51 — 20261129d_fix_save_coupon_REVIEW\.sql/)
 })
 
 test('a failed checkout is kept for the team and the customer can send the order on WhatsApp', () => {

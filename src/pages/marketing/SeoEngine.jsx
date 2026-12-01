@@ -27,8 +27,16 @@ async function runJob(key) {
   const out = r ? await r.json().catch(() => null) : null
   if (!r || !out) throw new Error('Could not reach the server.')
   if (!r.ok) throw new Error(out.error || 'It did not work.')
-  return out.result
+  if (!out.queued) return out.result
+  // handed to the background worker: follow the job until it finishes (up to about 4 minutes)
+  for (let i = 0; i < 60; i++) {
+    await new Promise((res) => setTimeout(res, 4000))
+    const { data: j } = await supabase.from('automation_jobs').select('running_until,last_status,last_error,last_result').eq('key', key).maybeSingle()
+    if (j && !j.running_until) return { ...(j.last_result || {}), status: j.last_status, error: ['failed', 'timeout'].includes(j.last_status) ? j.last_error || 'failed' : null }
+  }
+  return { status: 'running' }
 }
+export const JOB_STATUS = { ok: 'Done', partial: 'Partly done', no_results: 'Ran: nothing new', no_data: 'Ran: Google has no data yet', skipped: 'Skipped', failed: 'Failed', timeout: 'Timed out', running: 'Running' }
 
 export default function SeoEngine() {
   const toast = useToast()
@@ -42,7 +50,7 @@ export default function SeoEngine() {
     const [ov, pages, kw, iss, pros, links, gscSrc, ideas, linkRep] = await Promise.all([
       supabase.rpc('seo_overview', { p_days: 28 }),
       supabase.from('seo_landing_pages').select('*').order('status').order('demand', { ascending: false }),
-      supabase.from('keyword_opportunities').select('*').neq('status', 'ignored').order('impressions', { ascending: false, nullsFirst: false }).limit(200),
+      supabase.from('keyword_opportunities').select('*').neq('status', 'ignored').order('impressions', { ascending: false, nullsFirst: false }).order('category').limit(300),
       supabase.from('seo_issues').select('*').eq('status', 'open').order('severity').order('last_seen', { ascending: false }).limit(200),
       supabase.from('backlink_prospects').select('*').order('score', { ascending: false }).limit(200),
       supabase.rpc('backlinks_with_visits'),
@@ -61,7 +69,14 @@ export default function SeoEngine() {
   if (error) return <div className="card" role="alert"><strong>SEO could not be loaded.</strong><p className="small muted">{error}</p><button type="button" className="btn small" onClick={reload}>Try again</button></div>
 
   const rpc = async (fn, args, ok) => { const { error: e } = await supabase.rpc(fn, args); if (e) { toast(e.message, true); return false } if (ok) toast(ok); reload(); return true }
-  const go = async (key) => { setBusy(key); try { const r = await runJob(key); toast(r?.error ? `${JOBS[key]}: ${r.error}` : `${JOBS[key]}: done.`, !!r?.error) } catch (e) { toast(e.message, true) } setBusy(''); reload() }
+  const go = async (key) => {
+    setBusy(key)
+    try {
+      const r = await runJob(key)
+      toast(r?.error ? `${JOBS[key]}: ${r.error}` : r?.status === 'running' ? `${JOBS[key]}: still running on the server.` : `${JOBS[key]}: ${(JOB_STATUS[r?.status] || 'done').toLowerCase()}${r?.skipped ? ` (${r.skipped})` : ''}.`, !!r?.error)
+    } catch (e) { toast(e.message, true) }
+    setBusy(''); reload()
+  }
   const savePage = async (publish) => {
     if (await rpc('save_landing_page', { payload: { id: edit.id, title: edit.title, h1: edit.h1, description: edit.description, intro: edit.intro, faq: edit.faq, status: publish ? 'published' : null } }, publish ? 'Published. It joins the sitemap and the Motors page links.' : 'Saved.')) setEdit(null)
   }
@@ -83,15 +98,22 @@ export default function SeoEngine() {
         <div className="stack">
           <div className="card stack">
             <h3 style={{ margin: 0 }}>Google Search Console</h3>
-            {gscOn
-              ? <p className="small">Connected. Google's numbers, last 28 days: <b>{data.ov.gsc?.impressions ?? 0}</b> times shown, <b>{data.ov.gsc?.clicks ?? 0}</b> clicks{data.ov.gsc?.last_day ? `, data up to ${data.ov.gsc.last_day}` : ''}.</p>
+            {gscOn ? (() => {
+              const g = data.ov.gsc || {}
+              return (<>
+                <p className="small">Connected ({g.sync_result?.site || 'sc-domain:zamarket.shop'}). Last sync: <b>{JOB_STATUS[g.sync_status] || 'not run yet'}</b>{g.sync_at ? ` (${datetime(g.sync_at)})` : ''}{g.sync_error ? ` · ${g.sync_error}` : ''}.</p>
+                {g.days > 0
+                  ? <p className="small">Google's totals, as Search Console's own chart shows them: <b>{g.impressions ?? 0}</b> times shown, <b>{g.clicks ?? 0}</b> clicks over {g.days} days, up to {g.last_day}. {g.query_rows} rows by search phrase (Google leaves rare phrases out of those, so they add up to less).</p>
+                  : <p className="small">{g.sync_status === 'ok' || g.sync_status === 'no_data' ? 'Synced, but Google has no search data for the site yet (new sites take days to weeks).' : 'No Google numbers stored yet.'}</p>}
+              </>)
+            })()
               : <p className="small">Not connected yet, so Google's own numbers (searches you show for, clicks, positions, which pages are indexed) are not here. Everything else works without it. To connect: see the activation guide (a Google service account added as a user on zamarket.shop in Search Console).</p>}
           </div>
           <div className="card stack">
             <h3 style={{ margin: 0 }}>Automatic jobs</h3>
             {(data.ov.jobs || []).map((j) => (
               <div key={j.key} className="wanted-top small">
-                <span><b>{JOBS[j.key] || j.name}</b><br /><span className="muted">{j.last_ok_at ? `last done ${datetime(j.last_ok_at)}` : 'not run yet'}{j.last_error ? ` · last problem: ${j.last_error}` : ''} · next {datetime(j.next_run_at)}</span></span>
+                <span><b>{JOBS[j.key] || j.name}</b> <span className={`disc-pri ${['failed', 'timeout'].includes(j.last_status) ? 'disc-low' : 'disc-high'}`}>{JOB_STATUS[j.last_status] || 'Not run yet'}</span><br /><span className="muted">{j.last_attempt_at ? `last tried ${datetime(j.last_attempt_at)}` : 'not tried yet'}{j.last_ok_at ? ` · last worked ${datetime(j.last_ok_at)}` : ''}{j.last_error ? ` · problem: ${j.last_error}` : ''} · next {datetime(j.next_run_at)}</span></span>
                 <button type="button" className="btn small" disabled={!!busy} onClick={() => go(j.key)}>{busy === j.key ? 'Running…' : 'Run now'}</button>
               </div>
             ))}
@@ -120,9 +142,9 @@ export default function SeoEngine() {
       {tab === 'keywords' && (data.kw.length === 0
         ? <Empty title="No keywords yet">They come from your live stock and buyer requests, and from Google once Search Console is connected.</Empty>
         : <div className="card stack">
-          <p className="small muted">“Google” rows are Google's real numbers for the last 28 days. “From stock” and “From requests” are phrases we expect people to use: suggestions, with no search volume claimed.</p>
-          <div className="disc-scroll"><table className="table"><thead><tr><th>Phrase</th><th>Source</th><th>Intent</th><th>Shown</th><th>Clicks</th><th>Position</th><th>What to do</th><th /></tr></thead><tbody>
-            {data.kw.map((k) => <tr key={k.id}><td>{k.phrase}</td><td>{{ search_console: 'Google', stock: 'From stock', demand: 'From requests' }[k.source]}</td><td>{INTENT[k.intent] || '—'}</td>
+          <p className="small muted"><b>Measured by Google</b>: real searches for the last 28 days, with numbers. <b>Suggested from stock</b> and <b>Buyer requests</b>: phrases we expect people to use, from what we sell and what buyers asked us for. No search volume is claimed for them.</p>
+          <div className="disc-scroll"><table className="table"><thead><tr><th>Phrase</th><th>Where it comes from</th><th>Department</th><th>Intent</th><th>Shown</th><th>Clicks</th><th>Position</th><th>What to do</th><th /></tr></thead><tbody>
+            {data.kw.map((k) => <tr key={k.id}><td>{k.phrase}</td><td>{{ search_console: 'Measured by Google', stock: 'Suggested from stock', demand: 'Buyer requests' }[k.source]}</td><td>{k.category || '—'}</td><td>{INTENT[k.intent] || '—'}</td>
               <td>{k.impressions ?? '—'}</td><td>{k.clicks ?? '—'}</td><td>{k.position ?? '—'}</td><td className="small">{k.action || '—'}</td>
               <td><button type="button" className="btn ghost small" onClick={() => rpc('set_keyword', { p_id: k.id, p_status: 'ignored' }, 'Hidden.')}>Hide</button></td></tr>)}
           </tbody></table></div>
@@ -201,6 +223,7 @@ export default function SeoEngine() {
               <div key={p.id} className="wanted-card">
                 <div className="wanted-top"><b>{p.site_name || p.domain}</b><span className="small muted">{p.category} · {{ new: 'New', approved: 'Approved', contacted: 'Contacted', replied: 'Replied', won: 'Link won', declined: 'Declined', not_relevant: 'Not relevant' }[p.status]}</span></div>
                 <p className="small">{p.evidence}{p.evidence_quote ? <> · “{p.evidence_quote}”</> : null} · <a href={p.url} target="_blank" rel="noreferrer noopener">open the site</a></p>
+                <p className="small muted">{p.verification === 'verified' ? 'Checked: the site loads and shows these words' : 'Site loads (found by the search; the quoted words were not on the page)'} · How to get the link: {p.how_to || 'find a contact on their site'}{p.submit_url ? <> · <a href={p.submit_url} target="_blank" rel="noreferrer noopener">submission page</a></> : null}</p>
                 <p className="small muted">Contact: {p.contact || 'none shown on the page (look for a contact page)'} · Propose: {p.resource}</p>
                 {['new', 'approved'].includes(p.status) && <details className="small"><summary>Proposal (check it before sending)</summary><p className="disc-draft">{p.draft}</p></details>}
                 <div className="fm-actions">

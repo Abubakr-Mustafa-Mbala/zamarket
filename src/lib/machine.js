@@ -5,3 +5,39 @@ export function costPerPaid(costUsd, paid) {
   const c = Number(costUsd || 0); const p = Number(paid || 0)
   return p > 0 ? c / p : null
 }
+
+// What a run's record says happened (from the server, one word each).
+export const OUTCOME = {
+  ok: 'Found something', partial: 'Answer cut off: complete results kept', no_search_results: 'The search returned no pages', no_candidates: 'Pages came back, but nobody in them was asking to buy',
+  all_rejected: 'Candidates found, none passed the checks', timeout: 'Timed out', provider_error: 'Provider error', cut_off: 'AI answer cut off before any result', empty_answer: 'AI returned no answer',
+  refused: 'AI declined', parse_failed: 'AI answer in the wrong format', site_unreachable: 'Website did not load',
+}
+export const RUN_LABEL = { csv: 'CSV import', paste: 'Pasted post', osm: 'ABM: finding businesses (OpenStreetMap)', abm_web: 'ABM: finding businesses (web search)', abm_people: 'ABM: naming decision-makers', company_site: 'ABM: reading company websites', manual_business: 'ABM: business added by hand', backlink_search: 'Backlinks: finding sites', web_search: 'Web search' }
+// One line on what a run did: searches, pages returned, candidates, kept, tokens, model.
+export function diagLine(d) {
+  if (!d || typeof d !== 'object') return ''
+  const bits = []
+  if (d.searches != null) bits.push(`${d.searches} search${d.searches === 1 ? '' : 'es'}${d.max_searches ? ` (max ${d.max_searches})` : ''}`)
+  if (d.sources != null) bits.push(`${d.sources} pages returned`)
+  if (d.candidates != null) bits.push(`${d.candidates} candidates`)
+  if (d.kept != null) bits.push(`${d.kept} kept`)
+  if (d.input_tokens) bits.push(`${Math.round(d.input_tokens / 100) / 10}k tokens in, ${Math.round((d.output_tokens || 0) / 100) / 10}k out${d.reasoning_tokens ? ` (${Math.round(d.reasoning_tokens / 100) / 10}k thinking)` : ''}`)
+  if (d.model) bits.push(d.model)
+  if (Array.isArray(d.tried)) bits.push(`servers: ${d.tried.map((t) => `${t.server} ${t.status}`).join(', ')}`)
+  return bits.join(' · ')
+}
+// "Run now" hands the search to the server's background worker; this follows the run until it is done.
+export async function followRun(id, { every = 4000, max = 200000, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  const { supabase } = await import('./supabase')   // loaded only in the browser (keeps the rest of this file testable)
+  const t0 = Date.now()
+  while (Date.now() - t0 < max) {
+    await sleep(every)
+    const { data } = await supabase.from('discovery_runs').select('*').eq('id', id).maybeSingle()
+    if (data && data.status !== 'running') return data
+  }
+  return null
+}
+export const runSummary = (r) => !r ? 'Still running on the server. The result will appear in Runs.'
+  : r.status === 'failed' ? `Failed: ${r.error || OUTCOME[r.outcome] || 'unknown error'}`
+    : r.status === 'skipped' ? `Skipped: ${r.error}`
+      : `${OUTCOME[r.outcome] || 'Done'}: kept ${r.saved || 0}, ${r.duplicates || 0} already known, ${r.rejected || 0} dropped. Cost about US$${Number(r.cost_usd || 0).toFixed(4)}.`

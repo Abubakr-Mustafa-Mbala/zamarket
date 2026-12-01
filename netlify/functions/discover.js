@@ -1,9 +1,11 @@
-// Lead discovery for the team: "Run now" on a campaign, and importing posts
-// found by hand (pasted, or a CSV). The database decides who may do this and
-// whether there is money left this month; the browser is never trusted.
-import { rest, runCampaign, readPosts, vetPost } from '../discovery-core.js'
-import { runAbmStep } from '../abm-core.js'
-import { runSeoJob } from '../seo-jobs.js'
+// Lead discovery for the team: "Run now" on a campaign, ABM steps, SEO jobs,
+// and importing posts found by hand (pasted, or a CSV). The database decides
+// who may do this and whether there is money left this month; the browser is
+// never trusted. The work itself goes to the background worker (a search can
+// take a minute or two), and the screen follows the run until it is done.
+import { rest } from '../discovery-core.js'
+import { runSeoJob, INLINE } from '../seo-jobs.js'
+import { dispatch, abandon } from '../worker.js'
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -25,13 +27,16 @@ export default async function discover(request) {
 
   // The claim is made as the signed-in person: only the team gets through.
   const claimAs = (source, trigger) => rest(base, anon, 'rpc/discovery_claim', { p_campaign: campaign, p_source: source, p_trigger: trigger }, token)
+  const start = async (task) => {
+    try { await dispatch(task) } catch (e) { await abandon(task, e.message, { base, service }); return json(502, { error: `${e.message}. Nothing was spent; try again in a minute.` }) }
+    return json(202, { queued: true, run: task.claim?.run || null, job: task.key || null })
+  }
   try {
     if (input.action === 'run') {
       if (!campaign) return json(400, { error: 'Pick a campaign' })
       const claim = await claimAs('web_search', 'manual')
       if (!claim?.ok) return json(409, { error: claim?.why || 'Could not start' })
-      const result = await runCampaign({ base, service, apiKey, claim })
-      return json(200, { result })
+      return start({ kind: 'discovery', claim })
     }
     if (input.action === 'job') {
       // "Run now" for an SEO or backlink job: the database checks it is the team and not already running
@@ -39,7 +44,8 @@ export default async function discover(request) {
       if (!key) return json(400, { error: 'Unknown job' })
       const ok = await rest(base, anon, 'rpc/job_claim', { p_key: key, p_force: true }, token)
       if (!ok) return json(409, { error: 'That job is running already or switched off' })
-      return json(200, { result: await runSeoJob({ base, service, key }) })
+      if (INLINE.has(key)) return json(200, { result: await runSeoJob({ base, service, key }) })
+      return start({ kind: 'seo_job', key })
     }
     if (input.action === 'abm') {
       // ABM step by hand: find businesses (map or web), research waiting ones, or name decision-makers
@@ -48,7 +54,7 @@ export default async function discover(request) {
       const step = ['company_site', 'abm_web', 'abm_people'].includes(input.step) ? input.step : 'osm'
       const claim = await rest(base, anon, 'rpc/abm_claim', { p_profile: profile, p_step: step, p_trigger: 'manual' }, token)
       if (!claim?.ok) return json(409, { error: claim?.why || 'Could not start' })
-      return json(200, { result: await runAbmStep({ base, service, apiKey, claim, rest }), kind: claim.kind || null })
+      return start({ kind: 'abm', claim: { ...claim, step } })
     }
     if (input.action === 'import') {
       const source = input.source === 'csv' ? 'csv' : 'paste'
@@ -58,17 +64,7 @@ export default async function discover(request) {
       if (!rows.length) return json(400, { error: 'Paste the post’s words (at least a sentence).' })
       const claim = await claimAs(source, 'import')
       if (!claim?.ok) return json(409, { error: claim?.why || 'Could not start' })
-      const read = await readPosts(apiKey, rows)
-      const items = []; const why = {}; let dropped = 0
-      for (const [i, row] of rows.entries()) {
-        const p = (read.posts || []).find((x) => x?.url === `#${i}`) || (read.posts || [])[i]
-        // a link that isn't a web link (a WhatsApp status, say) is kept as "pasted"
-        const link = /^https?:\/\//i.test(row.url) ? row.url : `pasted:${Date.now().toString(36)}-${i}-${row.text.slice(0, 40).replace(/[^a-z0-9]+/gi, '-')}`
-        const v = await vetPost(p ? { ...p, contact_public: p.contact_public || row.contact || null, posted_on: p.posted_on || row.date || null } : null, { givenText: `${row.text}\n${row.contact}`, givenUrl: link })
-        if (v.item) items.push(v.item); else { dropped += 1; why[v.drop] = (why[v.drop] || 0) + 1 }
-      }
-      const result = await rest(base, service, 'rpc/discovery_save', { p_run: claim.run, p_items: items, p_cost: Number((read.cost || 0).toFixed(4)), p_rejected: dropped, p_rejected_why: why, p_error: read.error || null })
-      return json(200, { result, why })
+      return start({ kind: 'import', claim, rows })
     }
     return json(400, { error: 'Unknown action' })
   } catch (e) {

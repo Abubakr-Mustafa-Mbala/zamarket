@@ -57,7 +57,8 @@ test('decision-maker search: the page is opened, must be about the company and n
     if (String(url).startsWith('https://api.openai.com')) {
       const body = JSON.parse(init.body)
       assert.match(body.instructions, /Never guess/)
-      assert.deepEqual(body.tools, [{ type: 'web_search' }])
+      assert.equal(body.tools[0].type, 'web_search')
+      assert.ok(body.max_tool_calls >= 1)
       return new Response(JSON.stringify({ output_text: JSON.stringify({ people: [
         { name: 'Grace Banda', role: 'HR Manager', source_url: 'https://acme.example/news', quote: 'Grace Banda, HR Manager at Acme Insurance' },
         { name: 'Bob Lungu', role: 'CEO', source_url: 'https://elsewhere.example/', quote: 'Bob Lungu, CEO' },
@@ -157,6 +158,6 @@ test('cost per paid sale', () => {
 })
 
 test('SQL 50 in the paste-in file, and the screen is wired', () => {
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 50 of 50 — 20261201g_machine_complete_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 50 of 51 — 20261201g_machine_complete_REVIEW\.sql/)
   assert.match(read('src/pages/marketing/MarketingHub.jsx'), /briefing: Briefing/)
 })
