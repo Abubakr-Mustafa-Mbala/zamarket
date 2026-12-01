@@ -3,6 +3,7 @@
 // whether there is money left this month; the browser is never trusted.
 import { rest, runCampaign, readPosts, vetPost } from '../discovery-core.js'
 import { runAbmStep } from '../abm-core.js'
+import { runSeoJob } from '../seo-jobs.js'
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -31,6 +32,14 @@ export default async function discover(request) {
       if (!claim?.ok) return json(409, { error: claim?.why || 'Could not start' })
       const result = await runCampaign({ base, service, apiKey, claim })
       return json(200, { result })
+    }
+    if (input.action === 'job') {
+      // "Run now" for an SEO or backlink job: the database checks it is the team and not already running
+      const key = ['seo_audit', 'seo_suggest', 'gsc_sync', 'backlink_check', 'backlink_search'].includes(input.key) ? input.key : null
+      if (!key) return json(400, { error: 'Unknown job' })
+      const ok = await rest(base, anon, 'rpc/job_claim', { p_key: key, p_force: true }, token)
+      if (!ok) return json(409, { error: 'That job is running already or switched off' })
+      return json(200, { result: await runSeoJob({ base, service, key }) })
     }
     if (input.action === 'abm') {
       // ABM step by hand: find businesses (OpenStreetMap) or research waiting ones

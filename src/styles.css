@@ -3097,3 +3097,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .disc-draft { margin: 6px 0; padding: 10px 12px; background: rgba(255,255,255,.05); border-radius: 10px; line-height: 1.45; white-space: pre-wrap; }
 .disc-scroll { overflow-x: auto; max-width: 100%; } .disc-scroll .table { min-width: 460px; }
 .disc-acc { text-align: left; color: inherit; font: inherit; cursor: pointer; width: 100%; }
+/* Landing pages */
+.lp { max-width: 1120px; margin: 0 auto; padding: 16px 16px 48px; display: grid; gap: 14px; }
+.lp h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2.3rem); }
+.lp-intro { margin: 0; max-width: 720px; color: var(--ink-2); line-height: 1.55; }
+.lp-crumbs a { color: var(--muted); }
+.lp-faq details { border-top: 1px solid var(--line); padding: 10px 0; }
+.lp-faq summary { font-weight: 700; cursor: pointer; }
+.lp-chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); color: inherit; text-decoration: none; }

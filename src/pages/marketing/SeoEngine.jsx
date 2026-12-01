@@ -1,0 +1,180 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { supabase } from '../../lib/supabase'
+import { useData } from '../../lib/useData'
+import { datetime } from '../../lib/format'
+import { Loading, Empty, useToast } from '../../components/ui'
+
+// SEO and backlinks: bringing in people who search.
+//   Overview      people who came from search engines (visits, enquiries, orders), Google's numbers when connected, the jobs
+//   Pages         landing pages built on real stock: suggested, then reviewed and published by you
+//   Keywords      Google's real numbers (Search Console) and suggestions from stock and buyer requests, clearly labelled
+//   Page check    problems on our own pages, found daily, until fixed
+//   Backlinks     sites that could fairly link to us (checked), proposals to approve, links won and checked weekly
+const JOBS = { seo_audit: 'Check our pages', seo_suggest: 'Suggest pages and keywords', gsc_sync: 'Search Console', backlink_check: 'Check our backlinks', backlink_search: 'Find backlink opportunities' }
+const SEV = { high: 'disc-high', medium: 'disc-qual', low: 'disc-low' }
+const INTENT = { transactional: 'Ready to buy', commercial: 'Comparing', informational: 'Learning', navigational: 'Looking for us' }
+
+async function runJob(key) {
+  const { data } = await supabase.auth.getSession()
+  const token = data?.session?.access_token
+  if (!token) throw new Error('Please sign in again.')
+  const r = await fetch('/api/discover', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'job', key }) }).catch(() => null)
+  const out = r ? await r.json().catch(() => null) : null
+  if (!r || !out) throw new Error('Could not reach the server.')
+  if (!r.ok) throw new Error(out.error || 'It did not work.')
+  return out.result
+}
+
+export default function SeoEngine() {
+  const toast = useToast()
+  const [tab, setTab] = useState('overview')
+  const [busy, setBusy] = useState('')
+  const [edit, setEdit] = useState(null)
+  const [linkUrl, setLinkUrl] = useState('')
+  const { data, error, loading, reload } = useData(async () => {
+    const [ov, pages, kw, iss, pros, links, gscSrc] = await Promise.all([
+      supabase.rpc('seo_overview', { p_days: 28 }),
+      supabase.from('seo_landing_pages').select('*').order('status').order('demand', { ascending: false }),
+      supabase.from('keyword_opportunities').select('*').neq('status', 'ignored').order('impressions', { ascending: false, nullsFirst: false }).limit(200),
+      supabase.from('seo_issues').select('*').eq('status', 'open').order('severity').order('last_seen', { ascending: false }).limit(200),
+      supabase.from('backlink_prospects').select('*').order('score', { ascending: false }).limit(200),
+      supabase.rpc('backlinks_with_visits'),
+      supabase.from('discovery_sources').select('*').eq('key', 'search_console').maybeSingle(),
+    ])
+    for (const x of [ov, pages, kw, iss, pros, links]) if (x.error) throw new Error(/does not exist|schema cache/i.test(x.error.message) ? 'Run SQL 49 in Supabase to switch SEO and backlinks on.' : x.error.message)
+    return { ov: ov.data || {}, pages: pages.data || [], kw: kw.data || [], issues: iss.data || [], pros: pros.data || [], links: links.data || [], gsc: gscSrc.data }
+  }, [])
+  const issuesByUrl = useMemo(() => {
+    const m = new Map(); for (const i of data?.issues || []) m.set(i.url, [...(m.get(i.url) || []), i]); return [...m.entries()]
+  }, [data])
+
+  if (loading && !data) return <Loading />
+  if (error) return <div className="card" role="alert"><strong>SEO could not be loaded.</strong><p className="small muted">{error}</p><button type="button" className="btn small" onClick={reload}>Try again</button></div>
+
+  const rpc = async (fn, args, ok) => { const { error: e } = await supabase.rpc(fn, args); if (e) { toast(e.message, true); return false } if (ok) toast(ok); reload(); return true }
+  const go = async (key) => { setBusy(key); try { const r = await runJob(key); toast(r?.error ? `${JOBS[key]}: ${r.error}` : `${JOBS[key]}: done.`, !!r?.error) } catch (e) { toast(e.message, true) } setBusy(''); reload() }
+  const savePage = async (publish) => {
+    if (await rpc('save_landing_page', { payload: { id: edit.id, title: edit.title, h1: edit.h1, description: edit.description, intro: edit.intro, faq: edit.faq, status: publish ? 'published' : null } }, publish ? 'Published. It joins the sitemap and the Motors page links.' : 'Saved.')) setEdit(null)
+  }
+  const o = data.ov.organic || {}
+  const gscOn = data.gsc?.state === 'ready'
+
+  return (
+    <div className="stack disc">
+      <div className="wanted-stats">
+        <div><b>{o.visits ?? 0}</b><span>visits from search, 28 days{data.ov.all_visits ? ` (of ${data.ov.all_visits})` : ''}</span></div>
+        <div><b>{o.enquiries ?? 0}</b><span>enquiries from search</span></div>
+        <div><b>{o.orders ?? 0}</b><span>orders from search</span></div>
+      </div>
+      <div className="sr-kinds" role="tablist">
+        {[['overview', 'Overview'], ['pages', `Pages${data.pages.filter((p) => p.status === 'suggested').length ? ` (${data.pages.filter((p) => p.status === 'suggested').length} new)` : ''}`], ['keywords', 'Keywords'], ['check', `Page check${data.issues.length ? ` (${data.issues.length})` : ''}`], ['links', 'Backlinks']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+      </div>
+
+      {tab === 'overview' && (
+        <div className="stack">
+          <div className="card stack">
+            <h3 style={{ margin: 0 }}>Google Search Console</h3>
+            {gscOn
+              ? <p className="small">Connected. Google's numbers, last 28 days: <b>{data.ov.gsc?.impressions ?? 0}</b> times shown, <b>{data.ov.gsc?.clicks ?? 0}</b> clicks{data.ov.gsc?.last_day ? `, data up to ${data.ov.gsc.last_day}` : ''}.</p>
+              : <p className="small">Not connected yet, so Google's own numbers (searches you show for, clicks, positions, which pages are indexed) are not here. Everything else works without it. To connect: see the activation guide (a Google service account added as a user on zamarket.shop in Search Console).</p>}
+          </div>
+          <div className="card stack">
+            <h3 style={{ margin: 0 }}>Automatic jobs</h3>
+            {(data.ov.jobs || []).map((j) => (
+              <div key={j.key} className="wanted-top small">
+                <span><b>{JOBS[j.key] || j.name}</b><br /><span className="muted">{j.last_ok_at ? `last done ${datetime(j.last_ok_at)}` : 'not run yet'}{j.last_error ? ` · last problem: ${j.last_error}` : ''} · next {datetime(j.next_run_at)}</span></span>
+                <button type="button" className="btn small" disabled={!!busy} onClick={() => go(j.key)}>{busy === j.key ? 'Running…' : 'Run now'}</button>
+              </div>
+            ))}
+          </div>
+          {(data.ov.referrals || []).length > 0 && (
+            <div className="card stack"><h3 style={{ margin: 0 }}>Sites sending visitors (28 days)</h3>
+              {(data.ov.referrals || []).map((r) => <p key={r.site} className="small" style={{ margin: 0 }}>{r.site}: {r.visits}</p>)}</div>
+          )}
+        </div>
+      )}
+
+      {tab === 'pages' && (data.pages.length === 0
+        ? <Empty title="No page suggestions yet">Pages are suggested when at least two live listings share a make, model, body type or price band (four for a product department). Press Run now on “Suggest pages and keywords”.</Empty>
+        : <div className="wanted-list">{data.pages.map((p) => (
+          <div key={p.id} className="wanted-card">
+            <div className="wanted-top"><b>{p.h1}</b><span className={`disc-pri ${p.status === 'published' ? 'disc-high' : p.status === 'suggested' ? 'disc-prom' : 'disc-low'}`}>{{ suggested: 'Suggested', published: 'Live', paused: 'Paused', rejected: 'Not wanted' }[p.status]}</span></div>
+            <p className="small muted">/{p.kind === 'cars' ? 'cars' : 'buy'}/{p.slug} · {p.why}{p.demand ? ' · buyers are asking' : ''}</p>
+            <div className="fm-actions">
+              <button type="button" className="btn small primary" onClick={() => setEdit({ ...p })}>{p.status === 'published' ? 'Edit' : 'Review and publish'}</button>
+              {p.status === 'published' && <Link className="btn small" to={`/${p.kind === 'cars' ? 'cars' : 'buy'}/${p.slug}`} target="_blank">Open</Link>}
+              {p.status === 'published' && <button type="button" className="btn ghost small" onClick={() => rpc('save_landing_page', { payload: { id: p.id, status: 'paused' } }, 'Paused: out of the sitemap.')}>Pause</button>}
+              {p.status === 'suggested' && <button type="button" className="btn ghost small" onClick={() => rpc('save_landing_page', { payload: { id: p.id, status: 'rejected' } }, 'Removed.')}>Not wanted</button>}
+            </div>
+          </div>))}</div>)}
+
+      {tab === 'keywords' && (data.kw.length === 0
+        ? <Empty title="No keywords yet">They come from your live stock and buyer requests, and from Google once Search Console is connected.</Empty>
+        : <div className="card stack">
+          <p className="small muted">“Google” rows are Google's real numbers for the last 28 days. “From stock” and “From requests” are phrases we expect people to use: suggestions, with no search volume claimed.</p>
+          <div className="disc-scroll"><table className="table"><thead><tr><th>Phrase</th><th>Source</th><th>Intent</th><th>Shown</th><th>Clicks</th><th>Position</th><th>What to do</th><th /></tr></thead><tbody>
+            {data.kw.map((k) => <tr key={k.id}><td>{k.phrase}</td><td>{{ search_console: 'Google', stock: 'From stock', demand: 'From requests' }[k.source]}</td><td>{INTENT[k.intent] || '—'}</td>
+              <td>{k.impressions ?? '—'}</td><td>{k.clicks ?? '—'}</td><td>{k.position ?? '—'}</td><td className="small">{k.action || '—'}</td>
+              <td><button type="button" className="btn ghost small" onClick={() => rpc('set_keyword', { p_id: k.id, p_status: 'ignored' }, 'Hidden.')}>Hide</button></td></tr>)}
+          </tbody></table></div>
+        </div>)}
+
+      {tab === 'check' && (issuesByUrl.length === 0
+        ? <Empty title="No open problems">The daily check reads our pages the way a search engine does (title, description, canonical, structured data, content) and lists problems here until they are fixed.</Empty>
+        : <div className="wanted-list">{issuesByUrl.map(([url, list]) => (
+          <div key={url} className="wanted-card">
+            <b className="small"><a href={url} target="_blank" rel="noreferrer">{url.replace('https://zamarket.shop', '') || '/'}</a></b>
+            {list.map((i) => <p key={i.id} className="small" style={{ margin: 0 }}><span className={`disc-pri ${SEV[i.severity]}`}>{i.severity}</span> {i.detail} <span className="muted">· since {datetime(i.first_seen)}</span></p>)}
+          </div>))}</div>)}
+
+      {tab === 'links' && (
+        <div className="stack">
+          <form className="card stack sr-form" onSubmit={async (e) => { e.preventDefault(); if (await rpc('add_backlink', { p_page: linkUrl, p_prospect: null }, 'Recorded. The server checks the link is really on that page.')) setLinkUrl('') }}>
+            <h3 style={{ margin: 0 }}>A site linked to us?</h3>
+            <div className="fm-actions"><input className="input" style={{ flex: 1, minWidth: 200 }} type="url" required value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://… (the page with the link)" /><button className="btn small primary">Add</button></div>
+          </form>
+          {data.links.length > 0 && (
+            <div className="card stack"><h3 style={{ margin: 0 }}>Our backlinks</h3>
+              {data.links.map((l) => <p key={l.id} className="small" style={{ margin: 0 }}><b>{l.referring_domain}</b> · {{ unchecked: 'not checked yet', active: `live${l.rel && l.rel !== 'follow' ? ` (${l.rel})` : ''}`, lost: 'link gone', unreachable: 'page not loading' }[l.status]}{l.anchor ? ` · “${l.anchor}”` : ''} · {l.visits_90d} visits in 90 days{l.last_checked ? ` · checked ${datetime(l.last_checked)}` : ''}</p>)}
+              <p className="tiny muted">Visits are counted from our own visitor records; Google does not share a full list of links.</p>
+            </div>
+          )}
+          {data.pros.length === 0 ? <Empty title="No opportunities yet">Once a week the server looks for Zambian directories, blogs, publications and associations that could fairly list or mention us, and checks each site exists. Press Run now on “Find backlink opportunities” in Overview.</Empty>
+            : data.pros.map((p) => (
+              <div key={p.id} className="wanted-card">
+                <div className="wanted-top"><b>{p.site_name || p.domain}</b><span className="small muted">{p.category} · {{ new: 'New', approved: 'Approved', contacted: 'Contacted', replied: 'Replied', won: 'Link won', declined: 'Declined', not_relevant: 'Not relevant' }[p.status]}</span></div>
+                <p className="small">{p.evidence}{p.evidence_quote ? <> · “{p.evidence_quote}”</> : null} · <a href={p.url} target="_blank" rel="noreferrer noopener">open the site</a></p>
+                <p className="small muted">Contact: {p.contact || 'none shown on the page (look for a contact page)'} · Propose: {p.resource}</p>
+                {['new', 'approved'].includes(p.status) && <details className="small"><summary>Proposal (check it before sending)</summary><p className="disc-draft">{p.draft}</p></details>}
+                <div className="fm-actions">
+                  {p.status === 'new' && <button type="button" className="btn small primary" onClick={() => rpc('set_backlink_prospect', { p_id: p.id, p_status: 'approved' }, 'Approved. Send it from your email, then mark it contacted.')}>Approve</button>}
+                  {p.status === 'approved' && <button type="button" className="btn small" onClick={() => { navigator.clipboard?.writeText(p.draft || ''); rpc('set_backlink_prospect', { p_id: p.id, p_status: 'contacted' }, 'Copied, and marked contacted. Reminder in 7 days.') }}>Copy and mark contacted</button>}
+                  {['contacted', 'replied'].includes(p.status) && <button type="button" className="btn small" onClick={() => { const u = window.prompt('Paste the page where they linked to us'); if (u) rpc('add_backlink', { p_page: u, p_prospect: p.id }, 'Recorded. The server checks it.') }}>They linked to us</button>}
+                  {!['won', 'declined', 'not_relevant'].includes(p.status) && <button type="button" className="btn ghost small" onClick={() => rpc('set_backlink_prospect', { p_id: p.id, p_status: 'not_relevant' }, 'Removed.')}>Not relevant</button>}
+                </div>
+              </div>))}
+        </div>
+      )}
+
+      {edit && (
+        <div className="modal-backdrop" onClick={() => setEdit(null)}>
+          <form className="modal stack sr-form" role="dialog" aria-modal="true" aria-label="Landing page" onClick={(e) => e.stopPropagation()} onSubmit={(e) => e.preventDefault()}>
+            <h3 style={{ margin: 0 }}>{edit.h1}</h3>
+            <p className="small muted">/{edit.kind === 'cars' ? 'cars' : 'buy'}/{edit.slug} · {edit.why}</p>
+            <label><span>Search title ({(edit.title || '').length}/70)</span><input className="input" maxLength={70} value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></label>
+            <label><span>Heading</span><input className="input" maxLength={90} value={edit.h1} onChange={(e) => setEdit({ ...edit, h1: e.target.value })} /></label>
+            <label><span>Search description ({(edit.description || '').length}/160)</span><textarea className="input" rows={2} maxLength={160} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></label>
+            <label><span>Introduction, in your words (at least two sentences; only what is true)</span><textarea className="input" rows={5} maxLength={1500} value={edit.intro || ''} onChange={(e) => setEdit({ ...edit, intro: e.target.value })} placeholder="What buyers should know about these cars, and how buying through ZaMarket works." /></label>
+            <p className="small muted">The listings on the page are always the live ones; when too few are left, it leaves the sitemap by itself.</p>
+            <div className="fm-actions">
+              {edit.status !== 'published' && <button type="button" className="btn primary" onClick={() => savePage(true)}>Publish</button>}
+              <button type="button" className="btn" onClick={() => savePage(false)}>Save</button>
+              <button type="button" className="btn ghost" onClick={() => setEdit(null)}>Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -20,7 +20,7 @@ const RESERVED = new Set([
   'p', 'search', 'sellers', 'store', 'cart', 'checkout', 'order', 'rate', 'review',
   'login', 'reset-password', 'recover', 'account', 'apply', 'affiliates', 'grow', 'blog', 'admin', 'sell', 'vendor', 'go', 'r', 'v',
   'free', 'invite', 'saved', 'categories', 'about', 'how-it-works', 'protection',
-  'giveaways', 'motors', 'lunch', 'find',
+  'giveaways', 'motors', 'lunch', 'find', 'cars', 'buy',
   'assets', 'favicon.ico', 'robots.txt', 'sitemap.xml',
 ])
 const PRIVATE = new Set(['admin', 'sell', 'vendor', 'cart', 'checkout', 'account', 'login', 'reset-password', 'recover', 'order', 'rate', 'invite', 'go', 'r', 'v', 'review', 'saved'])
@@ -235,11 +235,39 @@ export default async function handler(request, context) {
     title = `Homemade lunch delivered to your workplace | ${SHOP}`
     description = 'Order homemade lunches a day ahead and get them delivered to your office in Lusaka. Try one lunch first.'
     canonical = `${SITE}/lunch`
+  } else if ((parts[0] === 'cars' || parts[0] === 'buy') && parts[1]) {
+    // A landing page: its live listings in the first HTML, so search engines read them without the app
+    const lookup = await fetch(`${base}/rest/v1/rpc/landing_page`, { method: 'POST', headers: { apikey: key, 'content-type': 'application/json' }, body: JSON.stringify({ p_slug: parts[1] }), signal: AbortSignal.timeout(2500) }).catch(() => null)
+    const lp = lookup && lookup.ok ? await lookup.json().catch(() => null) : null
+    if (lookup && lookup.ok && !lp) robots = 'noindex,follow'
+    if (lp) {
+      const kindPath = lp.kind === 'cars' ? 'cars' : 'buy'
+      title = lp.title
+      description = lp.description
+      canonical = `${SITE}/${kindPath}/${lp.slug}`
+      const items = lp.items || []
+      if (lookup.ok && !items.length) robots = 'noindex,follow'   // nothing to show: kept out until listings come back
+      const list = items.map((x) => `<li><a href="${esc(`${SITE}/p/${x.slug}`)}">${esc(x.name)}</a> · ${esc(money(x.price))}</li>`).join('')
+      const related = (lp.related || []).map((r) => `<li><a href="${esc(`${SITE}/${kindPath}/${r.slug}`)}">${esc(r.h1)}</a></li>`).join('')
+      initialContent = `<main class="seo-fallback"><h1>${esc(lp.h1)}</h1>${lp.intro ? paragraph(lp.intro) : ''}${list ? `<ul>${list}</ul>` : '<p>Nothing that fits is listed right now. Tell us what you want: <a href="' + SITE + '/find/car">Find my car</a>.</p>'}${related ? `<h2>Also on ZaMarket</h2><ul>${related}</ul>` : ''}</main>`
+      schema = [
+        { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+          { '@type': 'ListItem', position: 1, name: SHOP, item: `${SITE}/` },
+          { '@type': 'ListItem', position: 2, name: lp.kind === 'cars' ? 'Motors' : 'Shop', item: lp.kind === 'cars' ? `${SITE}/motors` : `${SITE}/categories` },
+          { '@type': 'ListItem', position: 3, name: lp.h1, item: canonical }] },
+        ...(items.length ? [{ '@context': 'https://schema.org', '@type': 'ItemList', name: lp.h1, numberOfItems: items.length,
+          itemListElement: items.slice(0, 30).map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/p/${x.slug}`, name: x.name })) }] : []),
+      ]
+    }
   } else if (parts[0] === 'motors') {
     title = `Cars and vehicles for sale in Zambia | ZaMarket Motors`
     description = 'Explore real car listings from sellers across Zambia, compare photographs and specifications, and enquire about a vehicle on ZaMarket Motors.'
     canonical = `${SITE}/motors`
-    initialContent = fallback('ZaMarket Motors', description, `${SITE}/motors`)
+    const cars = await fetch(`${base}/rest/v1/public_products?offering_type=eq.vehicle&status=eq.published&select=name,slug,price&order=created_at.desc&limit=60`, { headers: { apikey: key }, signal: AbortSignal.timeout(2500) }).then((r) => (r.ok ? r.json() : []), () => [])
+    const pages = await fetch(`${base}/rest/v1/rpc/landing_pages_live`, { method: 'POST', headers: { apikey: key, 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(2000) }).then((r) => (r.ok ? r.json() : []), () => [])
+    const carList = (Array.isArray(cars) ? cars : []).map((x) => `<li><a href="${esc(`${SITE}/p/${x.slug}`)}">${esc(x.name)}</a> · ${esc(money(x.price))}</li>`).join('')
+    const pageList = (Array.isArray(pages) ? pages : []).filter((x) => x.kind === 'cars').map((x) => `<li><a href="${esc(`${SITE}/cars/${x.slug}`)}">${esc(x.h1)}</a></li>`).join('')
+    initialContent = `<main class="seo-fallback"><h1>ZaMarket Motors</h1>${paragraph(description)}${carList ? `<ul>${carList}</ul>` : ''}${pageList ? `<h2>Browse</h2><ul>${pageList}</ul>` : ''}<p><a href="${SITE}/find/car">Find my car</a></p></main>`
   } else if (parts[0] === 'find') {
     if (parts[1] === 'stop') { /* the stop link: kept out by robots.txt */ } else if (parts[1] === 'product') {
       title = `Can't find it? Tell us what you want | ${SHOP}`

@@ -61,6 +61,10 @@ export default async function sitemap() {
         // giveaway_campaigns would not return it to this key anyway.
         getAll('giveaway_campaigns?select=slug,status&status=in.(live,drawn,fulfilled)'),
       ])
+      // Landing pages: only published ones that still have enough live listings (the database decides)
+      const landing = await fetch(`${SB}/rest/v1/rpc/landing_pages_live`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${KEY}`, 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(6000) })
+        .then((r) => (r.ok ? r.json() : []), () => [])
+      for (const l of Array.isArray(landing) ? landing : []) if (validSlug(l.slug)) urls.push({ loc: `${SITE}/${l.kind === 'cars' ? 'cars' : 'buy'}/${l.slug}`, pri: '0.8', lastmod: l.updated_at })
       for (const g of giveaways) if (validSlug(g.slug)) {
         urls.push({ loc: `${SITE}/giveaways/${g.slug}`, pri: g.status === 'live' ? '0.8' : '0.5' })
       }

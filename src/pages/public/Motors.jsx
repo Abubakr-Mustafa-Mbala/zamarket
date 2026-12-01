@@ -25,6 +25,9 @@ function findLink(f) {
 }
 
 export default function Motors() {
+  // Landing pages that are live (and still have listings): linked from here, so people and search engines find them
+  const [browse, setBrowse] = useState([])
+  useEffect(() => { supabase.rpc('landing_pages_live').then(({ data }) => setBrowse((data || []).filter((x) => x.kind === 'cars')), () => {}) }, [])
   useSeo({ title: 'Vehicles for sale in Zambia | ZaMarket Motors', description: 'Cars, SUVs, pickups and trucks for sale in Zambia. Real photos, clear prices and every detail on one page. Ask on WhatsApp in one tap.' })
   const [params, setParams] = useSearchParams()
   const [cars, setCars] = useState(null)
@@ -120,6 +123,10 @@ export default function Motors() {
             </section>
           )}
 
+      {browse.length > 0 && (
+        <nav className="lp-related" aria-label="Browse"><h2 className="small muted" style={{ margin: '16px 0 8px' }}>Browse</h2>
+          <div className="sr-kinds">{browse.map((x) => <Link key={x.slug} className="lp-chip" to={`/cars/${x.slug}`}>{x.h1}</Link>)}</div></nav>
+      )}
       {cars !== null && !error && (
         <Link className="fm-ask" to={findLink(f)}>
           <span><b>{filtersOn && list.length === 0 ? 'Not listed yet? We can find it.' : 'Not seeing the right car?'}</b>
