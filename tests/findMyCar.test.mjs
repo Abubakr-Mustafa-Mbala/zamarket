@@ -42,5 +42,5 @@ test('automatic jobs run on the server and are logged', () => {
   assert.match(sql, /insert into automation_runs/)
   assert.match(read('netlify/functions/alert-tick.js'), /rpc\/run_growth_jobs/)
   assert.match(sql, /'key', 'buyer_matches'/)
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 44 of 52 — 20261201a_find_my_car_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 44 of 53 — 20261201a_find_my_car_REVIEW\.sql/)
 })

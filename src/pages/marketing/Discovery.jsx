@@ -59,7 +59,7 @@ export default function Discovery() {
   const [paste, setPaste] = useState({ text: '', url: '', date: '', contact: '' })
   const [convert, setConvert] = useState(null)
   const { data, error, loading, reload } = useData(async () => {
-    const [o, c, s, r, st, spent, qs, perf, costs] = await Promise.all([
+    const [o, c, s, r, st, spent, qs, perf, costs, probe] = await Promise.all([
       supabase.from('buying_opportunities').select('*').order('discovered_at', { ascending: false }).limit(300),
       supabase.from('discovery_campaigns').select('*').order('created_at', { ascending: false }),
       supabase.from('discovery_sources').select('*').order('state'),
@@ -69,10 +69,11 @@ export default function Discovery() {
       supabase.from('discovery_queries').select('*').order('kept', { ascending: false }).order('runs', { ascending: true }),
       supabase.rpc('discovery_performance'),
       supabase.rpc('machine_costs', { p_days: 30 }),
+      supabase.from('automation_runs').select('*').eq('job', 'osm_probe').order('ran_at', { ascending: false }).limit(1).maybeSingle(),
     ])
     for (const x of [o, c, s, r, st]) if (x.error) throw new Error(/relation .* does not exist|schema cache/i.test(x.error.message) ? 'Run SQL 45 in Supabase to switch lead discovery on.' : x.error.message)
     // before SQL 46 there are no phrases or performance yet: the rest still works
-    return { opps: o.data || [], camps: c.data || [], sources: s.data || [], runs: r.data || [], settings: st.data || {}, spent: Number(spent.data || 0), queries: qs.error ? null : qs.data || [], perf: perf.error ? null : perf.data, costs: costs.error ? null : costs.data }
+    return { opps: o.data || [], camps: c.data || [], sources: s.data || [], runs: r.data || [], settings: st.data || {}, spent: Number(spent.data || 0), queries: qs.error ? null : qs.data || [], perf: perf.error ? null : perf.data, costs: costs.error ? null : costs.data, probe: probe.error ? null : probe.data }
   }, [])
   const [setDraft, setSetDraft] = useState(null)
 
@@ -96,6 +97,21 @@ export default function Discovery() {
       toast('Started on the server. It usually takes a minute or two; you can leave this page.')
       reload()
       if (r.run) toast(runSummary(await followRun(r.run)))
+    } catch (e) { toast(e.message, true) }
+    setBusy(''); reload()
+  }
+  const testOsm = async () => {
+    setBusy('probe')
+    try {
+      await callDiscover({ action: 'osm_probe' })
+      toast('Testing from the server (about 20 seconds)…')
+      const since = Date.now()
+      for (let i = 0; i < 20; i++) {
+        await new Promise((res) => setTimeout(res, 4000))
+        const { data: row } = await supabase.from('automation_runs').select('ran_at').eq('job', 'osm_probe').order('ran_at', { ascending: false }).limit(1).maybeSingle()
+        if (row && new Date(row.ran_at).getTime() > since - 5000) break
+      }
+      toast('Test finished: see the result under OpenStreetMap.')
     } catch (e) { toast(e.message, true) }
     setBusy(''); reload()
   }
@@ -226,7 +242,9 @@ export default function Discovery() {
             {x.cost_note && <p className="small muted">Cost: {x.cost_note}</p>}
             {x.last_error && <p className="small muted">Last problem {datetime(x.last_error_at)}: {x.last_error}</p>}
             {x.last_ok_at && <p className="small muted">Last worked {datetime(x.last_ok_at)}</p>}
-            {x.state === 'ready' && <div className="fm-actions"><button type="button" className="btn small" onClick={() => rpc('set_discovery_source', { p_key: x.key, p_enabled: !x.enabled }, x.enabled ? 'Switched off.' : 'Switched on.')}>{x.enabled ? 'Switch off' : 'Switch on'}</button></div>}
+            {x.state === 'ready' && <div className="fm-actions"><button type="button" className="btn small" onClick={() => rpc('set_discovery_source', { p_key: x.key, p_enabled: !x.enabled }, x.enabled ? 'Switched off.' : 'Switched on.')}>{x.enabled ? 'Switch off' : 'Switch on'}</button>
+              {x.key === 'osm' && <button type="button" className="btn small" disabled={busy === 'probe'} onClick={testOsm}>{busy === 'probe' ? 'Testing…' : 'Test the connection'}</button>}</div>}
+            {x.key === 'osm' && data.probe && <OsmProbe p={data.probe} />}
           </div>))}</div>
       )}
 
@@ -337,6 +355,24 @@ function Phrases({ c, qs, rpc }) {
         </div>
       )}
     </div>
+  )
+}
+
+// What each Overpass server said to our server, in its own words.
+function OsmProbe({ p }) {
+  const d = p.detail || {}
+  return (
+    <details className="small" open>
+      <summary>Connection test, {datetime(p.ran_at)}</summary>
+      {(d.status || []).map((x) => (
+        <p key={x.url} className="small" style={{ margin: '6px 0' }}><b>{new URL(x.url).hostname}</b>: {x.status} in {(x.ms / 1000).toFixed(1)} s
+          {x.seen_as ? ` · sees us as ${x.seen_as}` : ''}{x.rate_limit != null ? ` · rate limit ${x.rate_limit}` : ''}{x.slots != null ? ` · ${x.slots} free slots` : ''}
+          {x.error ? ` · ${x.error}` : ''}<br /><span className="muted">{(x.body || '').slice(0, 300)}</span></p>))}
+      {d.query
+        ? <p className="small">Tiny query on the main server: {d.query.status} in {(d.query.ms / 1000).toFixed(1)} s<br /><span className="muted">{(d.query.body || '').slice(0, 300)}</span></p>
+        : <p className="small muted">{d.note}</p>}
+      <p className="tiny muted">Identified as: {d.user_agent}</p>
+    </details>
   )
 }
 

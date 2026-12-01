@@ -9,7 +9,7 @@
 // the worker, signed so nobody else can start paid work.
 import crypto from 'node:crypto'
 import { rest, runCampaign, readPosts, vetPost, note, costBasis } from './discovery-core.js'
-import { runAbmStep } from './abm-core.js'
+import { runAbmStep, osmProbe } from './abm-core.js'
 import { runSeoJob } from './seo-jobs.js'
 
 const secret = () => process.env.MACHINE_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || ''
@@ -84,6 +84,13 @@ export async function runTask(task, env = process.env) {
     const j = (await get(base, service, `automation_jobs?key=eq.${encodeURIComponent(task.key)}&select=running_until`))[0]
     if (!j?.running_until || Date.parse(j.running_until) < Date.now()) return { skipped: 'job not claimed' }
     return runSeoJob({ base, service, key: task.key })
+  }
+  if (task.kind === 'osm_probe') {
+    const t0 = Date.now()
+    const detail = await osmProbe()
+    await fetch(`${base}/rest/v1/automation_runs`, { method: 'POST', headers: { apikey: service, authorization: `Bearer ${service}`, 'content-type': 'application/json', prefer: 'return=minimal' },
+      body: JSON.stringify({ job: 'osm_probe', ok: detail.status.some((x) => x.status === 200), detail, ms: Date.now() - t0 }), signal: AbortSignal.timeout(8000) }).catch(() => null)
+    return { probed: detail.status.map((x) => x.status) }
   }
   return { skipped: 'unknown task' }
 }

@@ -63,12 +63,15 @@ export async function osmFind(kind, bbox, area, { ms = 60000, tries = 2, wait = 
   for (let i = 0; i < tries; i++) {
     const server = servers[(start + i) % servers.length]   // a different server each hour, and on the second try
     let retryAfter = 0
+    const t0 = Date.now()
     try {
       const r = await fetch(server, {
         method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': OSM_UA, referer: 'https://zamarket.shop/' },
         body: `data=${encodeURIComponent(overpassQuery(kind, bbox))}`, signal: AbortSignal.timeout(ms),
       })
-      tried.push({ server: new URL(server).hostname, status: r.status })
+      const t = { server: new URL(server).hostname, status: r.status, ms: Date.now() - t0 }
+      tried.push(t)
+      if (!r.ok) t.body = (await r.text().catch(() => '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300)
       if (r.ok) {
         const json = await r.json().catch(() => null)
         if (json && Array.isArray(json.elements)) {
@@ -81,12 +84,39 @@ export async function osmFind(kind, bbox, area, { ms = 60000, tries = 2, wait = 
       }
       retryAfter = Number(r.headers?.get?.('retry-after')) * 1000 || 0
     } catch (e) {
-      tried.push({ server: new URL(server).hostname, status: /timeout|abort/i.test(String(e?.name) + String(e?.message)) ? 'timeout' : 'unreachable' })
+      tried.push({ server: new URL(server).hostname, status: /timeout|abort/i.test(String(e?.name) + String(e?.message)) ? 'timeout' : 'unreachable', ms: Date.now() - t0, body: String(e?.cause?.code || e?.message || '').slice(0, 120) })
     }
     if (i < tries - 1) await pause(Math.max(wait, Math.min(retryAfter, 120000)))
   }
   const last = tried[tried.length - 1]?.status
   return { error: `OpenStreetMap unavailable: ${tried.map((t) => `${t.server} ${t.status}`).join(', ')}. Map searches pause for 12 hours.`, items: [], tried, busy: true, timeout: last === 'timeout' }
+}
+
+// The connection test: what each Overpass server says to OUR server (status,
+// time, the first part of the answer, and the address it sees us coming from).
+// Only the light /api/status page on each, plus one tiny query on the main
+// server when it reports a free slot. Run at most every 15 minutes.
+export async function osmProbe({ servers = OVERPASS, ms = 15000 } = {}) {
+  const look = async (url, init = {}) => {
+    const t0 = Date.now()
+    try {
+      const r = await fetch(url, { ...init, headers: { 'user-agent': OSM_UA, referer: 'https://zamarket.shop/', ...(init.headers || {}) }, signal: AbortSignal.timeout(ms) })
+      const body = (await r.text().catch(() => '')).slice(0, 4000)
+      const h = {}; for (const k of ['content-type', 'server', 'retry-after', 'x-cache']) if (r.headers.get(k)) h[k] = r.headers.get(k)
+      return { url, status: r.status, ms: Date.now() - t0, headers: h, body: body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1500) }
+    } catch (e) { return { url, status: /timeout|abort/i.test(String(e?.name) + String(e?.message)) ? 'timeout' : 'unreachable', ms: Date.now() - t0, error: String(e?.cause?.code || e?.message || e).slice(0, 200) } }
+  }
+  const status = await Promise.all(servers.map((s) => look(s.replace(/interpreter$/, 'status'))))
+  for (const x of status) {
+    x.seen_as = (x.body?.match(/Connected as:\s*([0-9a-f.:]+)/i) || [])[1] || null
+    x.slots = (x.body?.match(/(\d+) slots? available now/i) || [])[1] ?? null
+    x.rate_limit = (x.body?.match(/Rate limit:\s*(\d+)/i) || [])[1] ?? null
+  }
+  let query = null
+  if (status[0]?.status === 200 && Number(status[0].slots) > 0) {
+    query = await look(servers[0], { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `data=${encodeURIComponent('[out:json][timeout:10];node["office"="insurance"](-15.45,28.25,-15.38,28.33);out tags 3;')}` })
+  }
+  return { at: new Date().toISOString(), user_agent: OSM_UA, status, query, note: query ? null : 'The tiny query was not sent: the main server reported no free slot (or did not answer).' }
 }
 
 // ---- Reading a company's own website ----------------------------------------

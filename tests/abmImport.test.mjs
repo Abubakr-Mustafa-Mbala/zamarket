@@ -51,3 +51,25 @@ test('OpenStreetMap: identified, at most two attempts 30 seconds apart, then the
   assert.match(sql, /when src_ok\('osm'\) then 'osm'/)
   assert.match(sql, /is paused until/)
 })
+
+test('connection test: reads what each Overpass server says to us, and only sends a tiny query when a slot is free', async () => {
+  const { osmProbe } = await import('../netlify/abm-core.js')
+  const sent = []
+  globalThis.fetch = async (url, init = {}) => {
+    sent.push([String(url), init.method || 'GET'])
+    if (String(url).startsWith('https://overpass-api.de/api/status')) return new Response('Connected as: 3.120.44.5\nCurrent time: 2026-12-01T16:00:00Z\nRate limit: 2\n2 slots available now.', { status: 200 })
+    if (String(url).startsWith('https://overpass-api.de/api/interpreter')) return new Response('{"elements":[]}', { status: 200 })
+    return new Response('<html>Bad Gateway</html>', { status: 502 })
+  }
+  const r = await osmProbe({ ms: 1000 })
+  assert.equal(r.status[0].seen_as, '3.120.44.5')
+  assert.equal(r.status[0].slots, '2')
+  assert.equal(r.status[1].status, 502)
+  assert.equal(r.status[1].body, 'Bad Gateway')
+  assert.equal(r.query.status, 200)
+  assert.equal(sent.filter(([, m]) => m === 'POST').length, 1, 'one tiny query at most')
+  globalThis.fetch = async () => new Response('Connected as: 3.1.1.1\nRate limit: 2\nSlot available after: 2026-12-01T16:01:00Z, in 30 seconds.', { status: 200 })
+  const busy = await osmProbe({ ms: 1000 })
+  assert.equal(busy.query, null)
+  assert.match(read('supabase/migrations/20261201j_osm_probe_REVIEW.sql'), /interval '15 minutes'/)
+})

@@ -47,6 +47,13 @@ export default async function discover(request) {
       if (INLINE.has(key)) return json(200, { result: await runSeoJob({ base, service, key }) })
       return start({ kind: 'seo_job', key })
     }
+    if (input.action === 'osm_probe') {
+      // the team only, and at most every 15 minutes (the database checks both)
+      const ok = await rest(base, anon, 'rpc/osm_probe_claim', {}, token)
+      if (!ok?.ok) return json(409, { error: ok?.why || 'Not now' })
+      try { await dispatch({ kind: 'osm_probe' }) } catch (e) { return json(502, { error: e.message }) }
+      return json(202, { queued: true })
+    }
     if (input.action === 'abm') {
       // ABM step by hand: find businesses (map or web), research waiting ones, or name decision-makers
       const profile = uuid.test(String(input?.profile_id || '')) ? input.profile_id : null

@@ -80,7 +80,7 @@ test('lead discovery: scheduled on the server, spending capped, staff-only, noth
 })
 
 test('SQL 45 is in the paste-in file', () => {
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 45 of 52 — 20261201b_lead_discovery_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 45 of 53 — 20261201b_lead_discovery_REVIEW\.sql/)
   assert.match(read('src/pages/marketing/MarketingHub.jsx'), /discovery: Discovery/)
 })
 
@@ -96,7 +96,7 @@ test('the machine learns: writes its own phrases, retires the empty ones, reserv
   assert.match(sql, /'key', 'opportunity_followups'/)
   assert.match(read('netlify/discovery-core.js'), /export const CONNECTORS = \{/)
   assert.match(read('src/lib/machine.js'), /Pages came back, but nobody in them was asking to buy/)
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 46 of 52 — 20261201c_discovery_learning_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 46 of 53 — 20261201c_discovery_learning_REVIEW\.sql/)
 })
 
 test('phrases rest and come back; reserved and actual cost both kept', () => {
@@ -104,5 +104,5 @@ test('phrases rest and come back; reserved and actual cost both kept', () => {
   assert.match(sql, /then 'paused' else status end/)
   assert.match(sql, /status = 'paused' and paused_until <= now\(\)/)
   assert.match(sql, /new\.reserved_usd := coalesce\(new\.reserved_usd, new\.cost_usd\)/)
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 47 of 52 — 20261201d_discovery_pause_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 47 of 53 — 20261201d_discovery_pause_REVIEW\.sql/)
 })
