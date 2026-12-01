@@ -226,7 +226,7 @@ export default function Discovery() {
             <div className="wanted-top"><b>{r.campaign?.name || (r.source === 'csv' ? 'CSV import' : r.source === 'paste' ? 'Pasted post' : 'Web search')}</b><span className="small muted">{datetime(r.started_at)} · {r.trigger === 'schedule' ? 'automatic' : r.trigger}</span></div>
             <p className="small">{r.status === 'running' ? 'Running…' : r.status === 'skipped' ? `Skipped: ${r.error}` : r.status === 'failed' ? `Failed: ${r.error || 'unknown error'}` : r.found === 0 ? 'Searched fine: no posts came back for this phrase' : `Kept ${r.saved} · ${r.duplicates} already known · ${r.rejected} dropped${r.below ? ` · ${r.below} below minimum` : ''}`}{r.query ? ` · searched “${r.query}”` : ''}</p>
             {r.rejected_why && Object.keys(r.rejected_why).length > 0 && <p className="small muted">Dropped: {Object.entries(r.rejected_why).map(([k, n]) => `${n} ${DROP[k] || k}`).join(', ')}</p>}
-            <p className="small muted">Cost about US${Number(r.cost_usd || 0).toFixed(4)}</p>
+            <p className="small muted">{r.status === 'running' ? `Reserved US$${Number(r.reserved_usd ?? r.cost_usd ?? 0).toFixed(4)}` : `Cost about US$${Number(r.cost_usd || 0).toFixed(4)}${r.reserved_usd != null && Number(r.reserved_usd) !== Number(r.cost_usd) ? ` (reserved US$${Number(r.reserved_usd).toFixed(4)} before it ran)` : ''}`}</p>
           </div>))}</div>)}
 
       {tab === 'settings' && (() => {
@@ -240,7 +240,7 @@ export default function Discovery() {
               <label><span>Ignore posts older than (days)</span><input className="input" type="number" min="3" max="365" value={d.max_age_days} onChange={(e) => setSetDraft({ ...d, max_age_days: e.target.value })} /></label>
             </div>
             <p className="small muted">When the limit is reached, runs stop until next month. Each search reserves US${Number(s.reserve_usd ?? 0.06).toFixed(2)} before it starts, so runs at the same time can't pass the limit; the real cost replaces it when it finishes. Costs are estimates from what OpenAI reports.</p>
-            {s.retire_after != null && <label><span>Retire a phrase after this many searches with no buyer</span><input className="input" type="number" min="2" max="50" value={d.retire_after ?? s.retire_after} onChange={(e) => setSetDraft({ ...d, retire_after: e.target.value })} /></label>}
+            {s.retire_after != null && <label><span>Rest a phrase for 30 days after this many searches in a row with no buyer</span><input className="input" type="number" min="2" max="50" value={d.retire_after ?? s.retire_after} onChange={(e) => setSetDraft({ ...d, retire_after: e.target.value })} /></label>}
             <h4 style={{ margin: 0 }}>Score weights (must add up to 100; now {sum})</h4>
             <div className="disc-weights">{[['intent', 'Buying intent'], ['product', 'Product fit'], ['budget', 'Budget'], ['location', 'Location'], ['urgency', 'Urgency'], ['recency', 'Recency']].map(([k, l]) => (
               <label key={k}><span>{l}</span><input className="input" type="number" min="0" max="100" value={d.weights?.[k] ?? 0} onChange={(e) => setSetDraft({ ...d, weights: { ...d.weights, [k]: Number(e.target.value) } })} /></label>))}</div>
@@ -299,18 +299,18 @@ function Phrases({ c, qs, rpc }) {
   const [more, setMore] = useState(false)
   const [add, setAdd] = useState('')
   const active = qs.filter((q) => q.status === 'active')
-  const retired = qs.filter((q) => q.status === 'retired')
+  const retired = qs.filter((q) => q.status !== 'active')
   const best = qs.filter((q) => q.kept > 0).sort((a, b) => b.kept / b.runs - a.kept / a.runs)[0]
   return (
     <div className="small">
-      <p className="muted">{active.length} phrases in use{retired.length ? `, ${retired.length} retired after finding nobody` : ''}.{best ? ` Best so far: “${best.query}” (${best.kept} buyer${best.kept > 1 ? 's' : ''} in ${best.runs} search${best.runs > 1 ? 'es' : ''}).` : ''}</p>
+      <p className="muted">{active.length} phrases in use{retired.length ? `, ${retired.length} resting after finding nobody (tried again later)` : ''}.{best ? ` Best so far: “${best.query}” (${best.kept} buyer${best.kept > 1 ? 's' : ''} in ${best.runs} search${best.runs > 1 ? 'es' : ''}).` : ''}</p>
       <button type="button" className="fm-more" onClick={() => setMore(!more)}>{more ? 'Hide phrases' : 'See phrases and results'}</button>
       {more && (
         <div className="stack" style={{ marginTop: 8 }}>
           <div className="disc-scroll"><table className="table"><thead><tr><th>Phrase</th><th>Searches</th><th>Buyers</th><th /></tr></thead><tbody>
             {qs.map((q) => (
-              <tr key={q.id} className={q.status === 'retired' ? 'muted' : ''}><td>{q.query}{q.origin === 'yours' ? ' ·  yours' : ''}</td><td>{q.runs}</td><td>{q.kept}</td>
-                <td><button type="button" className="btn ghost small" onClick={() => rpc('set_discovery_query', { p_campaign: c.id, p_query: q.query, p_status: q.status === 'active' ? 'retired' : 'active' }, q.status === 'active' ? 'Retired.' : 'Back in use.')}>{q.status === 'active' ? 'Retire' : 'Use again'}</button></td></tr>
+              <tr key={q.id} className={q.status !== 'active' ? 'muted' : ''}><td>{q.query}{q.origin === 'yours' ? ' · yours' : ''}{q.status !== 'active' && q.paused_until ? ` · resting until ${q.paused_until.slice(0, 10)}` : ''}</td><td>{q.runs}</td><td>{q.kept}</td>
+                <td><button type="button" className="btn ghost small" onClick={() => rpc('set_discovery_query', { p_campaign: c.id, p_query: q.query, p_status: q.status === 'active' ? 'paused' : 'active' }, q.status === 'active' ? 'Resting for 30 days.' : 'Back in use.')}>{q.status === 'active' ? 'Rest' : 'Use now'}</button></td></tr>
             ))}
           </tbody></table></div>
           <form className="fm-actions" onSubmit={async (e) => { e.preventDefault(); if (await rpc('set_discovery_query', { p_campaign: c.id, p_query: add, p_status: 'add' }, 'Phrase added. It is searched next.')) setAdd('') }}>
