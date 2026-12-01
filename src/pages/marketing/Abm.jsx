@@ -1,0 +1,252 @@
+import { useMemo, useState } from 'react'
+import { supabase } from '../../lib/supabase'
+import { useData } from '../../lib/useData'
+import { datetime } from '../../lib/format'
+import { Loading, Empty, useToast } from '../../components/ui'
+import { waNumber } from '../../lib/phone'
+
+// ABM: business accounts worth winning, found and researched by the server.
+//   Accounts   each business: score and tier with the reasons, facts with
+//              their links, what is still unverified, who to ask for, the
+//              questions to ask, and a first message to approve.
+//   Profiles   who you are looking for (offer, area, kinds of business, needs
+//              to check, decision-makers, what rules them out, schedule).
+//   Add        a business you know, or a CSV of them.
+// Nothing goes out without your approval. A reply makes them an office lead
+// in Customer Finder. Map data © OpenStreetMap contributors.
+const STAGE = {
+  discovered: 'Found', researched: 'Researched', approved: 'Approved', channel_verified: 'Contact checked', message_ready: 'Message ready',
+  outreach_approved: 'Approved to send', sent: 'Sent', follow_up: 'Followed up', replied: 'Replied', meeting: 'Meeting', proposal: 'Proposal sent', won: 'Won', lost: 'Lost', disqualified: 'Not a fit',
+}
+const OPEN = ['discovered', 'researched', 'approved', 'channel_verified', 'message_ready', 'outreach_approved', 'sent', 'follow_up', 'replied', 'meeting', 'proposal']
+const lines = (s) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean)
+const today = () => new Date().toISOString().slice(0, 10)
+
+async function callDiscover(body) {
+  const { data } = await supabase.auth.getSession()
+  const token = data?.session?.access_token
+  if (!token) throw new Error('Please sign in again.')
+  let r
+  try { r = await fetch('/api/discover', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) }) } catch { throw new Error('Could not reach the server. Check your connection.') }
+  const out = await r.json().catch(() => null)
+  if (!out) throw new Error('ABM is not deployed yet.')
+  if (!r.ok) throw new Error(out.error || 'It did not work. Try again.')
+  return out
+}
+const csvRows = (text) => {
+  const rows = text.split(/\r?\n/).filter((l) => l.trim()).map((l) => l.match(/("([^"]|"")*"|[^,]*)(,|$)/g).map((c) => c.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"').trim()))
+  const head = (rows.shift() || []).map((h) => h.toLowerCase())
+  return rows.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] || ''])))
+}
+
+export default function Abm() {
+  const toast = useToast()
+  const [tab, setTab] = useState('accounts')
+  const [filter, setFilter] = useState('todo')
+  const [open, setOpen] = useState(null)
+  const [edit, setEdit] = useState(null)
+  const [busy, setBusy] = useState('')
+  const [add, setAdd] = useState({ name: '', website: '', phone: '', email: '', area: 'Lusaka', industry: '' })
+  const { data, error, loading, reload } = useData(async () => {
+    const [a, p, acts] = await Promise.all([
+      supabase.from('business_accounts').select('*').order('score', { ascending: false }).limit(500),
+      supabase.from('abm_profiles').select('*').order('created_at'),
+      supabase.from('account_activities').select('*').order('created_at', { ascending: false }).limit(300),
+    ])
+    for (const x of [a, p, acts]) if (x.error) throw new Error(/relation .* does not exist|schema cache/i.test(x.error.message) ? 'Run SQL 48 in Supabase to switch ABM on.' : x.error.message)
+    return { accounts: a.data || [], profiles: p.data || [], acts: acts.data || [] }
+  }, [])
+
+  const list = useMemo(() => (data?.accounts || []).filter((a) => {
+    if (filter === 'todo') return a.stage === 'message_ready' || ((a.stage === 'sent' || a.stage === 'follow_up') && a.follow_up_on && a.follow_up_on <= today())
+    if (filter === 'tier1') return a.tier === 1 && OPEN.includes(a.stage)
+    if (filter === 'working') return ['outreach_approved', 'sent', 'follow_up', 'replied', 'meeting', 'proposal'].includes(a.stage)
+    if (filter === 'closed') return ['won', 'lost', 'disqualified'].includes(a.stage)
+    return true
+  }), [data, filter])
+
+  if (loading && !data) return <Loading />
+  if (error) return <div className="card" role="alert"><strong>ABM could not be loaded.</strong><p className="small muted">{error}</p><button type="button" className="btn small" onClick={reload}>Try again</button></div>
+
+  const rpc = async (fn, args, ok) => {
+    const { error: e } = await supabase.rpc(fn, args)
+    if (e) { toast(e.message, true); return false }
+    if (ok) toast(ok)
+    reload(); return true
+  }
+  const step = async (p, s) => {
+    setBusy(p.id + s)
+    try {
+      const r = await callDiscover({ action: 'abm', profile_id: p.id, step: s })
+      const x = r.result || {}
+      toast(s === 'osm' ? `Looked for ${r.kind}: ${x.new || 0} new businesses, ${x.duplicates || 0} already known.` : `Researched ${x.researched || 0} business${x.researched === 1 ? '' : 'es'}.`)
+    } catch (e) { toast(e.message, true) }
+    setBusy(''); reload()
+  }
+  const acc = open ? data.accounts.find((a) => a.id === open) : null
+  const counts = { found: data.accounts.length, t1: data.accounts.filter((a) => a.tier === 1).length, working: data.accounts.filter((a) => ['sent', 'follow_up', 'replied', 'meeting', 'proposal'].includes(a.stage)).length, won: data.accounts.filter((a) => a.stage === 'won').length }
+
+  return (
+    <div className="stack disc">
+      <div className="wanted-stats">
+        <div><b>{counts.found}</b><span>businesses found · {counts.t1} Tier 1</span></div>
+        <div><b>{counts.working}</b><span>in conversation</span></div>
+        <div><b>{counts.won}</b><span>won</span></div>
+      </div>
+      <div className="sr-kinds" role="tablist">
+        {[['accounts', 'Accounts'], ['profiles', 'Profiles'], ['add', 'Add a business']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+      </div>
+
+      {tab === 'accounts' && (
+        <>
+          <div className="sr-kinds">{[['todo', 'To do today'], ['tier1', 'Tier 1'], ['working', 'In progress'], ['closed', 'Closed'], ['all', 'All']].map(([k, l]) => <button key={k} type="button" className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>)}</div>
+          {list.length === 0 ? <Empty title={data.accounts.length ? 'Nothing here' : 'No businesses yet'}>{data.accounts.length ? 'Try another filter.' : 'Profiles run on their schedule. Open Profiles and press “Find businesses”, or add one you know.'}</Empty>
+            : <div className="wanted-list">{list.map((a) => (
+              <button key={a.id} type="button" className="wanted-card disc-acc" onClick={() => setOpen(a.id)}>
+                <div className="wanted-top"><b>{a.name}</b><span className={`disc-pri ${a.tier === 1 ? 'disc-high' : a.tier === 2 ? 'disc-prom' : 'disc-low'}`}>{a.score} · Tier {a.tier}</span></div>
+                <span className="small muted">{[a.brief?.what_they_do, a.area].filter(Boolean).join(' · ')}</span>
+                <span className="small">{STAGE[a.stage]}{a.follow_up_on && ['sent', 'follow_up'].includes(a.stage) ? ` · follow up ${a.follow_up_on <= today() ? 'today' : a.follow_up_on}` : ''}{a.opted_out ? ' · asked not to be contacted' : ''}</span>
+              </button>))}</div>}
+          <p className="tiny muted">Map data © OpenStreetMap contributors.</p>
+        </>
+      )}
+
+      {tab === 'profiles' && (
+        <div className="stack">
+          <button type="button" className="btn primary" onClick={() => setEdit({ name: '', offer: 'lunch', pitch: '', area: 'Lusaka', kinds: 'office=company\noffice=insurance\namenity=bank', needs: '', roles: '', checks: '', disqualify: '', every_hours: 24, max_cost_month_usd: 1, status: 'active' })}>New profile</button>
+          {data.profiles.map((p) => (
+            <div key={p.id} className="wanted-card">
+              <div className="wanted-top"><b>{p.name}</b><span className="small muted">{p.status === 'active' ? `next step ${datetime(p.next_run_at)}` : 'Paused'}</span></div>
+              <p className="small">{p.area} · {p.kinds.length} kinds of business · every {p.every_hours} h · research up to US${Number(p.max_cost_month_usd).toFixed(2)}/month</p>
+              <p className="small muted">Ask for: {p.roles.join(', ') || '—'}</p>
+              {p.fail_count > 0 && <p className="small" role="status">The last {p.fail_count} step{p.fail_count > 1 ? 's' : ''} failed: it waits longer before trying again. See Lead discovery → Runs.</p>}
+              <div className="fm-actions">
+                <button type="button" className="btn small primary" disabled={!!busy} onClick={() => step(p, 'osm')}>{busy === p.id + 'osm' ? 'Looking…' : 'Find businesses'}</button>
+                <button type="button" className="btn small" disabled={!!busy} onClick={() => step(p, 'company_site')}>{busy === p.id + 'company_site' ? 'Reading websites…' : 'Research 3 now'}</button>
+                <button type="button" className="btn small" onClick={() => setEdit({ ...p, kinds: p.kinds.join('\n'), needs: p.needs.join('\n'), roles: p.roles.join('\n'), checks: p.checks.join('\n'), disqualify: p.disqualify.join('\n') })}>Edit</button>
+                <button type="button" className="btn ghost small" onClick={() => rpc('set_abm_profile', { p_id: p.id, p_status: p.status === 'active' ? 'paused' : 'active' }, p.status === 'active' ? 'Paused.' : 'Running again.')}>{p.status === 'active' ? 'Pause' : 'Resume'}</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === 'add' && (
+        <div className="stack">
+          <form className="card stack sr-form" onSubmit={async (e) => { e.preventDefault(); if (await rpc('add_business_account', { p_profile: data.profiles[0]?.id || null, payload: add }, 'Added and scored. With a website, it is researched on the next run.')) setAdd({ ...add, name: '', website: '', phone: '', email: '' }) }}>
+            <h3 style={{ margin: 0 }}>Add a business you know</h3>
+            <div className="sr-two">
+              <label><span>Business name</span><input className="input" required maxLength={120} value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} /></label>
+              <label><span>Website (optional)</span><input className="input" type="url" value={add.website} onChange={(e) => setAdd({ ...add, website: e.target.value })} placeholder="https://…" /></label>
+              <label><span>Business phone (public)</span><input className="input" value={add.phone} onChange={(e) => setAdd({ ...add, phone: e.target.value })} /></label>
+              <label><span>Business email (public)</span><input className="input" type="email" value={add.email} onChange={(e) => setAdd({ ...add, email: e.target.value })} /></label>
+              <label><span>Area</span><input className="input" value={add.area} onChange={(e) => setAdd({ ...add, area: e.target.value })} /></label>
+              <label><span>Kind (e.g. office=insurance)</span><input className="input" value={add.industry} onChange={(e) => setAdd({ ...add, industry: e.target.value })} /></label>
+            </div>
+            <button className="btn primary">Add</button>
+          </form>
+          <div className="card stack">
+            <h3 style={{ margin: 0 }}>Import a CSV</h3>
+            <p className="small muted">Columns: <code>name, website, phone, email, area, industry</code>. Only public business contacts.</p>
+            <input type="file" accept=".csv,text/csv" onChange={async (e) => {
+              const f = e.target.files?.[0]; if (!f) return
+              const rows = csvRows(await f.text()).filter((r) => r.name); e.target.value = ''
+              let ok = 0
+              for (const r of rows.slice(0, 100)) { const { error: er } = await supabase.rpc('add_business_account', { p_profile: data.profiles[0]?.id || null, payload: r }); if (!er) ok += 1 }
+              toast(`Added ${ok} of ${Math.min(rows.length, 100)}. Duplicates are skipped.`); reload()
+            }} />
+          </div>
+        </div>
+      )}
+
+      {acc && <AccountSheet a={acc} acts={data.acts.filter((x) => x.account_id === acc.id)} profile={data.profiles.find((p) => p.id === acc.profile_id)} rpc={rpc} onClose={() => setOpen(null)} />}
+
+      {edit && (
+        <div className="modal-backdrop" onClick={() => setEdit(null)}>
+          <form className="modal stack sr-form" role="dialog" aria-modal="true" aria-label="ABM profile" onClick={(e) => e.stopPropagation()} onSubmit={async (e) => {
+            e.preventDefault()
+            const payload = { ...edit, kinds: lines(edit.kinds), needs: lines(edit.needs), roles: lines(edit.roles), checks: lines(edit.checks), disqualify: lines(edit.disqualify) }
+            if (await rpc('save_abm_profile', { payload }, 'Profile saved.')) setEdit(null)
+          }}>
+            <h3 style={{ margin: 0 }}>{edit.id ? 'Edit profile' : 'New profile'}</h3>
+            <label><span>Name</span><input className="input" required value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></label>
+            <div className="sr-two">
+              <label><span>Offer</span><select className="input" value={edit.offer} onChange={(e) => setEdit({ ...edit, offer: e.target.value })}><option value="lunch">Office lunches</option><option value="fleet">Fleet vehicles</option><option value="bulk">Bulk orders</option><option value="partnership">Partnership</option><option value="vendor">Sellers to recruit</option></select></label>
+              <label><span>Area</span><input className="input" value={edit.area} onChange={(e) => setEdit({ ...edit, area: e.target.value })} /></label>
+            </div>
+            <label><span>The offer in one or two sentences (goes in the first message)</span><textarea className="input" rows={2} maxLength={300} value={edit.pitch || ''} onChange={(e) => setEdit({ ...edit, pitch: e.target.value })} /></label>
+            <label><span>Kinds of business (OpenStreetMap tags, one per line, e.g. office=insurance, amenity=bank)</span><textarea className="input" rows={4} value={edit.kinds} onChange={(e) => setEdit({ ...edit, kinds: e.target.value })} /></label>
+            <label><span>Needs they may have (to check with them, never assumed)</span><textarea className="input" rows={3} value={edit.needs} onChange={(e) => setEdit({ ...edit, needs: e.target.value })} /></label>
+            <label><span>Who decides (one per line)</span><textarea className="input" rows={3} value={edit.roles} onChange={(e) => setEdit({ ...edit, roles: e.target.value })} /></label>
+            <label><span>What must be confirmed (questions to ask)</span><textarea className="input" rows={3} value={edit.checks} onChange={(e) => setEdit({ ...edit, checks: e.target.value })} /></label>
+            <label><span>Rule out businesses with these words</span><textarea className="input" rows={2} value={edit.disqualify} onChange={(e) => setEdit({ ...edit, disqualify: e.target.value })} /></label>
+            <div className="disc-weights">
+              <label><span>Every (hours)</span><input className="input" type="number" min="1" max="336" value={edit.every_hours} onChange={(e) => setEdit({ ...edit, every_hours: e.target.value })} /></label>
+              <label><span>Research max US$/month</span><input className="input" type="number" min="0" max="100" step="0.5" value={edit.max_cost_month_usd} onChange={(e) => setEdit({ ...edit, max_cost_month_usd: e.target.value })} /></label>
+            </div>
+            <div className="fm-actions"><button className="btn primary">Save</button><button type="button" className="btn ghost" onClick={() => setEdit(null)}>Cancel</button></div>
+          </form>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function AccountSheet({ a, acts, profile, rpc, onClose }) {
+  const [draft, setDraft] = useState(a.draft || '')
+  const [adj, setAdj] = useState({ n: a.adjust || 0, note: '' })
+  const b = a.brief || {}
+  const mayContact = !a.opted_out && !['won', 'lost', 'disqualified'].includes(a.stage)
+  const phoneOk = /^[+0-9 ()-]{9,}$/.test(String(a.phone || ''))
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal stack" role="dialog" aria-modal="true" aria-label={a.name} onClick={(e) => e.stopPropagation()}>
+        <div className="wanted-top"><h3 style={{ margin: 0 }}>{a.name}</h3><span className={`disc-pri ${a.tier === 1 ? 'disc-high' : a.tier === 2 ? 'disc-prom' : 'disc-low'}`}>{a.score} · Tier {a.tier}</span></div>
+        <p className="small muted">{STAGE[a.stage]} · {[a.address || a.area, a.phone, a.email].filter(Boolean).join(' · ')}{a.website ? ' · ' : ''}{a.website && <a href={a.website} target="_blank" rel="noreferrer noopener">website</a>}</p>
+        <details open><summary className="small"><b>Brief</b></summary>
+          <ul className="disc-why small">
+            <li><b>What they do:</b> {b.what_they_do}</li>
+            <li><b>Why they may fit:</b> {b.why_relevant}</li>
+            <li><b>Ask for:</b> {(b.ask_for || []).join(', ') || '—'}</li>
+            <li><b>Still to check with them:</b> {(b.unverified || []).join(' · ') || '—'}</li>
+            <li><b>Next:</b> {b.next}</li>
+          </ul>
+        </details>
+        <details><summary className="small"><b>Facts found</b> ({(a.facts || []).length}), each with its source</summary>
+          <ul className="disc-why small">{(a.facts || []).map((f, i) => <li key={i}>{f.fact}{f.quote ? <> · “{f.quote}”</> : null} · <a href={f.url} target="_blank" rel="noreferrer noopener">source</a></li>)}</ul>
+        </details>
+        <details><summary className="small"><b>Why {a.score}?</b></summary><ul className="disc-why small">{(a.breakdown || []).map((x) => <li key={x.part}>{x.part}: {x.points}/{x.of} · {x.why}</li>)}</ul>
+          <form className="fm-actions" onSubmit={(e) => { e.preventDefault(); rpc('adjust_account_score', { p_id: a.id, p_adjust: Number(adj.n), p_note: adj.note }, 'Score adjusted and noted.') }}>
+            <input className="input" type="number" min="-30" max="30" style={{ width: 80 }} value={adj.n} onChange={(e) => setAdj({ ...adj, n: e.target.value })} aria-label="Adjust by" />
+            <input className="input" style={{ flex: 1, minWidth: 160 }} required value={adj.note} onChange={(e) => setAdj({ ...adj, note: e.target.value })} placeholder="Why (kept in the history)" />
+            <button className="btn small">Adjust</button>
+          </form>
+        </details>
+        {mayContact && (
+          <div className="stack">
+            <label className="small"><b>First message</b> (facts only; edit freely)<textarea className="input" rows={7} value={draft} onChange={(e) => setDraft(e.target.value)} /></label>
+            <div className="fm-actions">
+              {draft !== a.draft && <button type="button" className="btn small" onClick={() => rpc('save_account_draft', { p_id: a.id, p_draft: draft }, 'Message saved.')}>Save message</button>}
+              {['discovered', 'researched', 'approved', 'channel_verified', 'message_ready'].includes(a.stage) && <button type="button" className="btn primary small" onClick={() => rpc('set_account_stage', { p_id: a.id, p_stage: 'outreach_approved' }, 'Approved. Now send it: email from here, or WhatsApp / call yourself.')}>Approve message</button>}
+              {['outreach_approved', 'sent', 'follow_up'].includes(a.stage) && a.email && <button type="button" className="btn primary small" onClick={() => rpc('email_account', { p_id: a.id }, `Queued to ${a.email}. A follow-up reminder is set.`)}>Email it to {a.email}</button>}
+              {['outreach_approved', 'sent', 'follow_up'].includes(a.stage) && phoneOk && <a className="btn small" href={`https://wa.me/${waNumber(a.phone)}?text=${encodeURIComponent(draft)}`} target="_blank" rel="noreferrer">Open WhatsApp</a>}
+              {a.stage === 'outreach_approved' && <button type="button" className="btn small" onClick={() => rpc('set_account_stage', { p_id: a.id, p_stage: 'sent' }, 'Marked as sent. Follow-up reminder set.')}>I sent it</button>}
+              {['sent', 'follow_up'].includes(a.stage) && a.follow_up_on && <button type="button" className="btn small" onClick={() => rpc('set_account_stage', { p_id: a.id, p_stage: 'follow_up' }, 'Follow-up recorded.')}>I followed up</button>}
+              <button type="button" className="btn small" onClick={() => rpc('set_account_stage', { p_id: a.id, p_stage: 'replied' }, 'Replied: now an office lead in Customer Finder.')}>They replied</button>
+            </div>
+          </div>
+        )}
+        <div className="fm-actions">
+          {['replied', 'meeting'].includes(a.stage) && <button type="button" className="btn small" onClick={() => rpc('set_account_stage', { p_id: a.id, p_stage: a.stage === 'replied' ? 'meeting' : 'proposal' }, 'Updated.')}>{a.stage === 'replied' ? 'Meeting arranged' : 'Proposal sent'}</button>}
+          {['replied', 'meeting', 'proposal'].includes(a.stage) && <button type="button" className="btn primary small" onClick={() => { const n = window.prompt('What did they sign up for? (e.g. 12 lunches a day)'); if (n !== null) rpc('set_account_stage', { p_id: a.id, p_stage: 'won', p_note: n }, 'Won!') }}>Won</button>}
+          {mayContact && <button type="button" className="btn ghost small" onClick={() => rpc('set_account_stage', { p_id: a.id, p_stage: 'lost' }, 'Marked lost.')}>Lost</button>}
+          {mayContact && <button type="button" className="btn ghost small" onClick={() => rpc('set_account_stage', { p_id: a.id, p_stage: 'disqualified' }, 'Marked not a fit.')}>Not a fit</button>}
+          {!a.opted_out && <button type="button" className="btn ghost small" onClick={() => { if (window.confirm('They asked not to be contacted? Nothing will go to them again.')) rpc('set_account_stage', { p_id: a.id, p_stage: 'opted_out' }, 'Done: no more contact.') }}>Asked not to be contacted</button>}
+          <button type="button" className="btn ghost small" onClick={onClose}>Close</button>
+        </div>
+        {acts.length > 0 && <details><summary className="small">History ({acts.length})</summary><ul className="disc-why small">{acts.map((x) => <li key={x.id}>{datetime(x.created_at)} · {x.kind}{x.detail ? `: ${x.detail}` : ''}</li>)}</ul></details>}
+        {profile && <p className="tiny muted">Profile: {profile.name}</p>}
+      </div>
+    </div>
+  )
+}

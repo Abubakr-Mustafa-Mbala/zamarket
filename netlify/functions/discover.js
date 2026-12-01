@@ -2,6 +2,7 @@
 // found by hand (pasted, or a CSV). The database decides who may do this and
 // whether there is money left this month; the browser is never trusted.
 import { rest, runCampaign, readPosts, vetPost } from '../discovery-core.js'
+import { runAbmStep } from '../abm-core.js'
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -30,6 +31,15 @@ export default async function discover(request) {
       if (!claim?.ok) return json(409, { error: claim?.why || 'Could not start' })
       const result = await runCampaign({ base, service, apiKey, claim })
       return json(200, { result })
+    }
+    if (input.action === 'abm') {
+      // ABM step by hand: find businesses (OpenStreetMap) or research waiting ones
+      const profile = uuid.test(String(input?.profile_id || '')) ? input.profile_id : null
+      if (!profile) return json(400, { error: 'Pick a profile' })
+      const step = input.step === 'company_site' ? 'company_site' : 'osm'
+      const claim = await rest(base, anon, 'rpc/abm_claim', { p_profile: profile, p_step: step, p_trigger: 'manual' }, token)
+      if (!claim?.ok) return json(409, { error: claim?.why || 'Could not start' })
+      return json(200, { result: await runAbmStep({ base, service, apiKey, claim, rest }), kind: claim.kind || null })
     }
     if (input.action === 'import') {
       const source = input.source === 'csv' ? 'csv' : 'paste'

@@ -3096,3 +3096,4 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .disc-weights input { width: 100%; }
 .disc-draft { margin: 6px 0; padding: 10px 12px; background: rgba(255,255,255,.05); border-radius: 10px; line-height: 1.45; white-space: pre-wrap; }
 .disc-scroll { overflow-x: auto; max-width: 100%; } .disc-scroll .table { min-width: 460px; }
+.disc-acc { text-align: left; color: inherit; font: inherit; cursor: pointer; width: 100%; }

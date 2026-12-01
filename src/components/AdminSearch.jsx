@@ -9,6 +9,7 @@ const MARKETING = [
   ['growth', 'Growth plan', 'growth plan goals'],
   ['today', 'Today’s tasks', 'tasks to do today follow up'],
   ['leads', 'Leads', 'leads prospects contacts follow up interested people applications checkout'],
+  ['abm', 'Business accounts (ABM)', 'abm account based marketing businesses offices companies icp ideal customer profile lunch offices outreach b2b'],
   ['discovery', 'Lead discovery (find buyers)', 'lead generation discovery machine find buyers campaigns prospecting opportunities search posts facebook paste csv'],
   ['wanted', 'Buyer requests (Find my car)', 'find my car find my product wanted buyer requests demand sourcing matches looking for'],
   ['coupons', 'Coupons', 'coupon discount code promo voucher'],

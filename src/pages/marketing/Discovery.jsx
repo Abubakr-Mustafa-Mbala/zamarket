@@ -223,7 +223,7 @@ export default function Discovery() {
         ? <Empty title="No runs yet">Each search and import is recorded here with what it found and what it cost.</Empty>
         : <div className="wanted-list">{data.runs.map((r) => (
           <div key={r.id} className="wanted-card">
-            <div className="wanted-top"><b>{r.campaign?.name || (r.source === 'csv' ? 'CSV import' : r.source === 'paste' ? 'Pasted post' : 'Web search')}</b><span className="small muted">{datetime(r.started_at)} · {r.trigger === 'schedule' ? 'automatic' : r.trigger}</span></div>
+            <div className="wanted-top"><b>{r.campaign?.name || ({ csv: 'CSV import', paste: 'Pasted post', osm: 'ABM: finding businesses (OpenStreetMap)', company_site: 'ABM: reading company websites', manual_business: 'ABM: business added by hand' }[r.source]) || 'Web search'}</b><span className="small muted">{datetime(r.started_at)} · {r.trigger === 'schedule' ? 'automatic' : r.trigger}</span></div>
             <p className="small">{r.status === 'running' ? 'Running…' : r.status === 'skipped' ? `Skipped: ${r.error}` : r.status === 'failed' ? `Failed: ${r.error || 'unknown error'}` : r.found === 0 ? 'Searched fine: no posts came back for this phrase' : `Kept ${r.saved} · ${r.duplicates} already known · ${r.rejected} dropped${r.below ? ` · ${r.below} below minimum` : ''}`}{r.query ? ` · searched “${r.query}”` : ''}</p>
             {r.rejected_why && Object.keys(r.rejected_why).length > 0 && <p className="small muted">Dropped: {Object.entries(r.rejected_why).map(([k, n]) => `${n} ${DROP[k] || k}`).join(', ')}</p>}
             <p className="small muted">{r.status === 'running' ? `Reserved US$${Number(r.reserved_usd ?? r.cost_usd ?? 0).toFixed(4)}` : `Cost about US$${Number(r.cost_usd || 0).toFixed(4)}${r.reserved_usd != null && Number(r.reserved_usd) !== Number(r.cost_usd) ? ` (reserved US$${Number(r.reserved_usd).toFixed(4)} before it ran)` : ''}`}</p>
@@ -335,7 +335,7 @@ function Performance({ perf }) {
         {(perf.by_campaign || []).map((c) => <tr key={c.id}><td>{c.name}</td><td>US${Number(c.cost).toFixed(2)}</td><td>{c.valid}</td><td>{per(Number(c.cost), c.valid)}</td><td>{c.leads}</td><td>{per(Number(c.cost), c.leads)}</td></tr>)}
       </tbody></table></div>
       <div className="disc-scroll"><table className="table"><thead><tr><th>Source</th><th>Searches</th><th>Came back empty</th><th>Failed</th><th>Kept</th><th>Leads</th></tr></thead><tbody>
-        {(perf.by_source || []).map((x) => <tr key={x.source}><td>{x.source === 'web_search' ? 'Web search' : x.source === 'csv' ? 'CSV' : 'Pasted'}</td><td>{x.runs}</td><td>{x.empty_runs}</td><td>{x.failed}</td><td>{x.kept}</td><td>{x.leads}</td></tr>)}
+        {(perf.by_source || []).map((x) => <tr key={x.source}><td>{{ web_search: 'Web search', csv: 'CSV', paste: 'Pasted', osm: 'OpenStreetMap', company_site: 'Company websites', manual_business: 'Added by hand' }[x.source] || x.source}</td><td>{x.runs}</td><td>{x.empty_runs}</td><td>{x.failed}</td><td>{x.kept}</td><td>{x.leads}</td></tr>)}
       </tbody></table></div>
     </div>
   )
