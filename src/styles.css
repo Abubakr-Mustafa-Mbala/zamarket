@@ -3084,3 +3084,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 @media (max-width: 520px) { .wanted-stats { grid-template-columns: 1fr 1fr; } .wanted-stats > div:last-child { grid-column: 1 / -1; } }
 .wanted-demand { display: none; gap: 8px; }
 @media (max-width: 760px) { .wanted-demand { display: grid; } .wanted-table { display: none; } }
+/* Lead discovery */
+.disc-pri { display: inline-block; font-weight: 800; font-size: .8rem; padding: 3px 9px; border-radius: 999px; }
+.disc-high { background: rgba(80, 220, 140, .18); color: #7ef0ad; }
+.disc-prom { background: rgba(168, 146, 255, .2); color: #cbbdff; }
+.disc-qual { background: rgba(255, 209, 102, .16); color: #ffd166; }
+.disc-low { background: rgba(255, 255, 255, .08); color: var(--muted); }
+.disc-quote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--brass, #A892FF); background: rgba(255,255,255,.04); border-radius: 0 10px 10px 0; font-size: .95rem; line-height: 1.45; }
+.disc-why { margin: 6px 0 0; padding-left: 18px; }
+.disc-weights { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.disc-weights input { width: 100%; }

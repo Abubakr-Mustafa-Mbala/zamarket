@@ -16,6 +16,7 @@ import { DateBar, useRange } from '../shared/Earnings'
 import { buildIdeas, WEEK_PLAN } from '../../lib/contentIdeas'
 import Leads, { CHANNELS, LeadDrawer, StageChip, FollowUp } from './Leads'
 import Wanted from './Wanted'
+import Discovery from './Discovery'
 import GrowthDesk from './GrowthDesk'
 import Giveaways from './Giveaways'
 import StartHere from './StartHere'
@@ -32,14 +33,14 @@ import Coupons from './Coupons'
 import { Campaigns, AdRequests, SpendAndSources } from '../admin/Growth'
 
 const SECTIONS = [
-  ['', 'Overview'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['campaigns', 'Campaigns'], ['content', 'Content'],
+  ['', 'Overview'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['discovery', 'Lead discovery'], ['campaigns', 'Campaigns'], ['content', 'Content'],
   ['magnets', 'Lead magnets'], ['referrals', 'Referrals'], ['requests', 'Vendor requests'], ['spend', 'Ad spend'],
 ]
 
 export default function MarketingHub() {
   const { section = '' } = useParams()
   if (!SECTIONS.some(([k]) => k === section)) return <Navigate to="/admin/marketing" replace />
-  const Page = { '': GrowthCentre, growth: GrowthDesk, giveaways: Giveaways, start: StartHere, 'front-page': FrontPage, featured: Featured, proof: Proof, creatives: Creatives, funnels: Funnels, blog: Blog, launch: Launchpad, coupons: Coupons, seo: Seo, coverage: Coverage, today: Today, leads: Leads, wanted: Wanted, campaigns: Campaigns, content: Content, magnets: Magnets, referrals: Referrals, requests: AdRequests, spend: SpendAndSources }[section]
+  const Page = { '': GrowthCentre, growth: GrowthDesk, giveaways: Giveaways, start: StartHere, 'front-page': FrontPage, featured: Featured, proof: Proof, creatives: Creatives, funnels: Funnels, blog: Blog, launch: Launchpad, coupons: Coupons, seo: Seo, coverage: Coverage, today: Today, leads: Leads, wanted: Wanted, discovery: Discovery, campaigns: Campaigns, content: Content, magnets: Magnets, referrals: Referrals, requests: AdRequests, spend: SpendAndSources }[section]
   if (!section) return <div className="gc"><Page /></div>
   const heading = SECTIONS.find(([k]) => k === section)[1]
   const where = workspaceOfSection(section)
@@ -85,6 +86,7 @@ const SECTION_HELP = {
   today: 'Your checklist for today. Do the work, watch the numbers move.',
   leads: 'Everyone who showed interest. Call, message, follow up, win.',
   wanted: 'Find my car and Find my product: what buyers asked for, what matched, and what to source.',
+  discovery: 'The machine that goes out and finds buyers: campaigns, what it found and why, posts you paste, runs and spending.',
   campaigns: 'Every ad, post and message gets a short link so results are counted.',
   content: 'What to post, what was posted, where, and what it brought in.',
   magnets: 'Free guides, vouchers and checklists that turn visitors into leads.',
