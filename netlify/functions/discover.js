@@ -49,7 +49,10 @@ export default async function discover(request) {
     }
     if (input.action === 'osm_probe') {
       // the team only, and at most every 15 minutes (the database checks both)
-      const ok = await rest(base, anon, 'rpc/osm_probe_claim', {}, token)
+      const ok = await rest(base, anon, 'rpc/osm_probe_claim', {}, token).catch((e) => {
+        if (e.status === 404) { e.status = 0; e.message = 'The connection test needs SQL 53. Run SQL 53 in Supabase, then try again.' }
+        throw e
+      })
       if (!ok?.ok) return json(409, { error: ok?.why || 'Not now' })
       try { await dispatch({ kind: 'osm_probe' }) } catch (e) { return json(502, { error: e.message }) }
       return json(202, { queued: true })
@@ -77,7 +80,8 @@ export default async function discover(request) {
   } catch (e) {
     if (e.status === 401) return json(401, { error: 'Your sign-in has expired' })
     if (e.status === 403 || /Not allowed/.test(e.message)) return json(403, { error: 'Only the team can use lead discovery' })
-    if (e.status === 404) return json(503, { error: 'Run SQL 45 in Supabase first' })
+    // a missing database function: say which one, so the right SQL file gets run
+    if (e.status === 404) return json(503, { error: `A database update is missing (${String(e.message || '').match(/function [\w.]+/)?.[0] || 'a function'}). Run the latest SQL file in Supabase.` })
     return json(502, { error: String(e.message || e).slice(0, 300) })
   }
 }
