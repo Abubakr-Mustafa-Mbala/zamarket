@@ -109,7 +109,7 @@ test('the cook is introduced by name with warm words; store requests fit the sho
   assert.match(read('src/components/OfferHighlights.jsx'), /lunch=\{deals\.length > 0\}/)
   const sql = read('supabase/migrations/20261129c_affiliate_credit_everywhere_REVIEW.sql')
   for (const t of ['perform lead_ref(v_lead, payload->>\'ref\')', 'perform lead_ref(l, p_ref)', 'create or replace function who_sent(p_phone text)', "where id = p_lead and coalesce(source, '') not like 'reseller:%'"]) assert.ok(sql.includes(t), t)
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 41 of 49/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 41 of 50/)
   assert.match(read('src/pages/public/Checkout.jsx'), /p_ref: ref/)
   assert.match(read('src/pages/public/GrowthPages.jsx'), /p_ref: ref/)
   assert.match(read('src/pages/admin/Orders.jsx'), /useWhoSent\(/)

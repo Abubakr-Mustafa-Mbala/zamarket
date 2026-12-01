@@ -3105,3 +3105,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .lp-faq details { border-top: 1px solid var(--line); padding: 10px 0; }
 .lp-faq summary { font-weight: 700; cursor: pointer; }
 .lp-chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); color: inherit; text-decoration: none; }
+
+/* Briefing and results */
+.brief-body { margin: 0; padding: 14px; background: rgba(127,127,127,.08); border-radius: 12px; white-space: pre-wrap; word-break: break-word; font: inherit; font-size: 14px; line-height: 1.55; max-height: 70vh; overflow: auto; }
+.disc-bar { height: 8px; border-radius: 99px; background: rgba(127,127,127,.18); overflow: hidden; }
+.disc-bar > span { display: block; height: 100%; background: var(--brand, #7c3aed); border-radius: 99px; }
+.page-links .sr-kinds { flex-wrap: wrap; }
+.abm-people { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.abm-people li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.brief-list { display: grid; gap: 10px; }
+.brief-list ol, .brief-list ul { margin: 4px 0 0 18px; padding: 0; }

@@ -9,6 +9,7 @@ import { Modal, useToast } from '../ui'
 import ShareProduct from '../ShareProduct'
 import PhotoViewer from '../PhotoViewer'
 import VehicleCard from './VehicleCard'
+import PageLinks from '../PageLinks'
 import { useVehicleContact, askOnWhatsApp } from './contact'
 import AffiliateTools, { PhotoSaver } from './AffiliateTools'
 import { VI, FACT_ICON } from './icons'
@@ -189,6 +190,7 @@ export function VehicleView({ p, preview = false, onAsk, onRegister, contact, si
           <div className="vx-similar-row">{similar.map((s) => <VehicleCard key={s.id} p={s} compact />)}</div>
         </section>
       )}
+      {!preview && <PageLinks slug={p.slug} title="Browse more cars" />}
 
       {!sold && (
         <div className={`vx-sticky ${preview ? 'is-preview' : ''}`}>

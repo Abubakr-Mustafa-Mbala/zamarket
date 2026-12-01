@@ -53,4 +53,31 @@ export function track(kind, { path = null, product = null, ref = null } = {}) {
   } catch { /* never break the page */ }
 }
 
-export const trackVisit = (path) => { if (!PRIVATE_PATHS.test(path)) track('visit', { path }) }
+export const trackVisit = (path) => { if (!PRIVATE_PATHS.test(path)) { track('visit', { path }); captureVia(path) } }
+
+// A tracked link from one of our messages (?via=abc123): remembered for 30
+// days in this browser, so an order days later is still traced to it.
+const VIA_KEY = 'zm-via'
+export const cleanVia = (v) => { const c = String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); return c.length >= 6 && c.length <= 12 ? c : '' }
+export function captureVia(path, search = typeof window !== 'undefined' ? window.location.search : '') {
+  try {
+    const code = cleanVia(new URLSearchParams(search).get('via'))
+    if (!code) return ''
+    try { localStorage.setItem(VIA_KEY, JSON.stringify({ code, at: Date.now() })) } catch { /* private mode */ }
+    supabase.rpc('acq_touch', { p_code: code, p_visitor: visitorId(), p_path: path || null }).then(() => {}, () => {})
+    return code
+  } catch { return '' }
+}
+export function storedVia(now = Date.now()) {
+  try {
+    const v = JSON.parse(localStorage.getItem(VIA_KEY) || 'null')
+    return v && cleanVia(v.code) && now - Number(v.at) < 30 * 864e5 ? cleanVia(v.code) : ''
+  } catch { return '' }
+}
+// After an order: tell the server which visitor placed it (for attribution only).
+export function orderTouch(orderNumber) {
+  try {
+    if (!orderNumber) return
+    supabase.rpc('acq_order_touch', { p_order_number: Number(orderNumber), p_visitor: visitorId(), p_via: storedVia() || null }).then(() => {}, () => {})
+  } catch { /* never break the page */ }
+}

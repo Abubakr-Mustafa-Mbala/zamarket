@@ -11,6 +11,7 @@ export const WORKSPACES = [
       { key: 'finder', name: 'Customer Finder', to: '/admin/find-customers', icon: 'target', desc: 'Offices, people you know, referrals, seller reports and real numbers.' },
       { key: 'today', name: 'Today’s Tasks', to: '/admin/marketing/today', icon: 'calendar', desc: 'Your checklist for today: follow-ups, outreach and content.' },
       { key: 'leads', name: 'Leads', to: '/admin/marketing/leads', icon: 'userPlus', desc: 'Everyone who showed interest. Call, message, follow up, win.' },
+      { key: 'briefing', name: 'Briefing and results', to: '/admin/marketing/briefing', icon: 'chart', desc: 'The daily briefing, and every paid sale traced to the engine that brought it, with earnings and costs.' },
       { key: 'seo-engine', name: 'SEO and backlinks', to: '/admin/marketing/seo-engine', icon: 'google', desc: 'Landing pages on real stock, keywords, daily page checks, Search Console and backlinks.' },
       { key: 'abm', name: 'Business accounts (ABM)', to: '/admin/marketing/abm', icon: 'handshake', desc: 'Offices and businesses worth winning: found, researched, scored, with messages for you to approve.' },
       { key: 'discovery', name: 'Lead discovery', to: '/admin/marketing/discovery', icon: 'target', desc: 'The machine that finds buyers: campaigns, finds with evidence and scores, pasted posts.' },

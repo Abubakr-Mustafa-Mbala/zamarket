@@ -9,6 +9,7 @@ const MARKETING = [
   ['growth', 'Growth plan', 'growth plan goals'],
   ['today', 'Today’s tasks', 'tasks to do today follow up'],
   ['leads', 'Leads', 'leads prospects contacts follow up interested people applications checkout'],
+  ['briefing', 'Briefing and results', 'daily briefing report results revenue attribution earnings roi cost per sale which engine conversions goal machine'],
   ['seo-engine', 'SEO and backlinks', 'seo google search console keywords landing pages backlinks links sitemap indexing organic ranking audit'],
   ['abm', 'Business accounts (ABM)', 'abm account based marketing businesses offices companies icp ideal customer profile lunch offices outreach b2b'],
   ['discovery', 'Lead discovery (find buyers)', 'lead generation discovery machine find buyers campaigns prospecting opportunities search posts facebook paste csv'],

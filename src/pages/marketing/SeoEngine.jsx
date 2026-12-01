@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import { datetime } from '../../lib/format'
@@ -11,7 +11,11 @@ import { Loading, Empty, useToast } from '../../components/ui'
 //   Keywords      Google's real numbers (Search Console) and suggestions from stock and buyer requests, clearly labelled
 //   Page check    problems on our own pages, found daily, until fixed
 //   Backlinks     sites that could fairly link to us (checked), proposals to approve, links won and checked weekly
-const JOBS = { seo_audit: 'Check our pages', seo_suggest: 'Suggest pages and keywords', gsc_sync: 'Search Console', backlink_check: 'Check our backlinks', backlink_search: 'Find backlink opportunities' }
+//   Content ideas topics worth writing (from Google's data and buyer demand), each with a brief for the AI writer
+//   Links         how well the marketplace links to itself, and where pages are missing
+const KIND = { answer: 'Answer a question', guide: 'Guide', buyer_guide: "Buyer's guide", comparison: 'Comparison' }
+const SOURCE = { search_console: 'Google', demand: 'Buyer requests', discovery: 'Found on the web', stock: 'Our stock' }
+const JOBS = { seo_new_pages: 'Check new listings', seo_audit: 'Check our pages', seo_suggest: 'Suggest pages and keywords', gsc_sync: 'Search Console', backlink_check: 'Check our backlinks', backlink_search: 'Find backlink opportunities' }
 const SEV = { high: 'disc-high', medium: 'disc-qual', low: 'disc-low' }
 const INTENT = { transactional: 'Ready to buy', commercial: 'Comparing', informational: 'Learning', navigational: 'Looking for us' }
 
@@ -28,12 +32,14 @@ async function runJob(key) {
 
 export default function SeoEngine() {
   const toast = useToast()
-  const [tab, setTab] = useState('overview')
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const [tab, setTab] = useState(params.get('tab') || 'overview')
   const [busy, setBusy] = useState('')
   const [edit, setEdit] = useState(null)
   const [linkUrl, setLinkUrl] = useState('')
   const { data, error, loading, reload } = useData(async () => {
-    const [ov, pages, kw, iss, pros, links, gscSrc] = await Promise.all([
+    const [ov, pages, kw, iss, pros, links, gscSrc, ideas, linkRep] = await Promise.all([
       supabase.rpc('seo_overview', { p_days: 28 }),
       supabase.from('seo_landing_pages').select('*').order('status').order('demand', { ascending: false }),
       supabase.from('keyword_opportunities').select('*').neq('status', 'ignored').order('impressions', { ascending: false, nullsFirst: false }).limit(200),
@@ -41,9 +47,11 @@ export default function SeoEngine() {
       supabase.from('backlink_prospects').select('*').order('score', { ascending: false }).limit(200),
       supabase.rpc('backlinks_with_visits'),
       supabase.from('discovery_sources').select('*').eq('key', 'search_console').maybeSingle(),
+      supabase.from('content_opportunities').select('*').in('status', ['new', 'planned']).order('score', { ascending: false }).limit(100),
+      supabase.rpc('seo_links_report'),
     ])
     for (const x of [ov, pages, kw, iss, pros, links]) if (x.error) throw new Error(/does not exist|schema cache/i.test(x.error.message) ? 'Run SQL 49 in Supabase to switch SEO and backlinks on.' : x.error.message)
-    return { ov: ov.data || {}, pages: pages.data || [], kw: kw.data || [], issues: iss.data || [], pros: pros.data || [], links: links.data || [], gsc: gscSrc.data }
+    return { ov: ov.data || {}, pages: pages.data || [], kw: kw.data || [], issues: iss.data || [], pros: pros.data || [], links: links.data || [], gsc: gscSrc.data, ideas: ideas.error ? [] : ideas.data || [], linkRep: linkRep.error ? null : linkRep.data }
   }, [])
   const issuesByUrl = useMemo(() => {
     const m = new Map(); for (const i of data?.issues || []) m.set(i.url, [...(m.get(i.url) || []), i]); return [...m.entries()]
@@ -65,10 +73,10 @@ export default function SeoEngine() {
       <div className="wanted-stats">
         <div><b>{o.visits ?? 0}</b><span>visits from search, 28 days{data.ov.all_visits ? ` (of ${data.ov.all_visits})` : ''}</span></div>
         <div><b>{o.enquiries ?? 0}</b><span>enquiries from search</span></div>
-        <div><b>{o.orders ?? 0}</b><span>orders from search</span></div>
+        <div><b>{o.orders ?? 0}</b><span>orders traced to search{o.paid != null ? ` (${o.paid} paid)` : ''}</span></div>
       </div>
       <div className="sr-kinds" role="tablist">
-        {[['overview', 'Overview'], ['pages', `Pages${data.pages.filter((p) => p.status === 'suggested').length ? ` (${data.pages.filter((p) => p.status === 'suggested').length} new)` : ''}`], ['keywords', 'Keywords'], ['check', `Page check${data.issues.length ? ` (${data.issues.length})` : ''}`], ['links', 'Backlinks']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+        {[['overview', 'Overview'], ['pages', `Pages${data.pages.filter((p) => p.status === 'suggested').length ? ` (${data.pages.filter((p) => p.status === 'suggested').length} new)` : ''}`], ['keywords', 'Keywords'], ['check', `Page check${data.issues.length ? ` (${data.issues.length})` : ''}`], ['content', `Content ideas${data.ideas.filter((x) => x.status === 'new').length ? ` (${data.ideas.filter((x) => x.status === 'new').length})` : ''}`], ['internal', 'Internal links'], ['links', 'Backlinks']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
       </div>
 
       {tab === 'overview' && (
@@ -127,6 +135,54 @@ export default function SeoEngine() {
             <b className="small"><a href={url} target="_blank" rel="noreferrer">{url.replace('https://zamarket.shop', '') || '/'}</a></b>
             {list.map((i) => <p key={i.id} className="small" style={{ margin: 0 }}><span className={`disc-pri ${SEV[i.severity]}`}>{i.severity}</span> {i.detail} <span className="muted">· since {datetime(i.first_seen)}</span></p>)}
           </div>))}</div>)}
+
+
+      {tab === 'content' && (
+        <div className="stack">
+          <div className="fm-actions">
+            <button type="button" className="btn small" disabled={!!busy} onClick={async () => { setBusy('content'); const { error: e } = await supabase.rpc('content_discover_now'); setBusy(''); if (e) toast(e.message, true); else { toast('Looked again.'); reload() } }}>{busy === 'content' ? 'Looking…' : 'Look again now'}</button>
+          </div>
+          {data.ideas.length === 0
+            ? <Empty title="No content ideas yet">Ideas come from questions Google shows us for without a page that answers them (once Search Console is connected), from cars and products buyers ask for, from what people post on the web, and from makes we stock well. Checked once a day.</Empty>
+            : <div className="wanted-list">{data.ideas.map((c) => (
+              <div key={c.id} className="wanted-card">
+                <div className="wanted-top"><b>{c.brief?.title_options?.[0] || c.topic}</b><span className={`disc-pri ${c.score >= 60 ? 'disc-high' : c.score >= 35 ? 'disc-prom' : 'disc-low'}`}>{c.score}</span></div>
+                <p className="small muted">{KIND[c.kind]} · for “{c.keyword}” · {SOURCE[c.source]}{c.status === 'planned' ? ' · planned' : ''}</p>
+                <p className="small">{c.why}</p>
+                {c.brief && (
+                  <details className="small"><summary>The brief</summary>
+                    <div className="brief-list">
+                      <div><b>Outline</b><ol>{(c.brief.outline || []).map((h) => <li key={h}>{h}</li>)}</ol></div>
+                      {(c.brief.questions || []).length > 0 && <div><b>Questions people search</b><ul>{c.brief.questions.map((q) => <li key={q}>{q}</li>)}</ul></div>}
+                      {(c.brief.secondary || []).length > 0 && <div><b>Related phrases</b> {c.brief.secondary.join(' · ')}</div>}
+                      <div><b>Link to</b><ul>{(c.brief.internal_links || []).map((l) => <li key={l.url}><a href={l.url} target="_blank" rel="noreferrer">{l.anchor}</a></li>)}</ul></div>
+                      <div><b>Our stock</b> {Number(c.brief.our_stock?.live_listings) > 0 ? `${c.brief.our_stock.live_listings} live listings today` : 'none listed right now (no prices from us in the article)'}</div>
+                      <div><b>Rules</b><ul>{(c.brief.rules || []).map((r) => <li key={r}>{r}</li>)}</ul></div>
+                    </div>
+                  </details>
+                )}
+                <div className="fm-actions">
+                  <button type="button" className="btn small primary" onClick={() => { rpc('set_content_opportunity', { p_id: c.id, p_status: 'planned' }); navigate('/admin/marketing/blog', { state: { brief: { brief: c.brief, keyword: c.keyword, topic: c.topic } } }) }}>Write it</button>
+                  <button type="button" className="btn ghost small" onClick={() => rpc('set_content_opportunity', { p_id: c.id, p_status: 'ignored' }, 'Hidden.')}>Not now</button>
+                </div>
+              </div>))}</div>}
+          <p className="tiny muted">“Write it” opens a new article with the brief given to the AI writer. You review and publish; once an article for the phrase is published, the idea is marked written.</p>
+        </div>
+      )}
+
+      {tab === 'internal' && (
+        <div className="stack">
+          {data.linkRep ? (
+            <div className="card stack">
+              <p className="small">Every product page now links to the landing pages it appears on, its department, its seller's shop and related listings, in the first HTML search engines read. Landing pages link to each other across cars and products, and articles link to the pages they talk about.</p>
+              <p className="small"><b>{data.linkRep.on_landing_pages}</b> of <b>{data.linkRep.live_products}</b> live listings appear on at least one live landing page.{data.linkRep.no_department ? <> <b>{data.linkRep.no_department}</b> products have no department, so no department page can link to them: give them one.</> : null}</p>
+              {(data.linkRep.departments_without_page || []).length > 0 && <p className="small">Departments with no landing page yet: {data.linkRep.departments_without_page.map((d) => `${d.department} (${d.live})`).join(', ')}. A page is suggested once four listings share a department.</p>}
+              {(data.linkRep.makes_without_page || []).length > 0 && <p className="small">Car makes with no landing page yet: {data.linkRep.makes_without_page.map((d) => `${d.make} (${d.live})`).join(', ')}. A page is suggested once two listings share a make.</p>}
+              <p className="tiny muted">Pages are only suggested when enough real listings back them; a page with too little on it would hurt, not help.</p>
+            </div>
+          ) : <Empty title="Not available">Run SQL 50 in Supabase.</Empty>}
+        </div>
+      )}
 
       {tab === 'links' && (
         <div className="stack">

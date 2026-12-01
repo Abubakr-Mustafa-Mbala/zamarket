@@ -83,6 +83,19 @@ const hoursText = value => (Array.isArray(value) ? value : [])
 const paragraph = t => `<p>${esc(clip(t, 4500))}</p>`
 const fallback = (heading, description, link = '') => `<main class="seo-fallback"><h1>${esc(heading)}</h1>${paragraph(description)}${link ? `<p><a href="${esc(link)}">View the full page</a></p>` : ''}</main>`
 
+// Internal links in the first HTML: where a page belongs and what is next to it.
+export function linksHtml(links, title = 'Related on ZaMarket') {
+  const list = (Array.isArray(links) ? links : []).filter((l) => l && typeof l.url === 'string' && l.url.startsWith('/') && l.label)
+  if (!list.length) return ''
+  return `<nav aria-label="${esc(title)}"><h2>${esc(title)}</h2><ul>${list.map((l) => `<li><a href="${esc(SITE + l.url)}">${esc(l.label)}</a></li>`).join('')}</ul></nav>`
+}
+async function rpcLinks(base, key, fn, slug) {
+  if (!base || !key) return []
+  return fetch(`${base}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: key, 'content-type': 'application/json' }, body: JSON.stringify({ p_slug: slug }), signal: AbortSignal.timeout(1500) })
+    .then((r) => (r.ok ? r.json() : []), () => [])
+}
+const withLinks = (html, links, title) => { const nav = linksHtml(links, title); return nav ? html.replace('</main>', `${nav}</main>`) : html }
+
 // schema.org availability from the product's actual state. Returns undefined
 // when it cannot be known, so nothing is claimed rather than guessed.
 export function availabilityOf(p) {
@@ -198,7 +211,7 @@ export default async function handler(request, context) {
           .replace(/\[video\]\([^)]+\)/gi, 'Video included in the article.')
           .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
           .replace(/[#*`>]/g, '').replace(/\n+/g, ' ')
-        initialContent = fallback(post.title, plainBody || post.excerpt || '', canonical)
+        initialContent = withLinks(fallback(post.title, plainBody || post.excerpt || '', canonical), await rpcLinks(base, key, 'article_links', post.slug), 'Shop what this article is about')
       }
     }
   } else if (parts[0] === 'r' && parts.length === 3 && base && key) {
@@ -307,6 +320,9 @@ export default async function handler(request, context) {
     description = 'Learn more about ZaMarket, the marketplace connecting customers with local sellers in Zambia.'
   } else if (parts[0] === 'categories') {
     title = `Shop product categories in Lusaka | ${SHOP}`
+    canonical = `${SITE}/categories`
+    const live = await fetch(`${base}/rest/v1/rpc/landing_pages_live`, { method: 'POST', headers: { apikey: key, 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(2000) }).then((r) => (r.ok ? r.json() : []), () => [])
+    initialContent = withLinks(fallback('Shop by category', description, canonical), (Array.isArray(live) ? live : []).map((x) => ({ url: `/${x.kind === 'cars' ? 'cars' : 'buy'}/${x.slug}`, label: x.h1 })), 'Browse')
   } else if (parts[0] === 'protection') {
     title = `Customer protection and buying safely | ${SHOP}`
   } else if (parts[0] === 'giveaways') {
@@ -361,6 +377,7 @@ export default async function handler(request, context) {
           schema = car.schema
           initialContent = fallback(car.heading, car.description, canonical)
         }
+        initialContent = withLinks(initialContent, await rpcLinks(base, key, 'page_links', p.slug))
       }
     } else if (vendorSlug) {
       const { ok, item: v } = await getOne(`public_vendors?slug=eq.${encodeURIComponent(vendorSlug)}&select=business_name,description,about,tagline,category,town,rating,review_count,slug,logo_url,cover_url,opening_hours`, base, key)

@@ -12,6 +12,9 @@ import { waNumber } from '../../lib/phone'
 //   Profiles   who you are looking for (offer, area, kinds of business, needs
 //              to check, decision-makers, what rules them out, schedule).
 //   Add        a business you know, or a CSV of them.
+// Businesses come from OpenStreetMap and from the web (same web search and
+// monthly limit as lead discovery). Decision-makers are named only when a
+// public page names them in the role, with the link kept.
 // Nothing goes out without your approval. A reply makes them an office lead
 // in Customer Finder. Map data © OpenStreetMap contributors.
 const STAGE = {
@@ -48,13 +51,14 @@ export default function Abm() {
   const [busy, setBusy] = useState('')
   const [add, setAdd] = useState({ name: '', website: '', phone: '', email: '', area: 'Lusaka', industry: '' })
   const { data, error, loading, reload } = useData(async () => {
-    const [a, p, acts] = await Promise.all([
+    const [a, p, acts, people] = await Promise.all([
       supabase.from('business_accounts').select('*').order('score', { ascending: false }).limit(500),
       supabase.from('abm_profiles').select('*').order('created_at'),
       supabase.from('account_activities').select('*').order('created_at', { ascending: false }).limit(300),
+      supabase.from('account_contacts').select('*').order('created_at'),
     ])
     for (const x of [a, p, acts]) if (x.error) throw new Error(/relation .* does not exist|schema cache/i.test(x.error.message) ? 'Run SQL 48 in Supabase to switch ABM on.' : x.error.message)
-    return { accounts: a.data || [], profiles: p.data || [], acts: acts.data || [] }
+    return { accounts: a.data || [], profiles: p.data || [], acts: acts.data || [], people: people.error ? [] : people.data || [] }
   }, [])
 
   const list = useMemo(() => (data?.accounts || []).filter((a) => {
@@ -79,7 +83,9 @@ export default function Abm() {
     try {
       const r = await callDiscover({ action: 'abm', profile_id: p.id, step: s })
       const x = r.result || {}
-      toast(s === 'osm' ? `Looked for ${r.kind}: ${x.new || 0} new businesses, ${x.duplicates || 0} already known.` : `Researched ${x.researched || 0} business${x.researched === 1 ? '' : 'es'}.`)
+      toast(s === 'osm' || s === 'abm_web' ? `${s === 'osm' ? 'Map' : 'Web'}: looked for ${r.kind}, ${x.new || 0} new businesses, ${x.duplicates || 0} already known.`
+        : s === 'abm_people' ? `${x.people || 0} decision-maker${x.people === 1 ? '' : 's'} named (only when a public page names them).`
+          : `Researched ${x.researched || 0} business${x.researched === 1 ? '' : 'es'}${x.people ? `, ${x.people} people named on their sites` : ''}.`)
     } catch (e) { toast(e.message, true) }
     setBusy(''); reload()
   }
@@ -121,8 +127,10 @@ export default function Abm() {
               <p className="small muted">Ask for: {p.roles.join(', ') || '—'}</p>
               {p.fail_count > 0 && <p className="small" role="status">The last {p.fail_count} step{p.fail_count > 1 ? 's' : ''} failed: it waits longer before trying again. See Lead discovery → Runs.</p>}
               <div className="fm-actions">
-                <button type="button" className="btn small primary" disabled={!!busy} onClick={() => step(p, 'osm')}>{busy === p.id + 'osm' ? 'Looking…' : 'Find businesses'}</button>
+                <button type="button" className="btn small primary" disabled={!!busy} onClick={() => step(p, 'osm')}>{busy === p.id + 'osm' ? 'Looking…' : 'Find on the map'}</button>
+                <button type="button" className="btn small" disabled={!!busy} onClick={() => step(p, 'abm_web')}>{busy === p.id + 'abm_web' ? 'Searching…' : 'Find on the web'}</button>
                 <button type="button" className="btn small" disabled={!!busy} onClick={() => step(p, 'company_site')}>{busy === p.id + 'company_site' ? 'Reading websites…' : 'Research 3 now'}</button>
+                <button type="button" className="btn small" disabled={!!busy} onClick={() => step(p, 'abm_people')}>{busy === p.id + 'abm_people' ? 'Looking…' : 'Name decision-makers'}</button>
                 <button type="button" className="btn small" onClick={() => setEdit({ ...p, kinds: p.kinds.join('\n'), needs: p.needs.join('\n'), roles: p.roles.join('\n'), checks: p.checks.join('\n'), disqualify: p.disqualify.join('\n') })}>Edit</button>
                 <button type="button" className="btn ghost small" onClick={() => rpc('set_abm_profile', { p_id: p.id, p_status: p.status === 'active' ? 'paused' : 'active' }, p.status === 'active' ? 'Paused.' : 'Running again.')}>{p.status === 'active' ? 'Pause' : 'Resume'}</button>
               </div>
@@ -159,7 +167,7 @@ export default function Abm() {
         </div>
       )}
 
-      {acc && <AccountSheet a={acc} acts={data.acts.filter((x) => x.account_id === acc.id)} profile={data.profiles.find((p) => p.id === acc.profile_id)} rpc={rpc} onClose={() => setOpen(null)} />}
+      {acc && <AccountSheet a={acc} people={data.people.filter((x) => x.account_id === acc.id)} acts={data.acts.filter((x) => x.account_id === acc.id)} profile={data.profiles.find((p) => p.id === acc.profile_id)} rpc={rpc} onClose={() => setOpen(null)} />}
 
       {edit && (
         <div className="modal-backdrop" onClick={() => setEdit(null)}>
@@ -192,8 +200,9 @@ export default function Abm() {
   )
 }
 
-function AccountSheet({ a, acts, profile, rpc, onClose }) {
+function AccountSheet({ a, people = [], acts, profile, rpc, onClose }) {
   const [draft, setDraft] = useState(a.draft || '')
+  const [person, setPerson] = useState(null)
   const [adj, setAdj] = useState({ n: a.adjust || 0, note: '' })
   const b = a.brief || {}
   const mayContact = !a.opted_out && !['won', 'lost', 'disqualified'].includes(a.stage)
@@ -211,6 +220,26 @@ function AccountSheet({ a, acts, profile, rpc, onClose }) {
             <li><b>Still to check with them:</b> {(b.unverified || []).join(' · ') || '—'}</li>
             <li><b>Next:</b> {b.next}</li>
           </ul>
+        </details>
+        <details open={people.length > 0}><summary className="small"><b>Who decides</b> ({people.filter((x) => ['found', 'confirmed'].includes(x.status)).length} named)</summary>
+          {people.length === 0
+            ? <p className="small muted">Nobody named yet. The server looks on their own website first, then the web, and keeps a name only when a page names that person in the role.</p>
+            : <ul className="abm-people small">{people.map((x) => (
+              <li key={x.id}>
+                <b>{x.name}</b> · {x.role}{x.status === 'confirmed' ? ' · confirmed' : x.status === 'wrong' ? ' · marked wrong' : x.status === 'left' ? ' · has left' : ''}
+                {x.source_url !== 'manual' && <> · <a href={x.source_url} target="_blank" rel="noreferrer noopener" title={x.quote}>source</a></>}
+                {x.status === 'found' && <button type="button" className="btn ghost small" onClick={() => rpc('set_account_contact', { p_account: a.id, p_id: x.id, payload: { status: 'confirmed' } }, 'Confirmed.')}>Confirm</button>}
+                {['found', 'confirmed'].includes(x.status) && <button type="button" className="btn ghost small" onClick={() => rpc('set_account_contact', { p_account: a.id, p_id: x.id, payload: { status: 'left' } }, 'Noted.')}>Has left</button>}
+                <button type="button" className="btn ghost small" onClick={() => rpc('set_account_contact', { p_account: a.id, p_id: x.id, payload: { status: 'delete' } }, 'Removed.')}>Remove</button>
+              </li>))}</ul>}
+          {person
+            ? <form className="fm-actions" onSubmit={async (e) => { e.preventDefault(); if (await rpc('set_account_contact', { p_account: a.id, p_id: null, payload: person }, 'Added.')) setPerson(null) }}>
+                <input className="input" required placeholder="Name" value={person.name} onChange={(e) => setPerson({ ...person, name: e.target.value })} />
+                <input className="input" required placeholder="Role" value={person.role} onChange={(e) => setPerson({ ...person, role: e.target.value })} />
+                <input className="input" type="url" placeholder="Where you saw it (optional)" value={person.url} onChange={(e) => setPerson({ ...person, url: e.target.value })} />
+                <button className="btn small">Add</button><button type="button" className="btn ghost small" onClick={() => setPerson(null)}>Cancel</button>
+              </form>
+            : <button type="button" className="btn ghost small" onClick={() => setPerson({ name: '', role: '', url: '' })}>Add a person you know</button>}
         </details>
         <details><summary className="small"><b>Facts found</b> ({(a.facts || []).length}), each with its source</summary>
           <ul className="disc-why small">{(a.facts || []).map((f, i) => <li key={i}>{f.fact}{f.quote ? <> · “{f.quote}”</> : null} · <a href={f.url} target="_blank" rel="noreferrer noopener">source</a></li>)}</ul>

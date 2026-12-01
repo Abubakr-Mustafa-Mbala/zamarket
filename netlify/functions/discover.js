@@ -35,17 +35,17 @@ export default async function discover(request) {
     }
     if (input.action === 'job') {
       // "Run now" for an SEO or backlink job: the database checks it is the team and not already running
-      const key = ['seo_audit', 'seo_suggest', 'gsc_sync', 'backlink_check', 'backlink_search'].includes(input.key) ? input.key : null
+      const key = ['seo_new_pages', 'seo_audit', 'seo_suggest', 'gsc_sync', 'backlink_check', 'backlink_search'].includes(input.key) ? input.key : null
       if (!key) return json(400, { error: 'Unknown job' })
       const ok = await rest(base, anon, 'rpc/job_claim', { p_key: key, p_force: true }, token)
       if (!ok) return json(409, { error: 'That job is running already or switched off' })
       return json(200, { result: await runSeoJob({ base, service, key }) })
     }
     if (input.action === 'abm') {
-      // ABM step by hand: find businesses (OpenStreetMap) or research waiting ones
+      // ABM step by hand: find businesses (map or web), research waiting ones, or name decision-makers
       const profile = uuid.test(String(input?.profile_id || '')) ? input.profile_id : null
       if (!profile) return json(400, { error: 'Pick a profile' })
-      const step = input.step === 'company_site' ? 'company_site' : 'osm'
+      const step = ['company_site', 'abm_web', 'abm_people'].includes(input.step) ? input.step : 'osm'
       const claim = await rest(base, anon, 'rpc/abm_claim', { p_profile: profile, p_step: step, p_trigger: 'manual' }, token)
       if (!claim?.ok) return json(409, { error: claim?.why || 'Could not start' })
       return json(200, { result: await runAbmStep({ base, service, apiKey, claim, rest }), kind: claim.kind || null })

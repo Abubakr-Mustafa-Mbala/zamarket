@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { track } from '../../lib/traffic'
+import { track, orderTouch } from '../../lib/traffic'
 import { useCart } from '../../lib/cart'
 import { money, date, datetime } from '../../lib/format'
 import { Field, Input, Select, Textarea, useToast, Loading } from '../../components/ui'
@@ -326,6 +326,7 @@ export function Checkout() {
     setFailed('')
     trackPurchase(data.order_number, data.total, items)
     track('order', { path: '/checkout' })
+    orderTouch(data.order_number)
     // Ask the server to announce the order. Deliberately not awaited and
     // deliberately allowed to fail: the customer must never wait on it, and
     // a notification that does not send must never break a real order. If

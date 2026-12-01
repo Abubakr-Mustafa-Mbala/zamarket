@@ -9,7 +9,8 @@ import { Field, Input, Textarea, Loading, Problem, Modal, useToast, Stat } from 
 import Icon from '../../lib/icons'
 import BlogMediaTools from '../../components/BlogMediaTools'
 import { Article } from '../public/Blog'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { briefInstructions, briefTitle } from '../../lib/contentBrief'
 import { JOURNAL_THEMES, resolveJournalTheme } from '../../lib/journalTheme'
 import JournalFounderPanel from '../../components/JournalFounderPanel'
 
@@ -149,7 +150,7 @@ function Editor({ post, products, onClose, onSaved, onRequestDelete }) {
   }, [products, linked])
   const [busy, setBusy] = useState(false)
   const [aiBusy, setAiBusy] = useState(false)
-  const [aiInstructions, setAiInstructions] = useState('')
+  const [aiInstructions, setAiInstructions] = useState(post?._brief || '')
   const [aiChecks, setAiChecks] = useState([])
   const [preview, setPreview] = useState(false)
   const bodyRef = useRef(null)
@@ -454,6 +455,16 @@ export default function Blog() {
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [deleteText, setDeleteText] = useState('')
   const toast = useToast()
+  const location = useLocation()
+  const navigate = useNavigate()
+  // "Write it" on a content opportunity (SEO and backlinks → Content ideas)
+  // opens a new post with the brief ready for the AI writer.
+  useEffect(() => {
+    const op = location.state?.brief
+    if (!op?.brief) return
+    setEditing({ ...empty, keyword: op.keyword || '', title: briefTitle(op.brief, op.topic), _brief: briefInstructions({ ...op.brief, keyword: op.brief.keyword || op.keyword }) })
+    navigate(location.pathname, { replace: true, state: null })
+  }, [location.state]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const requestDelete = (post) => {
     if (!post?.id) return

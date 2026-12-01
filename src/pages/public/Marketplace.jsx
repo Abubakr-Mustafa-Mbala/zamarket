@@ -1,4 +1,5 @@
 import { OfferingPage } from './Offering'
+import PageLinks from '../../components/PageLinks'
 import VendorStorefront, { anchorFor } from '../../components/storefront/VendorStorefront'
 import { Fragment, Suspense, useEffect, useMemo, useState, useRef } from 'react'
 import { Link, useParams, useNavigate, Outlet, useLocation, useSearchParams } from 'react-router-dom'
@@ -1315,6 +1316,7 @@ export function ProductPage() {
         ))}
       </section>
       {more.length > 0 && <Row title={p.vendor_id ? `More from ${p.vendor_name}` : 'You may also like'}>{more.map((x) => <OfferingCard key={x.id} p={x} inStore={!!storeParam} deal={dealFor(catalogue.offersBy, x.id)} />)}</Row>}
+      <PageLinks slug={p.slug} />
       {/* The affiliate pitch used to sit here too. A shopper reading a product
           page is not being recruited; the footer carries it. */}
 

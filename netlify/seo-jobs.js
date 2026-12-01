@@ -13,6 +13,16 @@ export async function runSeoJob({ base, service, key }) {
       for (let i = 0; i < urls.length; i += 5) pages.push(...await Promise.all(urls.slice(i, i + 5).map(auditPage)))
       return done(true, await rest(base, service, 'rpc/seo_save_audit', { p_pages: pages }))
     }
+    if (key === 'seo_new_pages') {
+      // listings published since the last check, fetched the way Google sees them
+      const urls = await rest(base, service, 'rpc/seo_queue_take', { p_limit: 15 })
+      if (!urls?.length) return done(true, { pages: 0 })
+      const pages = []
+      for (let i = 0; i < urls.length; i += 5) pages.push(...await Promise.all(urls.slice(i, i + 5).map(auditPage)))
+      const saved = await rest(base, service, 'rpc/seo_save_audit', { p_pages: pages })
+      await rest(base, service, 'rpc/seo_queue_done', { p_urls: urls })
+      return done(true, saved)
+    }
     if (key === 'seo_suggest') {
       const a = await rest(base, service, 'rpc/seo_suggest', {})
       const b = await rest(base, service, 'rpc/seo_refresh_keywords', {})

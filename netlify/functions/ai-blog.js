@@ -56,7 +56,7 @@ export default async function blogWriter(request) {
   if (!['draft', 'improve'].includes(mode)) return fail(400, 'Choose draft or improve')
   const keyword = truncate(input.keyword, 120)
   const title = truncate(input.title, 180)
-  const instructions = truncate(input.instructions, 1800)
+  const instructions = truncate(input.instructions, 4000)   // room for a content brief
   const body = truncate(input.body, 16000)
   const audience = truncate(input.audience, 100) || 'Shoppers in Lusaka, Zambia'
   if (mode === 'draft' && !keyword && !title) return fail(400, 'Provide a topic or primary keyword')

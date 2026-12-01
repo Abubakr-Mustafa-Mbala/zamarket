@@ -133,7 +133,7 @@ export async function vetPost(p, { searched = null, givenText = null, givenUrl =
   }
 }
 
-async function ask(apiKey, body, ms) {
+export async function ask(apiKey, body, ms) {
   const r = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST', headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
     body: JSON.stringify({ model: model(), store: false, ...body }), signal: AbortSignal.timeout(ms),
