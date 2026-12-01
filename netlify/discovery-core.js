@@ -207,10 +207,21 @@ export async function rest(base, key, path, body, token = key) {
   return data
 }
 
+// Sources plug in here. Each one takes the campaign and a search phrase and
+// returns { posts, searched, cost, error }. Adding a permitted source later
+// (a classifieds API, a directory) means adding one entry, not a new engine.
+// "No posts" is a successful search with nothing in it; "error" is a failed
+// or unreachable source. The two are recorded differently.
+export const CONNECTORS = {
+  web_search: { name: 'Web search (OpenAI)', search: (apiKey, c, query, maxAge) => searchBuyers(apiKey, c, query, maxAge) },
+}
+
 // The whole run for one campaign: search, check, save (the database scores and matches).
-export async function runCampaign({ base, service, apiKey, claim }) {
+export async function runCampaign({ base, service, apiKey, claim, source = 'web_search' }) {
   const c = claim.campaign
-  const found = await searchBuyers(apiKey, c, claim.query || (c.keywords || [])[0] || c.name, claim.max_age_days || 60)
+  const connector = CONNECTORS[source]
+  if (!connector) return rest(base, service, 'rpc/discovery_save', { p_run: claim.run, p_items: [], p_cost: 0, p_error: `No connector for ${source}` })
+  const found = await connector.search(apiKey, c, claim.query || (c.keywords || [])[0] || c.name, claim.max_age_days || 60)
   const items = []; const why = {}; let dropped = 0
   for (const p of found.posts || []) {
     const v = await vetPost(p, { searched: found.searched })

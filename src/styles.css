@@ -3094,3 +3094,5 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .disc-why { margin: 6px 0 0; padding-left: 18px; }
 .disc-weights { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .disc-weights input { width: 100%; }
+.disc-draft { margin: 6px 0; padding: 10px 12px; background: rgba(255,255,255,.05); border-radius: 10px; line-height: 1.45; white-space: pre-wrap; }
+.disc-scroll { overflow-x: auto; max-width: 100%; } .disc-scroll .table { min-width: 460px; }

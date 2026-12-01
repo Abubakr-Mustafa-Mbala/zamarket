@@ -78,6 +78,21 @@ test('lead discovery: scheduled on the server, spending capped, staff-only, noth
 })
 
 test('SQL 45 is in the paste-in file', () => {
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 45 of 45 — 20261201b_lead_discovery_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 45 of 46 — 20261201b_lead_discovery_REVIEW\.sql/)
   assert.match(read('src/pages/marketing/MarketingHub.jsx'), /discovery: Discovery/)
+})
+
+test('the machine learns: writes its own phrases, retires the empty ones, reserves cost, prepares each find', () => {
+  const sql = read('supabase/migrations/20261201c_discovery_learning_REVIEW.sql')
+  assert.match(sql, /create or replace function public\.discovery_expand/)
+  assert.match(sql, /'looking for a %1\$s %2\$s', '%1\$s wanted %2\$s'/)
+  assert.match(sql, /status = case when kept \+ coalesce\(new\.saved, 0\) = 0 and runs \+ 1 >= coalesce\(lim, 8\)/)
+  assert.match(sql, /pg_advisory_xact_lock\(hashtext\('discovery_spend'\)\)/)
+  assert.match(sql, /if spent \+ reserve > s\.monthly_budget_usd/)
+  assert.match(sql, /'Hi, I saw your post looking for '/)
+  assert.match(sql, /No public way to reach them/)
+  assert.match(sql, /'key', 'opportunity_followups'/)
+  assert.match(read('netlify/discovery-core.js'), /export const CONNECTORS = \{/)
+  assert.match(read('src/pages/marketing/Discovery.jsx'), /Searched fine: no posts came back for this phrase/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 46 of 46 — 20261201c_discovery_learning_REVIEW\.sql/)
 })
