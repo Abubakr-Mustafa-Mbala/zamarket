@@ -159,10 +159,10 @@ export default function Inquiries() {
       <div className="card stack">
         <div className="wanted-top">
           <b>Facebook and Instagram posts (last 30 days)</b>
-          <span className="fm-actions">{social.state === 'ready' && <button type="button" className="btn small" disabled={!!busy} onClick={syncMeta}>{busy === 'meta' ? 'Starting…' : 'Sync now'}</button>}</span>
+          <span className="fm-actions"><button type="button" className="btn small" disabled={!!busy} onClick={syncMeta}>{busy === 'meta' ? 'Starting…' : social.state === 'ready' ? 'Sync now' : 'Check the connection'}</button></span>
         </div>
         {social.state !== 'ready'
-          ? <p className="small muted">Not connected yet. Once META_ACCESS_TOKEN is on Netlify, your Page's and Instagram's posts (reach, views, likes, shares) and your Meta ad spend arrive here every 6 hours. Only your own accounts are read.</p>
+          ? <p className="small muted">{social.error ? <span className="warn-text">Last try: {social.error}. </span> : null}Not connected yet. Once META_ACCESS_TOKEN is on Netlify, your Page's and Instagram's posts (reach, views, likes, shares) and your Meta ad spend arrive here every 6 hours. Only your own accounts are read.</p>
           : <>
               <p className="small muted">{[social.page && `Page: ${social.page}`, social.instagram && `Instagram: @${social.instagram}`, social.ad_account && `Ads: ${social.ad_account}`].filter(Boolean).join(' · ')}{social.ok_at ? ` · last read ${datetime(social.ok_at)}` : ''}</p>
               {Object.entries(social.parts || {}).filter(([, v]) => !String(v).startsWith('ok')).map(([k, v]) => <p key={k} className="small warn-text">{k === 'ads_currency' ? '' : `${k}: `}{v}</p>)}
