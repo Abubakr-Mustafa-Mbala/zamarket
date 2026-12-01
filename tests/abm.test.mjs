@@ -5,7 +5,7 @@ import { overpassQuery, fromOsm, vetSite, researchAccount, kindLabel } from '../
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
 
 test('OpenStreetMap: a safe query, named businesses only, public contacts as mapped, closed places skipped', () => {
-  assert.equal(overpassQuery('office=insurance', [-15.52, 28.18, -15.3, 28.45]), '[out:json][timeout:20];nwr["office"="insurance"]["name"](-15.52,28.18,-15.3,28.45);out center tags 60;')
+  assert.equal(overpassQuery('office=insurance', [-15.52, 28.18, -15.3, 28.45]), '[out:json][timeout:25];nwr["office"="insurance"]["name"](-15.52,28.18,-15.3,28.45);out center tags 60;')
   assert.throws(() => overpassQuery('office="x"];out;'))
   const items = fromOsm({ elements: [
     { type: 'node', id: 11, tags: { name: 'Madison Insurance', office: 'insurance', website: 'madison.co.zm', phone: '+260 211 000000;+260 977 000000', 'addr:street': 'Cairo Road' } },
