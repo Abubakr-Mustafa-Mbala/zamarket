@@ -27,7 +27,7 @@ export const TONE = {
   scheduled: 'info', sold_out: 'warn', healthy: 'ok', watch: 'warn', at_risk: 'bad', pending_approval: 'warn', failed: 'bad', fee_pending: 'warn', fee_confirmed: 'ok',
 }
 
-export const SOURCES = ['organic', 'facebook_ad', 'instagram', 'whatsapp', 'referral', 'founder', 'vendor_audience', 'influencer', 'partnership', 'outbound', 'phone', 'physical']
+export const SOURCES = ['organic', 'facebook_ad', 'google_ad', 'instagram', 'whatsapp', 'referral', 'founder', 'vendor_audience', 'influencer', 'partnership', 'outbound', 'phone', 'physical']
 export const CHANNELS = ['marketplace', 'whatsapp', 'phone', 'physical', 'instagram', 'facebook']
 export const CATEGORIES = ['Electronics', 'Home', 'Beauty', 'Fashion', 'Food', 'Kids', 'Health', 'Tools', 'Other']
 export const PAYMENT_METHODS = ['cash', 'airtel_money', 'mtn_money', 'bank', 'paypal', 'other']

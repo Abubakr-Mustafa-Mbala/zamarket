@@ -1,0 +1,45 @@
+# The weekly OpenStreetMap Zambia download for ABM.
+# Downloads Zambia's map data from Geofabrik (free, refreshed daily), picks
+# out the kinds of business in the active ABM profiles and sends new ones to
+# ZaMarket (POST /api/osm-ingest). Runs on GitHub's schedule, so it works with
+# every computer and phone switched off. Cost: a few free GitHub minutes.
+# Map data © OpenStreetMap contributors, ODbL 1.0.
+#
+# One secret is needed: Settings → Secrets and variables → Actions →
+# OSM_INGEST_KEY (made in ZaMarket: Marketing → ABM → Sources).
+name: OpenStreetMap Zambia (weekly)
+
+on:
+  schedule:
+    - cron: '23 2 * * 1'   # Mondays 04:23 in Lusaka
+  workflow_dispatch: {}     # "Run workflow" button for a first run or a test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: osm-zambia
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install osmium
+        run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+      - name: Download Zambia from Geofabrik
+        run: |
+          curl -fsSL --retry 3 --retry-delay 30 -A "ZaMarketABM/1.0 (+https://zamarket.shop/about; weekly)" \
+            -o zambia.osm.pbf https://download.geofabrik.de/africa/zambia-latest.osm.pbf
+          ls -lh zambia.osm.pbf
+          osmium fileinfo zambia.osm.pbf | grep -E "timestamp|Bounding" || true
+      - name: Find businesses and send them to ZaMarket
+        env:
+          OSM_INGEST_KEY: ${{ secrets.OSM_INGEST_KEY }}
+          ZAMARKET_URL: https://zamarket.shop
+        run: node scripts/osm-extract.mjs zambia.osm.pbf

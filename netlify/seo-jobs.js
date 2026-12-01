@@ -1,6 +1,7 @@
 // The SEO and backlink jobs themselves (run by the schedule, or "Run now").
 import { rest, note } from './discovery-core.js'
 import { auditPage, sitemapUrls, todaysUrls, gscSync, gscCredentials, findProspects, PROSPECT_QUERIES, checkBacklink } from './seo-core.js'
+import { metaConfig, metaSync } from './meta-core.js'
 
 const SITE = 'https://zamarket.shop'
 // Only the suggestion job is quick database work; everything that loads pages
@@ -55,6 +56,20 @@ export async function runSeoJob({ base, service, key }) {
       const tot = await rest(base, service, 'rpc/seo_save_gsc_totals', { p_rows: g.totals || [] })
       // connected and synced, but Google has nothing yet (new sites take days) is not a failure, and not "ok" either
       return done(true, { ...saved, ...tot, status: (g.totals || []).length || g.rows.length ? 'ok' : 'no_data', site: g.site })
+    }
+    if (key === 'meta_sync') {
+      // our own Facebook Page, Instagram and Meta ads (official API); waits quietly until connected
+      const cfg = metaConfig()
+      if (!cfg) {
+        await rest(base, service, 'rpc/set_source_state', { p_key: 'meta', p_state: 'needs_credentials' }).catch(() => null)
+        return done(true, { skipped: 'Facebook/Instagram not connected yet (META_ACCESS_TOKEN)', status: 'skipped' })
+      }
+      const m = await metaSync(cfg)
+      const saved = await rest(base, service, 'rpc/social_save', { p: m })
+      if (m.error) return done(false, { ...saved, parts: m.parts, status: 'failed' }, m.error)
+      await rest(base, service, 'rpc/set_source_state', { p_key: 'meta', p_state: 'ready' }).catch(() => null)
+      const partial = Object.values(m.parts).some((v) => !String(v).startsWith('ok') && !/^Not connected|^No Instagram/.test(String(v)))
+      return done(true, { ...saved, parts: m.parts, status: partial ? 'partial' : 'ok' })
     }
     if (key === 'backlink_check') {
       const r = await fetch(`${base}/rest/v1/backlinks?select=id,referring_page&order=last_checked.asc.nullsfirst&limit=20`, { headers: { apikey: service, authorization: `Bearer ${service}` } })

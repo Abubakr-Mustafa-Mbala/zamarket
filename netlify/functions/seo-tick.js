@@ -9,7 +9,7 @@ import { rest } from '../discovery-core.js'
 import { runSeoJob, INLINE } from '../seo-jobs.js'
 import { dispatch, abandon } from '../worker.js'
 
-export const ORDER = ['seo_new_pages', 'seo_audit', 'seo_suggest', 'gsc_sync', 'backlink_check', 'backlink_search']
+export const ORDER = ['seo_new_pages', 'meta_sync', 'seo_audit', 'seo_suggest', 'gsc_sync', 'backlink_check', 'backlink_search']
 const BUDGET_MS = 16000   // a scheduled function has about 30 seconds; never start a job late
 
 export default async function seoTick() {

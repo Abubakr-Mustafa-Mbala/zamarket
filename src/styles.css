@@ -3115,3 +3115,19 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .abm-people li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .brief-list { display: grid; gap: 10px; }
 .brief-list ol, .brief-list ul { margin: 4px 0 0 18px; padding: 0; }
+
+/* Inquiries: the number to grow */
+.inq-bars { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding-top: 18px; }
+.inq-bar { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+.inq-fill { width: 100%; max-width: 34px; border-radius: 5px 5px 2px 2px; background: var(--brand, #7c3aed); opacity: .75; }
+.inq-fill.hit { background: var(--ok, #16a34a); opacity: 1; }
+.inq-n { font-size: .72rem; font-weight: 700; line-height: 1; margin-bottom: 3px; }
+.inq-day { font-size: .66rem; color: var(--muted); margin-top: 4px; }
+.inq-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.inq-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); flex-wrap: wrap; }
+.inq-list li.new { border-color: var(--brand, #7c3aed); }
+.inq-steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.inq-steps li.done { color: var(--muted); }
+.inq-forms { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.warn-text { color: var(--warn, #b45309); }
+@media (max-width: 600px) { .inq-forms { grid-template-columns: 1fr; } .inq-bars { gap: 1px; } .inq-n { font-size: .6rem; } }

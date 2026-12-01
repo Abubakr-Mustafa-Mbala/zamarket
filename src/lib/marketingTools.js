@@ -8,6 +8,7 @@ export const WORKSPACES = [
     key: 'find', name: 'Find Customers', tone: 'purple', icon: 'users',
     blurb: 'Find buyers, contact offices and people you know, manage enquiries and follow up.',
     tools: [
+      { key: 'inquiries', name: 'Inquiries', to: '/admin/marketing/inquiries', icon: 'chart', desc: 'Inquiries per day and where they came from, cost per inquiry from ads, who to call today, and how your Facebook and Instagram posts did.' },
       { key: 'finder', name: 'Customer Finder', to: '/admin/find-customers', icon: 'target', desc: 'Offices, people you know, referrals, seller reports and real numbers.' },
       { key: 'today', name: 'Today’s Tasks', to: '/admin/marketing/today', icon: 'calendar', desc: 'Your checklist for today: follow-ups, outreach and content.' },
       { key: 'leads', name: 'Leads', to: '/admin/marketing/leads', icon: 'userPlus', desc: 'Everyone who showed interest. Call, message, follow up, win.' },

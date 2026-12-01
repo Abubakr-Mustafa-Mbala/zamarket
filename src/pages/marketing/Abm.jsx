@@ -52,14 +52,15 @@ export default function Abm() {
   const [busy, setBusy] = useState('')
   const [add, setAdd] = useState({ name: '', website: '', phone: '', email: '', area: 'Lusaka', industry: '' })
   const { data, error, loading, reload } = useData(async () => {
-    const [a, p, acts, people] = await Promise.all([
+    const [a, p, acts, people, map] = await Promise.all([
       supabase.from('business_accounts').select('*').order('score', { ascending: false }).limit(500),
       supabase.from('abm_profiles').select('*').order('created_at'),
       supabase.from('account_activities').select('*').order('created_at', { ascending: false }).limit(300),
       supabase.from('account_contacts').select('*').order('created_at'),
+      supabase.rpc('osm_extract_status'),
     ])
     for (const x of [a, p, acts]) if (x.error) throw new Error(/relation .* does not exist|schema cache/i.test(x.error.message) ? 'Run SQL 48 in Supabase to switch ABM on.' : x.error.message)
-    return { accounts: a.data || [], profiles: p.data || [], acts: acts.data || [], people: people.error ? [] : people.data || [] }
+    return { accounts: a.data || [], profiles: p.data || [], acts: acts.data || [], people: people.error ? [] : people.data || [], map: map.error ? null : map.data }
   }, [])
 
   const list = useMemo(() => (data?.accounts || []).filter((a) => {
@@ -123,6 +124,7 @@ export default function Abm() {
 
       {tab === 'profiles' && (
         <div className="stack">
+          <WeeklyMap map={data.map} reload={reload} />
           <button type="button" className="btn primary" onClick={() => setEdit({ name: '', offer: 'lunch', pitch: '', area: 'Lusaka', kinds: 'office=company\noffice=insurance\namenity=bank', needs: '', roles: '', checks: '', disqualify: '', every_hours: 24, max_cost_month_usd: 1, status: 'active' })}>New profile</button>
           {data.profiles.map((p) => (
             <div key={p.id} className="wanted-card">
@@ -131,7 +133,7 @@ export default function Abm() {
               <p className="small muted">Ask for: {p.roles.join(', ') || '—'}</p>
               {p.fail_count > 0 && <p className="small" role="status">The last {p.fail_count} step{p.fail_count > 1 ? 's' : ''} failed: it waits longer before trying again. See Lead discovery → Runs.</p>}
               <div className="fm-actions">
-                <button type="button" className="btn small primary" disabled={!!busy} onClick={() => step(p, 'osm')}>{busy === p.id + 'osm' ? 'Looking…' : 'Find on the map'}</button>
+                {data.map?.overpass_on !== false && <button type="button" className="btn small primary" disabled={!!busy} onClick={() => step(p, 'osm')}>{busy === p.id + 'osm' ? 'Looking…' : 'Find on the map'}</button>}
                 <button type="button" className="btn small" disabled={!!busy} onClick={() => step(p, 'abm_web')}>{busy === p.id + 'abm_web' ? 'Searching…' : 'Find on the web'}</button>
                 <button type="button" className="btn small" disabled={!!busy} onClick={() => step(p, 'company_site')}>{busy === p.id + 'company_site' ? 'Reading websites…' : 'Research 3 now'}</button>
                 <button type="button" className="btn small" disabled={!!busy} onClick={() => step(p, 'abm_people')}>{busy === p.id + 'abm_people' ? 'Looking…' : 'Name decision-makers'}</button>
@@ -208,6 +210,42 @@ export default function Abm() {
           </form>
         </div>
       )}
+    </div>
+  )
+}
+
+// The weekly OpenStreetMap Zambia download (GitHub job → /api/osm-ingest).
+function WeeklyMap({ map, reload }) {
+  const toast = useToast()
+  const [key, setKey] = useState('')
+  const [busy, setBusy] = useState(false)
+  if (!map) return <div className="card small muted">Run SQL 54 in Supabase to switch on the weekly map download.</div>
+  const last = map.last || {}
+  const make = async () => {
+    if (map.key_made_at && !window.confirm('Make a new key? The old one stops working, so the GitHub secret must be updated with the new one.')) return
+    setBusy(true)
+    const { data, error } = await supabase.rpc('osm_ingest_new_key')
+    setBusy(false)
+    if (error) return toast(error.message, true)
+    setKey(data); reload()
+  }
+  return (
+    <div className="card stack">
+      <div className="wanted-top"><b>Weekly map download (all of Zambia, free)</b><span className={`badge small ${last.at ? 'ok' : ''}`}>{last.at ? 'Working' : map.key_made_at ? 'Waiting for the first run' : 'Not set up'}</span></div>
+      <p className="small muted">Every Monday a GitHub job downloads Zambia's OpenStreetMap data from Geofabrik, picks out the kinds of business in your active profiles (inside each profile's area) and adds the new ones here. They are then researched, scored and drafted like any other. No Overpass server is used, so it can't be blocked. Map data © OpenStreetMap contributors (ODbL).</p>
+      {last.at && <p className="small">Last run {datetime(last.at)}: {last.found || 0} matched, <b>{last.new || 0} new</b>, {last.duplicates || 0} already known ({map.total_new} added in total).</p>}
+      {key
+        ? <div className="stack">
+            <p className="small"><b>Copy this key now. It is shown only once.</b></p>
+            <code className="brief-body" style={{ wordBreak: 'break-all' }}>{key}</code>
+            <div className="fm-actions"><button type="button" className="btn small primary" onClick={() => navigator.clipboard?.writeText(key).then(() => toast('Copied'), () => toast('Select and copy it by hand', true))}>Copy</button></div>
+            <ol className="small">
+              <li>On GitHub open the zamarket repository → Settings → Secrets and variables → Actions → New repository secret.</li>
+              <li>Name: <code>OSM_INGEST_KEY</code>. Secret: paste the key. Save.</li>
+              <li>Actions tab → “OpenStreetMap Zambia (weekly)” → Run workflow. In about 3 minutes the businesses appear in Accounts.</li>
+            </ol>
+          </div>
+        : map.founder && <div className="fm-actions"><button type="button" className="btn small" disabled={busy} onClick={make}>{busy ? 'Making…' : map.key_made_at ? 'Make a new key' : 'Set up: make the key for GitHub'}</button>{map.key_made_at && <span className="tiny muted">Key made {datetime(map.key_made_at)}</span>}</div>}
     </div>
   )
 }

@@ -247,5 +247,5 @@ test('SQL 51: the database errors seen live are fixed at the source', () => {
   assert.match(sql, /'company_site' then s\.reserve_read_usd \* jsonb_array_length\(todo\)/)
   assert.match(sql, /round\(coalesce\(web, 0\) \* 1\.25, 4\)/)
   assert.match(sql, /and lower\(trim\(p\.keyword\)\) = c\.keyword;/, 'only a published article for exactly the phrase marks an idea written')
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 51 of 53 — 20261201h_live_repairs_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 51 of 54 — 20261201h_live_repairs_REVIEW\.sql/)
 })

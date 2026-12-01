@@ -40,7 +40,7 @@ export default async function discover(request) {
     }
     if (input.action === 'job') {
       // "Run now" for an SEO or backlink job: the database checks it is the team and not already running
-      const key = ['seo_new_pages', 'seo_audit', 'seo_suggest', 'gsc_sync', 'backlink_check', 'backlink_search'].includes(input.key) ? input.key : null
+      const key = ['seo_new_pages', 'seo_audit', 'seo_suggest', 'gsc_sync', 'backlink_check', 'backlink_search', 'meta_sync'].includes(input.key) ? input.key : null
       if (!key) return json(400, { error: 'Unknown job' })
       const ok = await rest(base, anon, 'rpc/job_claim', { p_key: key, p_force: true }, token)
       if (!ok) return json(409, { error: 'That job is running already or switched off' })

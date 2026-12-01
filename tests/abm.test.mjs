@@ -63,4 +63,4 @@ test('ABM: approval before sending, opt-outs respected, follow-ups limited, repl
   assert.match(sql, /Say why you are adjusting it/)
   assert.match(read('netlify/functions/abm-tick.js'), /schedule: '\*\/30 \* \* \* \*'/)
 })
-test('SQL 48 in the paste-in file', () => { assert.match(read('supabase/run-in-supabase.sql'), /SECTION 48 of 53 — 20261201e_abm_REVIEW\.sql/); assert.match(read('src/pages/marketing/MarketingHub.jsx'), /abm: Abm/) })
+test('SQL 48 in the paste-in file', () => { assert.match(read('supabase/run-in-supabase.sql'), /SECTION 48 of 54 — 20261201e_abm_REVIEW\.sql/); assert.match(read('src/pages/marketing/MarketingHub.jsx'), /abm: Abm/) })

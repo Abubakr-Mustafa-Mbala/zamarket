@@ -30,6 +30,8 @@ export const CHANNELS = [
   'email',
   'sms',
   'search',     // tagged links we place ourselves; organic search is detected
+  'googleads',  // a paid Google ad (Google adds gclid to the link by itself)
+  'metaads',    // a paid Facebook or Instagram ad (src=metaads in the ad's link)
   'other',
 ]
 
@@ -37,7 +39,7 @@ export const CHANNEL_LABEL = {
   whatsapp: 'WhatsApp chat', status: 'WhatsApp status', facebook: 'Facebook',
   instagram: 'Instagram', tiktok: 'TikTok', x: 'X', linkedin: 'LinkedIn',
   qr: 'Scanned QR code', flyer: 'Printed flyer', email: 'Email', sms: 'SMS',
-  search: 'Search', other: 'Somewhere else', marketplace: 'Came straight here',
+  search: 'Search', googleads: 'Google ad', metaads: 'Facebook/Instagram ad', other: 'Somewhere else', marketplace: 'Came straight here',
   organic: 'Found us directly',
 }
 
@@ -50,7 +52,21 @@ export const cleanChannel = (value) => {
 // anything pasted into an ad platform will come back with that name instead.
 export function channelFromSearch(search) {
   const p = search instanceof URLSearchParams ? search : new URLSearchParams(search || '')
-  return cleanChannel(p.get('src')) || cleanChannel(p.get('utm_source')) || ''
+  return cleanChannel(p.get('src')) || paidChannel(p) || cleanChannel(p.get('utm_source')) || ''
+}
+
+// A paid ad, told apart from a free post or a search result. Google adds
+// gclid (or gbraid/wbraid on iPhones) to every ad click by itself; a Meta ad
+// says so with utm_medium=paid (or cpc). fbclid alone is NOT an ad: Facebook
+// adds it to ordinary shared links too.
+export function paidChannel(p) {
+  if (p.get('gclid') || p.get('gbraid') || p.get('wbraid')) return 'googleads'
+  const medium = String(p.get('utm_medium') || '').toLowerCase()
+  if (!/^(cpc|ppc|paid|paid_?social|paidsocial|ads?)$/.test(medium)) return ''
+  const source = String(p.get('utm_source') || '').toLowerCase()
+  if (/^(google|adwords)/.test(source)) return 'googleads'
+  if (/^(facebook|fb|instagram|ig|meta)/.test(source)) return 'metaads'
+  return ''
 }
 
 // A last resort when no tag is present: the referrer, where there is one.

@@ -20,6 +20,7 @@ import Discovery from './Discovery'
 import Abm from './Abm'
 import SeoEngine from './SeoEngine'
 import Briefing from './Briefing'
+import Inquiries from './Inquiries'
 import GrowthDesk from './GrowthDesk'
 import Giveaways from './Giveaways'
 import StartHere from './StartHere'
@@ -36,14 +37,14 @@ import Coupons from './Coupons'
 import { Campaigns, AdRequests, SpendAndSources } from '../admin/Growth'
 
 const SECTIONS = [
-  ['', 'Overview'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['discovery', 'Lead discovery'], ['abm', 'Business accounts (ABM)'], ['seo-engine', 'SEO and backlinks'], ['briefing', 'Briefing and results'], ['campaigns', 'Campaigns'], ['content', 'Content'],
+  ['', 'Overview'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['inquiries', 'Inquiries'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['discovery', 'Lead discovery'], ['abm', 'Business accounts (ABM)'], ['seo-engine', 'SEO and backlinks'], ['briefing', 'Briefing and results'], ['campaigns', 'Campaigns'], ['content', 'Content'],
   ['magnets', 'Lead magnets'], ['referrals', 'Referrals'], ['requests', 'Vendor requests'], ['spend', 'Ad spend'],
 ]
 
 export default function MarketingHub() {
   const { section = '' } = useParams()
   if (!SECTIONS.some(([k]) => k === section)) return <Navigate to="/admin/marketing" replace />
-  const Page = { '': GrowthCentre, growth: GrowthDesk, giveaways: Giveaways, start: StartHere, 'front-page': FrontPage, featured: Featured, proof: Proof, creatives: Creatives, funnels: Funnels, blog: Blog, launch: Launchpad, coupons: Coupons, seo: Seo, coverage: Coverage, today: Today, leads: Leads, wanted: Wanted, discovery: Discovery, abm: Abm, 'seo-engine': SeoEngine, briefing: Briefing, campaigns: Campaigns, content: Content, magnets: Magnets, referrals: Referrals, requests: AdRequests, spend: SpendAndSources }[section]
+  const Page = { '': GrowthCentre, growth: GrowthDesk, giveaways: Giveaways, start: StartHere, 'front-page': FrontPage, featured: Featured, proof: Proof, creatives: Creatives, funnels: Funnels, blog: Blog, launch: Launchpad, coupons: Coupons, seo: Seo, coverage: Coverage, today: Today, inquiries: Inquiries, leads: Leads, wanted: Wanted, discovery: Discovery, abm: Abm, 'seo-engine': SeoEngine, briefing: Briefing, campaigns: Campaigns, content: Content, magnets: Magnets, referrals: Referrals, requests: AdRequests, spend: SpendAndSources }[section]
   if (!section) return <div className="gc"><Page /></div>
   const heading = SECTIONS.find(([k]) => k === section)[1]
   const where = workspaceOfSection(section)
@@ -89,6 +90,7 @@ const SECTION_HELP = {
   today: 'Your checklist for today. Do the work, watch the numbers move.',
   leads: 'Everyone who showed interest. Call, message, follow up, win.',
   wanted: 'Find my car and Find my product: what buyers asked for, what matched, and what to source.',
+  inquiries: 'The number to grow: inquiries per day, where they came from (Google ads, Facebook, search, WhatsApp…), what each channel cost per inquiry, and who to call today.',
   briefing: 'The acquisition machine in one place: the daily briefing, every paid sale traced to the engine that brought it, earnings, costs and the automatic jobs.',
   'seo-engine': 'Bringing in people who search: landing pages on real stock, keywords, daily page checks, Search Console, backlinks.',
   abm: 'Businesses worth winning, found and researched by the machine: scores with reasons, briefs, approved messages, follow-ups.',
