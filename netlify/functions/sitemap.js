@@ -36,6 +36,8 @@ export default async function sitemap() {
     { loc: `${SITE}/sellers`, pri: '0.7' },
     { loc: `${SITE}/blog`, pri: '0.8' },
     { loc: `${SITE}/motors`, pri: '0.9' },
+    { loc: `${SITE}/find/car`, pri: '0.7' },
+    { loc: `${SITE}/find/product`, pri: '0.5' },
     { loc: `${SITE}/lunch`, pri: '0.7' },
     { loc: `${SITE}/categories`, pri: '0.6' },
     { loc: `${SITE}/about`, pri: '0.4' },

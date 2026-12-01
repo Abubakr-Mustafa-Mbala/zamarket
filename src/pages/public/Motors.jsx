@@ -12,6 +12,18 @@ const thisYear = new Date().getFullYear()
 const YEAR_STEPS = [thisYear - 3, thisYear - 6, thisYear - 10, thisYear - 15]
 
 
+// Find my car, filled in with what they were already filtering for.
+function findLink(f) {
+  const q = new URLSearchParams()
+  if (f.make) q.set('make', f.make)
+  if (f.maxPrice) q.set('budget', f.maxPrice)
+  if (f.minYear) q.set('year', f.minYear)
+  if (f.transmission) q.set('gear', f.transmission)
+  if (f.fuel) q.set('fuel', f.fuel)
+  const s = q.toString()
+  return `/find/car${s ? `?${s}` : ''}`
+}
+
 export default function Motors() {
   useSeo({ title: 'Vehicles for sale in Zambia | ZaMarket Motors', description: 'Cars, SUVs, pickups and trucks for sale in Zambia. Real photos, clear prices and every detail on one page. Ask on WhatsApp in one tap.' })
   const [params, setParams] = useSearchParams()
@@ -107,6 +119,14 @@ export default function Motors() {
                 )}
             </section>
           )}
+
+      {cars !== null && !error && (
+        <Link className="fm-ask" to={findLink(f)}>
+          <span><b>{filtersOn && list.length === 0 ? 'Not listed yet? We can find it.' : 'Not seeing the right car?'}</b>
+            <span>Tell us the car you want and your budget. We tell you the moment a match is listed.</span></span>
+          <span className="vx-btn primary">Find my car</span>
+        </Link>
+      )}
 
       {more && (
         <div className="modal-backdrop" onClick={() => setMore(false)}>

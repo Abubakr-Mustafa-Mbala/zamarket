@@ -38,6 +38,8 @@ const Vendors = named(adminPartners, 'Vendors')
 const SellerSetup = lazy(() => import('./pages/admin/SellerSetup'))
 const Affiliates = named(adminPartners, 'Resellers')
 const MarketingHub = lazy(() => import('./pages/marketing/MarketingHub'))
+const FindPage = lazy(() => import('./pages/public/Find'))
+const FindStop = lazy(() => import('./pages/public/Find').then((m) => ({ default: m.FindStop })))
 const CustomerFinder = lazy(() => import('./pages/marketing/CustomerFinder'))
 const growthPages = () => import('./pages/public/GrowthPages')
 const MagnetPage = named(growthPages, 'MagnetPage')
@@ -174,6 +176,9 @@ export default function App() {
         <Route path="/store/:id" element={<StorePage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/motors" element={<Motors />} />
+        <Route path="/find" element={<FindPage />} />
+        <Route path="/find/stop/:code" element={<FindStop />} />
+        <Route path="/find/:kind" element={<FindPage />} />
         <Route path="/lunch" element={<LunchIndex />} />
         <Route path="/lunch/:slug" element={<LunchPage />} />
         <Route path="/sellers" element={<SellersPage />} />

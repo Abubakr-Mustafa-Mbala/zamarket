@@ -11,5 +11,6 @@ Disallow: /rate
 Disallow: /go
 Disallow: /r/
 Disallow: /invite
+Disallow: /find/stop
 
 Sitemap: https://zamarket.shop/sitemap.xml

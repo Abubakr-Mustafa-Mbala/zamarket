@@ -63,6 +63,12 @@ export default async function alertTick() {
   const service = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!base || !service) return new Response('not configured', { status: 200 })
   const out = { push: null, email: null }
+  // ---- Automatic growth jobs ------------------------------------------------
+  // Matching new listings to waiting buyers happens the moment a listing is
+  // saved (in the database). This is the safety net and the clean-up: expire
+  // old requests, re-check anything changed today. It runs every 15 minutes
+  // at most (the database skips the rest) and logs each run.
+  try { out.growth = await rest(base, service, 'rpc/run_growth_jobs', { method: 'POST', body: '{}' }) } catch (e) { out.growth = { error: String(e.message || e).slice(0, 200) } }
 
   // ---- Phone alerts -------------------------------------------------------
   const pub = process.env.VAPID_PUBLIC_KEY

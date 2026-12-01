@@ -20,7 +20,7 @@ const RESERVED = new Set([
   'p', 'search', 'sellers', 'store', 'cart', 'checkout', 'order', 'rate', 'review',
   'login', 'reset-password', 'recover', 'account', 'apply', 'affiliates', 'grow', 'blog', 'admin', 'sell', 'vendor', 'go', 'r', 'v',
   'free', 'invite', 'saved', 'categories', 'about', 'how-it-works', 'protection',
-  'giveaways', 'motors', 'lunch',
+  'giveaways', 'motors', 'lunch', 'find',
   'assets', 'favicon.ico', 'robots.txt', 'sitemap.xml',
 ])
 const PRIVATE = new Set(['admin', 'sell', 'vendor', 'cart', 'checkout', 'account', 'login', 'reset-password', 'recover', 'order', 'rate', 'invite', 'go', 'r', 'v', 'review', 'saved'])
@@ -240,6 +240,18 @@ export default async function handler(request, context) {
     description = 'Explore real car listings from sellers across Zambia, compare photographs and specifications, and enquire about a vehicle on ZaMarket Motors.'
     canonical = `${SITE}/motors`
     initialContent = fallback('ZaMarket Motors', description, `${SITE}/motors`)
+  } else if (parts[0] === 'find') {
+    if (parts[1] === 'stop') { /* the stop link: kept out by robots.txt */ } else if (parts[1] === 'product') {
+      title = `Can't find it? Tell us what you want | ${SHOP}`
+      description = 'Looking for something in Zambia that is not on ZaMarket yet? Tell us what you want and your budget. See what matches now, and we tell you when it comes in.'
+      canonical = `${SITE}/find/product`
+      initialContent = fallback('Find my product', description, canonical)
+    } else {
+      title = `Find my car: tell us the car you want in Zambia | ZaMarket Motors`
+      description = 'Looking for a car in Zambia? Tell us the make, model and budget. See what matches now, and we tell you the moment a matching car is listed on ZaMarket Motors.'
+      canonical = `${SITE}/find/car`
+      initialContent = fallback('Find my car', description, canonical)
+    }
   } else if (parts[0] === 'search') {
     canonical = `${SITE}/search`
   } else if (parts[0] === 'sellers') {

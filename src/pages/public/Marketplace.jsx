@@ -1059,8 +1059,11 @@ export function SearchPage() {
         {results.length === 0 ? (
           <div className="empty-shop">
             <h2>Nothing matches yet</h2>
-            <p>Try a different word or remove a filter.</p>
-            <Link to="/search" className="btn">See all products</Link>
+            <p>Try a different word, or tell us what you want and we will tell you when it comes in.</p>
+            <div className="fm-actions" style={{ justifyContent: 'center' }}>
+              <Link to={`/find/product${q ? `?q=${encodeURIComponent(q)}` : ''}`} className="btn primary">Find it for me</Link>
+              <Link to="/search" className="btn">See all products</Link>
+            </div>
           </div>
         ) : (
           <div className="grid-products">{results.map((p) => <OfferingCard key={p.id} p={p} deal={dealFor(data.offersBy, p.id)} />)}</div>
