@@ -19,7 +19,7 @@ export function setupSteps(r) {
   return [
     { key: 'analytics', done: !!t.analytics, title: 'Google Analytics on the site', how: 'Settings → Google Analytics measurement ID (G-…). Then in Analytics mark generate_lead as a key event, link Analytics to Google Ads and import it, so Google Ads counts inquiries, not clicks.', link: '/admin/setup' },
     { key: 'pixel', done: !!t.pixel, title: 'Meta Pixel on the site', how: 'Settings → Meta Pixel ID. Facebook then learns who taps WhatsApp or asks for a car, and shows ads to people like them.', link: '/admin/setup' },
-    { key: 'meta', done: metaOn, title: 'Facebook Page and Instagram connected', how: 'Add META_ACCESS_TOKEN on Netlify (steps in the activation guide). Posts, reach and Meta ad spend then arrive here every 6 hours.' },
+    { key: 'meta', done: metaOn, title: 'Facebook Page and Instagram connected', how: 'Add META_ACCESS_TOKEN (and META_AD_ACCOUNT_ID once ads run) on Netlify: a system-user token from Meta Business Settings. Posts, reach and Meta ad spend then arrive here every 6 hours.' },
     { key: 'rate', done: !!t.usd_rate, title: 'US$ to kwacha rate', how: 'Briefing and results → Results → Kwacha per US$, so dollar ad spend is shown in kwacha.', link: '/admin/marketing/briefing' },
     { key: 'google', done: googleSpend, title: 'Google Ads spend logged', how: 'Once Google ads run, log the spend below (a weekly total is fine) so the cost per inquiry is real.' },
   ]
