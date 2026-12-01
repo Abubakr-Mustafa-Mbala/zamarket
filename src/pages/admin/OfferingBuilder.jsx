@@ -53,7 +53,7 @@ export default function OfferingBuilder() {
   const { id } = useParams()
   const nav = useNavigate()
   const toast = useToast()
-  const { profile, isStaff } = useAuth()
+  const { profile, isStaff, isMarketer } = useAuth()
   const vendorId = profile?.role === 'vendor' ? profile?.partner?.id : null
   const [tab, setTab] = useState('edit')
   const [saving, setSaving] = useState(false)
@@ -145,7 +145,7 @@ export default function OfferingBuilder() {
         row.commission_type = 'pct'
         row.commission_value = Math.round(vehicleFee * vehicleAffiliateShare) / 100
       }
-      if (publish) row.status = vendorId ? 'submitted' : 'published'
+      if (publish) row.status = vendorId ? 'submitted' : isMarketer ? (['published', 'out_of_stock'].includes(p.status) ? p.status : 'submitted') : 'published'
       const { error } = await supabase.from('products').update(row).eq('id', id)
       if (error) throw new Error(error.message)
 
@@ -162,7 +162,7 @@ export default function OfferingBuilder() {
         const res = k.id ? await supabase.from('product_packages').update(body).eq('id', k.id) : await supabase.from('product_packages').insert(body)
         if (res.error) throw new Error(res.error.message)
       }
-      toast(publish ? (vendorId ? 'Sent to ZaMarket for review' : 'Page published') : 'Page saved')
+      toast(publish ? (vendorId ? 'Sent to ZaMarket for review' : isMarketer && !['published', 'out_of_stock'].includes(p.status) ? 'Sent to the founder to go live' : 'Page published') : 'Page saved')
       nav(vendorId ? '/vendor/products' : '/admin/products')
     } catch (e) { toast(e.message, true) } finally { setSaving(false) }
   }
@@ -342,7 +342,7 @@ export default function OfferingBuilder() {
         <div className="btn-row">
           <Badge status={p.status} />
           <button className="btn" disabled={saving} onClick={() => save(false)}>Save</button>
-          <button className="btn primary" disabled={saving} onClick={() => save(true)}>{saving ? 'Saving…' : vendorId ? 'Send for review' : 'Save and publish'}</button>
+          <button className="btn primary" disabled={saving} onClick={() => save(true)}>{saving ? 'Saving…' : vendorId ? 'Send for review' : isMarketer ? (['published', 'out_of_stock'].includes(p.status) ? 'Save (stays live)' : 'Send to the founder to go live') : 'Save and publish'}</button>
         </div>
       </div>
 

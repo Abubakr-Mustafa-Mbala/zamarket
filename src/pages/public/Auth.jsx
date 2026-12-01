@@ -28,7 +28,7 @@ export function safeNext(value) {
 }
 
 export function homeFor(role) {
-  if (role === 'marketing') return '/admin/marketing'
+  if (role === 'marketing') return '/admin/marketing/inquiries'
   if (['founder', 'ops', 'finance', 'delivery'].includes(role)) return '/admin'
   if (role === 'reseller') return '/sell'
   if (role === 'vendor') return '/vendor'

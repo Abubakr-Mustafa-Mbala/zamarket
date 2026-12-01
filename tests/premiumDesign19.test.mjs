@@ -34,6 +34,6 @@ test('creative editor connects each tile to actual renderer instead of making ni
 test('marketing specialist can reach campaign launchpad, blog and SEO from workspace menu', () => {
   const shell = get('components/Shell.jsx')
   for (const segment of ['marketing/launch', 'marketing/blog', 'marketing/seo']) {
-    assert.match(shell, new RegExp(`to: '/admin/${segment}'`))
+    assert.match(shell, new RegExp(`to: '/admin/${segment}(-engine)?'`))
   }
 })

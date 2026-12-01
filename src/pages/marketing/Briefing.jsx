@@ -27,7 +27,7 @@ const usd = (n) => `US$${Number(n || 0).toFixed(2)}`
 
 export default function Briefing() {
   const toast = useToast()
-  const { profile } = useAuth()
+  const { profile, seesMoney } = useAuth()
   const [tab, setTab] = useState('briefing')
   const [days, setDays] = useState(30)
   const [day, setDay] = useState(null)
@@ -66,7 +66,7 @@ export default function Briefing() {
       <div className="wanted-stats">
         {money_ && <div><b>{money(t.earnings_attributed_month || 0, { whole: true })}</b><span>earned this month from the machine{t.goal_zmw ? ` (goal ${money(t.goal_zmw, { whole: true })}, ${goalPct}%)` : ''}</span></div>}
         <div><b>{t.attributed_paid_orders ?? 0} of {t.paid_orders ?? 0}</b><span>paid shop orders traced to an engine ({days} days)</span></div>
-        <div><b>{usd(t.cost_month_usd)}</b><span>spent this month (all engines, one limit)</span></div>
+        {seesMoney && <div><b>{usd(t.cost_month_usd)}</b><span>spent this month (all engines, one limit)</span></div>}
       </div>
       {goalPct != null && <div className="disc-bar" aria-label={`Goal ${goalPct}%`}><span style={{ width: `${goalPct}%` }} /></div>}
 
@@ -106,7 +106,7 @@ export default function Briefing() {
               </span>
             </div>
             <div className="disc-scroll"><table className="table"><thead><tr>
-              <th>Engine</th><th>What it did</th><th>Sales traced</th><th>Paid</th><th>Sales value</th>{money_ && <th>ZaMarket earned</th>}<th>Cost</th><th>Cost per paid sale</th>
+              <th>Engine</th><th>What it did</th><th>Sales traced</th><th>Paid</th><th>Sales value</th>{money_ && <th>ZaMarket earned</th>}{seesMoney && <><th>Cost</th><th>Cost per paid sale</th></>}
             </tr></thead><tbody>
               {engines.map((e) => {
                 const a = e.activity || {}; const labels = ACTIVITY[e.engine] || []
@@ -117,8 +117,10 @@ export default function Briefing() {
                     <td className="small">{[['found', 0], ['contacted', 1], ['leads', 2]].filter(([k, i]) => labels[i] && a[k] != null).map(([k, i]) => `${a[k]} ${labels[i]}`).join(' · ') || '—'}</td>
                     <td>{e.conversions}</td><td>{e.paid}</td><td>{money(e.sales, { whole: true })}</td>
                     {money_ && <td>{money(e.earnings, { whole: true })}</td>}
-                    <td>{usd(e.cost_usd)}</td>
-                    <td>{cpp == null ? '—' : usd(cpp)}{cpp != null && rev.usd_zmw_rate ? <span className="tiny muted"> (≈{money(cpp * rev.usd_zmw_rate, { whole: true })})</span> : null}</td>
+                    {seesMoney && <>
+                      <td>{usd(e.cost_usd)}</td>
+                      <td>{cpp == null ? '—' : usd(cpp)}{cpp != null && rev.usd_zmw_rate ? <span className="tiny muted"> (≈{money(cpp * rev.usd_zmw_rate, { whole: true })})</span> : null}</td>
+                    </>}
                   </tr>
                 )
               })}

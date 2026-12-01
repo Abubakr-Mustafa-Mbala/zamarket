@@ -5,6 +5,7 @@ import { money, datetime } from '../../lib/format'
 import { OUTCOME, RUN_LABEL, diagLine, followRun, runSummary } from '../../lib/machine'
 import { Loading, Empty, useToast } from '../../components/ui'
 import { waNumber } from '../../lib/phone'
+import { useAuth } from '../../lib/auth'
 
 // Lead discovery: the machine that goes out and finds buyers.
 //   Found       what it found: their own words and link, score out of 100 with
@@ -51,6 +52,7 @@ const csvRows = (text) => {
 const BLANK = { name: '', mode: 'b2c', category: 'car', offer: '', location: 'Zambia', keywords: '', intent_phrases: '', exclude: 'spares\nparts\nrental\ncar hire\nvacancy\njob', budget_max: '', every_hours: 6, max_cost_month_usd: 2, min_score: 40, status: 'active' }
 
 export default function Discovery() {
+  const { seesMoney } = useAuth()
   const toast = useToast()
   const [tab, setTab] = useState('found')
   const [filter, setFilter] = useState('open')
@@ -140,11 +142,11 @@ export default function Discovery() {
       <div className="wanted-stats">
         <div><b>{newN}</b><span>new finds{highN ? ` · ${highN} high` : ''}</span></div>
         <div><b>{camps.filter((c) => c.status === 'active').length}</b><span>campaigns running</span></div>
-        <div><b>US${data.spent.toFixed(2)}</b><span>spent this month of US${Number(s.monthly_budget_usd || 0).toFixed(2)}</span></div>
+        {seesMoney && <div><b>US${data.spent.toFixed(2)}</b><span>spent this month of US${Number(s.monthly_budget_usd || 0).toFixed(2)}</span></div>}
       </div>
-      {!s.enabled && <p className="card small" role="status">The machine is switched off. Switch it on in Settings.</p>}
+      {seesMoney && !s.enabled && <p className="card small" role="status">The machine is switched off. Switch it on in Settings.</p>}
       <div className="sr-kinds" role="tablist">
-        {[['found', 'Found'], ['campaigns', 'Campaigns'], ['add', 'Add posts'], ['sources', 'Sources'], ['runs', 'Runs'], ['settings', 'Settings']].map(([k, l]) => (
+        {[['found', 'Found'], ['campaigns', 'Campaigns'], ['add', 'Add posts'], ['sources', 'Sources'], ['runs', 'Runs'], ['settings', 'Settings']].filter(([k]) => seesMoney || k !== 'settings').map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
@@ -189,7 +191,7 @@ export default function Discovery() {
             : camps.map((c) => (
               <div key={c.id} className="wanted-card">
                 <div className="wanted-top"><b>{c.name}</b><span className="small muted">{c.status === 'active' ? `next run ${datetime(c.next_run_at)}` : 'Paused'}</span></div>
-                <p className="small">{c.mode === 'b2b' ? 'Businesses' : 'People'} · {c.category} · {c.location} · every {c.every_hours} h · up to US${Number(c.max_cost_month_usd).toFixed(2)}/month · min score {c.min_score}</p>
+                <p className="small">{c.mode === 'b2b' ? 'Businesses' : 'People'} · {c.category} · {c.location} · every {c.every_hours} h{seesMoney ? ` · up to US$${Number(c.max_cost_month_usd).toFixed(2)}/month` : ''} · min score {c.min_score}</p>
                 {data.queries ? <Phrases c={c} qs={data.queries.filter((q) => q.campaign_id === c.id)} rpc={rpc} />
                   : <p className="small muted">Phrases: {(c.intent_phrases.length ? c.intent_phrases : c.keywords).join(' · ')}</p>}
                 {c.fail_count > 0 && <p className="small" role="status">Last {c.fail_count} run{c.fail_count > 1 ? 's' : ''} failed: it waits longer before trying again. See Runs.</p>}
@@ -248,8 +250,8 @@ export default function Discovery() {
           </div>))}</div>
       )}
 
-      {tab === 'runs' && data.costs && <Costs costs={data.costs} />}
-      {tab === 'runs' && data.perf && <Performance perf={data.perf} />}
+      {tab === 'runs' && seesMoney && data.costs && <Costs costs={data.costs} />}
+      {tab === 'runs' && seesMoney && data.perf && <Performance perf={data.perf} />}
       {tab === 'runs' && (data.runs.length === 0
         ? <Empty title="No runs yet">Each search and import is recorded here with what it found and what it cost.</Empty>
         : <div className="wanted-list">{data.runs.map((r) => (
@@ -260,7 +262,7 @@ export default function Discovery() {
             {r.rejected_why && Object.keys(r.rejected_why).length > 0 && <p className="small muted">Dropped: {Object.entries(r.rejected_why).map(([k, n]) => `${n} ${DROP[k] || k}`).join(', ')}</p>}
             {r.diag?.why && Object.keys(r.diag.why).length > 0 && !r.rejected_why && <p className="small muted">Dropped: {Object.entries(r.diag.why).map(([k, n]) => `${n} ${DROP[k] || k}`).join(', ')}</p>}
             {r.diag?.campaign_rests && <p className="small" role="status">{r.diag.campaign_rests}</p>}
-            <p className="small muted">{r.status === 'running' ? `Reserved US$${Number(r.reserved_usd ?? r.cost_usd ?? 0).toFixed(4)}` : `Cost about US$${Number(r.cost_usd || 0).toFixed(4)}${r.cost_basis === 'reserved' ? ' (no usage figures came back, so the reserved amount is counted: it may have been billed)' : r.cost_basis === 'free' ? ' (free source)' : r.reserved_usd != null && Number(r.reserved_usd) !== Number(r.cost_usd) ? ` (reserved US$${Number(r.reserved_usd).toFixed(4)} before it ran${r.diag?.overran_reservation_by ? `; over by US$${Number(r.diag.overran_reservation_by).toFixed(4)}` : ''})` : ''}`}</p>
+            {seesMoney && <p className="small muted">{r.status === 'running' ? `Reserved US$${Number(r.reserved_usd ?? r.cost_usd ?? 0).toFixed(4)}` : `Cost about US$${Number(r.cost_usd || 0).toFixed(4)}${r.cost_basis === 'reserved' ? ' (no usage figures came back, so the reserved amount is counted: it may have been billed)' : r.cost_basis === 'free' ? ' (free source)' : r.reserved_usd != null && Number(r.reserved_usd) !== Number(r.cost_usd) ? ` (reserved US$${Number(r.reserved_usd).toFixed(4)} before it ran${r.diag?.overran_reservation_by ? `; over by US$${Number(r.diag.overran_reservation_by).toFixed(4)}` : ''})` : ''}`}</p>}
           </div>))}</div>)}
 
       {tab === 'settings' && (() => {
@@ -305,7 +307,7 @@ export default function Discovery() {
             <label><span>Skip posts with these words (one per line)</span><textarea className="input" rows={3} value={edit.exclude} onChange={(e) => setEdit({ ...edit, exclude: e.target.value })} /></label>
             <div className="disc-weights">
               <label><span>Every (hours)</span><input className="input" type="number" min="1" max="168" value={edit.every_hours} onChange={(e) => setEdit({ ...edit, every_hours: e.target.value })} /></label>
-              <label><span>Max US$/month</span><input className="input" type="number" min="0" max="100" step="0.5" value={edit.max_cost_month_usd} onChange={(e) => setEdit({ ...edit, max_cost_month_usd: e.target.value })} /></label>
+              {seesMoney && <label><span>Max US$/month</span><input className="input" type="number" min="0" max="100" step="0.5" value={edit.max_cost_month_usd} onChange={(e) => setEdit({ ...edit, max_cost_month_usd: e.target.value })} /></label>}
               <label><span>Keep from score</span><input className="input" type="number" min="0" max="100" value={edit.min_score} onChange={(e) => setEdit({ ...edit, min_score: e.target.value })} /></label>
             </div>
             <div className="fm-actions"><button className="btn primary">Save</button><button type="button" className="btn ghost" onClick={() => setEdit(null)}>Cancel</button></div>

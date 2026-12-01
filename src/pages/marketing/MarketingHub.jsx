@@ -21,6 +21,9 @@ import Abm from './Abm'
 import SeoEngine from './SeoEngine'
 import Briefing from './Briefing'
 import Inquiries from './Inquiries'
+import Sales from './Sales'
+import MkPartners from './MkPartners'
+import MyRole from './MyRole'
 import GrowthDesk from './GrowthDesk'
 import Giveaways from './Giveaways'
 import StartHere from './StartHere'
@@ -36,15 +39,23 @@ import Launchpad from './Launchpad'
 import Coupons from './Coupons'
 import { Campaigns, AdRequests, SpendAndSources } from '../admin/Growth'
 
+// Tools about money going out (spend, coupons, referral rewards) are for the founder.
+function useToolOk() { const { seesMoney } = useAuth(); return (t) => seesMoney || !t.money }
+
+const MONEY_SECTIONS = ['spend', 'coupons', 'referrals']
+
 const SECTIONS = [
-  ['', 'Overview'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['inquiries', 'Inquiries'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['discovery', 'Lead discovery'], ['abm', 'Business accounts (ABM)'], ['seo-engine', 'SEO and backlinks'], ['briefing', 'Briefing and results'], ['campaigns', 'Campaigns'], ['content', 'Content'],
+  ['', 'Overview'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['inquiries', 'Inquiries'], ['sales', 'Sales'], ['partners', 'Affiliates & sellers'], ['role', 'Your role'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['discovery', 'Lead discovery'], ['abm', 'Business accounts (ABM)'], ['seo-engine', 'SEO and backlinks'], ['briefing', 'Briefing and results'], ['campaigns', 'Campaigns'], ['content', 'Content'],
   ['magnets', 'Lead magnets'], ['referrals', 'Referrals'], ['requests', 'Vendor requests'], ['spend', 'Ad spend'],
 ]
 
 export default function MarketingHub() {
   const { section = '' } = useParams()
+  const ok = useToolOk()
+  const { seesMoney } = useAuth()
   if (!SECTIONS.some(([k]) => k === section)) return <Navigate to="/admin/marketing" replace />
-  const Page = { '': GrowthCentre, growth: GrowthDesk, giveaways: Giveaways, start: StartHere, 'front-page': FrontPage, featured: Featured, proof: Proof, creatives: Creatives, funnels: Funnels, blog: Blog, launch: Launchpad, coupons: Coupons, seo: Seo, coverage: Coverage, today: Today, inquiries: Inquiries, leads: Leads, wanted: Wanted, discovery: Discovery, abm: Abm, 'seo-engine': SeoEngine, briefing: Briefing, campaigns: Campaigns, content: Content, magnets: Magnets, referrals: Referrals, requests: AdRequests, spend: SpendAndSources }[section]
+  if (!seesMoney && MONEY_SECTIONS.includes(section)) return <Navigate to="/admin/marketing" replace />
+  const Page = { '': GrowthCentre, growth: GrowthDesk, giveaways: Giveaways, start: StartHere, 'front-page': FrontPage, featured: Featured, proof: Proof, creatives: Creatives, funnels: Funnels, blog: Blog, launch: Launchpad, coupons: Coupons, seo: Seo, coverage: Coverage, today: Today, inquiries: Inquiries, sales: Sales, partners: MkPartners, role: MyRole, leads: Leads, wanted: Wanted, discovery: Discovery, abm: Abm, 'seo-engine': SeoEngine, briefing: Briefing, campaigns: Campaigns, content: Content, magnets: Magnets, referrals: Referrals, requests: AdRequests, spend: SpendAndSources }[section]
   if (!section) return <div className="gc"><Page /></div>
   const heading = SECTIONS.find(([k]) => k === section)[1]
   const where = workspaceOfSection(section)
@@ -63,7 +74,7 @@ export default function MarketingHub() {
         </div>
         {ws && (
           <nav className="gc-ws-tabs" aria-label={`${ws.name} tools`}>
-            {ws.tools.map((t) => (t.to.startsWith('/admin/marketing/') ? <NavLink key={t.key} to={t.to}>{t.name}</NavLink> : <Link key={t.key} to={t.to}>{t.name}</Link>))}
+            {ws.tools.filter(ok).map((t) => (t.to.startsWith('/admin/marketing/') ? <NavLink key={t.key} to={t.to}>{t.name}</NavLink> : <Link key={t.key} to={t.to}>{t.name}</Link>))}
             <Link to="/admin/marketing#tools" className="gc-ws-all">All tools</Link>
           </nav>
         )}
@@ -90,6 +101,9 @@ const SECTION_HELP = {
   today: 'Your checklist for today. Do the work, watch the numbers move.',
   leads: 'Everyone who showed interest. Call, message, follow up, win.',
   wanted: 'Find my car and Find my product: what buyers asked for, what matched, and what to source.',
+  sales: 'Orders and sales by day, by channel and by product, and the latest orders.',
+  partners: 'Approve new affiliates and sellers, and see what each affiliate is selling.',
+  role: 'The Marketing manager role: what to do each day and week, what needs the founder, and how we work.',
   inquiries: 'The number to grow: inquiries per day, where they came from (Google ads, Facebook, search, WhatsApp…), what each channel cost per inquiry, and who to call today.',
   briefing: 'The acquisition machine in one place: the daily briefing, every paid sale traced to the engine that brought it, earnings, costs and the automatic jobs.',
   'seo-engine': 'Bringing in people who search: landing pages on real stock, keywords, daily page checks, Search Console, backlinks.',
@@ -119,6 +133,7 @@ function useNarrow(max = 760) {
 
 // A single workspace on its own screen: its tools and nothing else.
 function WorkspaceScreen({ w, onBack }) {
+  const ok = useToolOk()
   useEffect(() => { window.scrollTo({ top: 0 }) }, [w.key])
   return (
     <div className={`gc-ws-screen tone-${w.tone}`}>
@@ -128,7 +143,7 @@ function WorkspaceScreen({ w, onBack }) {
         <span><h1>{w.name}</h1><p>{w.blurb}</p></span>
       </header>
       <div className="gc-ws-screen-tools">
-        {w.tools.map((t) => <ToolLink key={t.key} t={t} withDesc />)}
+        {w.tools.filter(ok).map((t) => <ToolLink key={t.key} t={t} withDesc />)}
       </div>
     </div>
   )
@@ -138,7 +153,8 @@ function GrowthCentre() {
   const [params, setParams] = useSearchParams()
   const [find, setFind] = useState('')
   const wsKey = params.get('ws') || ''
-  const found = useMemo(() => searchTools(find), [find])
+  const ok = useToolOk()
+  const found = useMemo(() => searchTools(find).filter(ok), [find, ok])
   const narrow = useNarrow()
   const openWs = (k) => {
     const next = new URLSearchParams(params)
@@ -190,8 +206,8 @@ function GrowthCentre() {
               <span className="gc-ws-go"><GIcon name="chevron" size={18} /></span>
             </button>
             <div className="gc-ws-tools">
-              <button type="button" className="gc-ws-count" onClick={() => openWs(w.key)}>{w.tools.length} tools</button>
-              {w.tools.map((t) => <Link key={t.key} to={t.to}>{t.name}</Link>)}
+              <button type="button" className="gc-ws-count" onClick={() => openWs(w.key)}>{w.tools.filter(ok).length} tools</button>
+              {w.tools.filter(ok).map((t) => <Link key={t.key} to={t.to}>{t.name}</Link>)}
             </div>
           </article>
         ))}
@@ -209,14 +225,14 @@ function GrowthCentre() {
           <Overview />
           <section className="gc-panel" id="tools">
             <div className="gc-panel-head">
-              <h2><GIcon name="layers" /> {wsKey ? `${shown[0].name} tools` : `All marketing tools (${ALL_TOOLS.length})`}</h2>
+              <h2><GIcon name="layers" /> {wsKey ? `${shown[0].name} tools` : `All marketing tools (${ALL_TOOLS.filter(ok).length})`}</h2>
               {wsKey && <button type="button" className="gc-link" onClick={() => openWs('')}>Show all</button>}
             </div>
             <div className={`gc-tool-cols ${wsKey ? 'one' : ''}`}>
               {shown.map((w) => (
                 <div key={w.key} className={`gc-tool-col tone-${w.tone}`}>
-                  <div className="gc-tool-col-head"><GIcon name={w.icon} /><b>{w.name}</b><small>{w.tools.length}</small></div>
-                  {w.tools.map((t) => <ToolLink key={t.key} t={t} withDesc={!!wsKey} />)}
+                  <div className="gc-tool-col-head"><GIcon name={w.icon} /><b>{w.name}</b><small>{w.tools.filter(ok).length}</small></div>
+                  {w.tools.filter(ok).map((t) => <ToolLink key={t.key} t={t} withDesc={!!wsKey} />)}
                 </div>
               ))}
             </div>
@@ -276,6 +292,7 @@ function VisitorsSnapshot() {
 // ---------------- Overview: what marketing brought in ----------------
 const CHANNEL_COLORS = ['#A892FF', '#F472B6', '#38BDF8', '#F5B53F', '#34D399', '#FB7185', '#C084FC']
 function Overview() {
+  const { seesMoney } = useAuth()
   const [range, setRange] = useRange('30d')
   const { data, loading, error } = useData(() => q(supabase.rpc('marketing_overview', { p_from: range.from, p_to: range.to })), [range.from, range.to])
   const d = data && data.channels ? {
@@ -299,8 +316,13 @@ function Overview() {
             <Stat icon="users" tone="violet" label="Leads" value={num(d.leads)} sub={`${num(d.engaged)} engaged`} to="/admin/marketing/leads" />
             <Stat icon="trophy" tone="amber" label="Customers won" value={num(d.won)} sub={d.leads ? `${Math.round((d.won / d.leads) * 100)}% of leads` : 'from leads'} />
             <Stat icon="cart" tone="pink" label="Sales from marketing" value={money(d.marketing_sales, { whole: true })} sub={d.all_sales ? `${Math.round((d.marketing_sales / d.all_sales) * 100)}% of all sales` : `${num(d.marketing_orders)} orders`} />
-            <Stat icon="wallet" tone="blue" label="Advertising spend" value={money(d.spend, { whole: true })} sub={roas ? `${roas.toFixed(1)}× back in sales` : 'Log spend to see returns'} to="/admin/marketing/spend" />
-            <Stat icon="target" tone="green" label="Cost per customer" value={cpc ? money(cpc, { whole: true }) : '—'} sub="spend ÷ customers won" />
+            {seesMoney ? <>
+              <Stat icon="wallet" tone="blue" label="Advertising spend" value={money(d.spend, { whole: true })} sub={roas ? `${roas.toFixed(1)}× back in sales` : 'Log spend to see returns'} to="/admin/marketing/spend" />
+              <Stat icon="target" tone="green" label="Cost per customer" value={cpc ? money(cpc, { whole: true }) : '—'} sub="spend ÷ customers won" />
+            </> : <>
+              <Stat icon="cart" tone="blue" label="Orders from marketing" value={num(d.marketing_orders)} sub={`${num(d.requests)} vendor ad requests`} />
+              <Stat icon="target" tone="green" label="Affiliates active" value={num(d.resellers.active)} sub={`${num(d.resellers.applied)} applied`} to="/admin/marketing/partners" />
+            </>}
           </div>
         )}
       </section>
@@ -313,7 +335,7 @@ function Overview() {
               <AttnCard to="/admin/marketing/today" icon="bell" n={num(d.due)} label="Follow-ups due" hot={d.due > 0} />
               <AttnCard to="/admin/marketing/leads" icon="userPlus" n={num(d.untouched)} label="New leads not contacted" hot={d.untouched > 0} />
               <AttnCard to="/admin/marketing/requests" icon="store" n={num(d.requests)} label="Vendor ad requests" hot={d.requests > 0} />
-              <AttnCard to="/admin/marketing/referrals" icon="coins" n={money(d.referrals.owed, { whole: true })} label="Referral rewards to pay" hot={d.referrals.owed > 0} />
+              {seesMoney && <AttnCard to="/admin/marketing/referrals" icon="coins" n={money(d.referrals.owed, { whole: true })} label="Referral rewards to pay" hot={d.referrals.owed > 0} />}
             </div>
           </section>
 
@@ -328,11 +350,11 @@ function Overview() {
             {channels.length ? (
               <div className="gc-table-wrap">
                 <table className="gc-table gc-channels">
-                  <thead><tr><th>Channel</th><th>Leads</th><th>Engaged</th><th>Won</th><th>Orders</th><th>Sales</th><th>Spend</th></tr></thead>
+                  <thead><tr><th>Channel</th><th>Leads</th><th>Engaged</th><th>Won</th><th>Orders</th><th>Sales</th>{seesMoney && <th>Spend</th>}</tr></thead>
                   <tbody>{channels.map((c, i) => (
                     <tr key={c.channel}>
                       <td><span className="gc-ch"><i style={{ background: CHANNEL_COLORS[i % CHANNEL_COLORS.length] }} /><span><b>{CHANNELS[c.channel]?.label || title(c.channel)}</b><small>{CHANNELS[c.channel]?.hint}</small></span></span></td>
-                      <td>{num(c.leads)}</td><td>{num(c.engaged)}</td><td>{num(c.won)}</td><td>{num(c.orders)}</td><td>{money(c.sales)}</td><td>{c.spend ? money(c.spend) : '—'}</td>
+                      <td>{num(c.leads)}</td><td>{num(c.engaged)}</td><td>{num(c.won)}</td><td>{num(c.orders)}</td><td>{money(c.sales)}</td>{seesMoney && <td>{c.spend ? money(c.spend) : '—'}</td>}
                     </tr>
                   ))}</tbody>
                 </table>

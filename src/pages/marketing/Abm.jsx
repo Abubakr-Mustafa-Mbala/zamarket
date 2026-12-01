@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../lib/auth'
 import { useData } from '../../lib/useData'
 import { datetime } from '../../lib/format'
 import { Loading, Empty, useToast } from '../../components/ui'
@@ -44,6 +45,7 @@ const csvRows = (text) => {
 }
 
 export default function Abm() {
+  const { seesMoney, isMarketer } = useAuth()
   const toast = useToast()
   const [tab, setTab] = useState('accounts')
   const [filter, setFilter] = useState('todo')
@@ -129,7 +131,7 @@ export default function Abm() {
           {data.profiles.map((p) => (
             <div key={p.id} className="wanted-card">
               <div className="wanted-top"><b>{p.name}</b><span className="small muted">{p.status === 'active' ? `next step ${datetime(p.next_run_at)}` : 'Paused'}</span></div>
-              <p className="small">{p.area} · {p.kinds.length} kinds of business · every {p.every_hours} h · research up to US${Number(p.max_cost_month_usd).toFixed(2)}/month</p>
+              <p className="small">{p.area} · {p.kinds.length} kinds of business · every {p.every_hours} h{seesMoney ? ` · research up to US$${Number(p.max_cost_month_usd).toFixed(2)}/month` : ''}</p>
               <p className="small muted">Ask for: {p.roles.join(', ') || '—'}</p>
               {p.fail_count > 0 && <p className="small" role="status">The last {p.fail_count} step{p.fail_count > 1 ? 's' : ''} failed: it waits longer before trying again. See Lead discovery → Runs.</p>}
               <div className="fm-actions">
@@ -204,7 +206,7 @@ export default function Abm() {
             <label><span>Rule out businesses with these words</span><textarea className="input" rows={2} value={edit.disqualify} onChange={(e) => setEdit({ ...edit, disqualify: e.target.value })} /></label>
             <div className="disc-weights">
               <label><span>Every (hours)</span><input className="input" type="number" min="1" max="336" value={edit.every_hours} onChange={(e) => setEdit({ ...edit, every_hours: e.target.value })} /></label>
-              <label><span>Research max US$/month</span><input className="input" type="number" min="0" max="100" step="0.5" value={edit.max_cost_month_usd} onChange={(e) => setEdit({ ...edit, max_cost_month_usd: e.target.value })} /></label>
+              {seesMoney && <label><span>Research max US$/month</span><input className="input" type="number" min="0" max="100" step="0.5" value={edit.max_cost_month_usd} onChange={(e) => setEdit({ ...edit, max_cost_month_usd: e.target.value })} /></label>}
             </div>
             <div className="fm-actions"><button className="btn primary">Save</button><button type="button" className="btn ghost" onClick={() => setEdit(null)}>Cancel</button></div>
           </form>
@@ -251,6 +253,8 @@ function WeeklyMap({ map, reload }) {
 }
 
 function AccountSheet({ a, people = [], acts, profile, rpc, onClose }) {
+  const { role } = useAuth()
+  const canApprove = role === 'founder' || role === 'ops'
   const [draft, setDraft] = useState(a.draft || '')
   const [person, setPerson] = useState(null)
   const [adj, setAdj] = useState({ n: a.adjust || 0, note: '' })
@@ -306,7 +310,9 @@ function AccountSheet({ a, people = [], acts, profile, rpc, onClose }) {
             <label className="small"><b>First message</b> (facts only; edit freely)<textarea className="input" rows={7} value={draft} onChange={(e) => setDraft(e.target.value)} /></label>
             <div className="fm-actions">
               {draft !== a.draft && <button type="button" className="btn small" onClick={() => rpc('save_account_draft', { p_id: a.id, p_draft: draft }, 'Message saved.')}>Save message</button>}
-              {['discovered', 'researched', 'approved', 'channel_verified', 'message_ready'].includes(a.stage) && <button type="button" className="btn primary small" onClick={() => rpc('set_account_stage', { p_id: a.id, p_stage: 'outreach_approved' }, 'Approved. Now send it: email from here, or WhatsApp / call yourself.')}>Approve message</button>}
+              {['discovered', 'researched', 'approved', 'channel_verified', 'message_ready'].includes(a.stage) && (canApprove
+                ? <button type="button" className="btn primary small" onClick={() => rpc('set_account_stage', { p_id: a.id, p_stage: 'outreach_approved' }, 'Approved. Now send it: email from here, or WhatsApp / call yourself.')}>Approve message</button>
+                : <span className="small muted">Edit the message until it's right. The founder approves it before it's sent.</span>)}
               {['outreach_approved', 'sent', 'follow_up'].includes(a.stage) && a.email && <button type="button" className="btn primary small" onClick={() => rpc('email_account', { p_id: a.id }, `Queued to ${a.email}. A follow-up reminder is set.`)}>Email it to {a.email}</button>}
               {['outreach_approved', 'sent', 'follow_up'].includes(a.stage) && phoneOk && <a className="btn small" href={`https://wa.me/${waNumber(a.phone)}?text=${encodeURIComponent(draft)}`} target="_blank" rel="noreferrer">Open WhatsApp</a>}
               {a.stage === 'outreach_approved' && <button type="button" className="btn small" onClick={() => rpc('set_account_stage', { p_id: a.id, p_stage: 'sent' }, 'Marked as sent. Follow-up reminder set.')}>I sent it</button>}

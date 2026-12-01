@@ -6,6 +6,7 @@ import { money, datetime, date } from '../../lib/format'
 import { prettyPhone, waNumber } from '../../lib/phone'
 import { Loading, useToast } from '../../components/ui'
 import { inqLabel, PAID, setupSteps, barHeights, perInquiry } from '../../lib/inquiries'
+import { useAuth } from '../../lib/auth'
 
 // Inquiries: the number to grow. One screen for every morning:
 //   how many people asked yesterday and today, and where they came from;
@@ -31,6 +32,7 @@ async function callDiscover(body) {
 
 export default function Inquiries() {
   const toast = useToast()
+  const { seesMoney } = useAuth()
   const [days, setDays] = useState(14)
   const [busy, setBusy] = useState('')
   const [spend, setSpend] = useState({ day: new Date().toISOString().slice(0, 10), amount: '', clicks: '' })
@@ -45,7 +47,7 @@ export default function Inquiries() {
   if (error) return <div className="card" role="alert"><strong>This could not be loaded.</strong><p className="small muted">{error}</p><button type="button" className="btn small" onClick={reload}>Try again</button></div>
 
   const heights = barHeights(r.daily, r.goal)
-  const steps = setupSteps(r)
+  const steps = setupSteps(r).filter((x) => seesMoney || !['rate', 'google'].includes(x.key))
   const todo = steps.filter((s) => !s.done)
   const adSpend = (r.channels || []).filter((c) => PAID.has(c.channel)).reduce((t, c) => t + Number(c.spend || 0), 0)
   const adInq = (r.channels || []).filter((c) => PAID.has(c.channel)).reduce((t, c) => t + Number(c.inquiries || 0), 0)
@@ -82,7 +84,9 @@ export default function Inquiries() {
       <div className="wanted-stats">
         <div><b>{r.today} <small className="muted">/ {r.goal}</small></b><span>inquiries today (goal {r.goal} a day)</span></div>
         <div><b>{r.yesterday}</b><span>yesterday</span></div>
-        <div><b>{adInq ? money(perInquiry(adSpend, adInq), { whole: true }) : '—'}</b><span>{adSpend ? `cost per inquiry from ads (${money(adSpend, { whole: true })} spent, ${days} days)` : 'cost per inquiry from ads (no ad spend yet)'}</span></div>
+        {seesMoney
+          ? <div><b>{adInq ? money(perInquiry(adSpend, adInq), { whole: true }) : '—'}</b><span>{adSpend ? `cost per inquiry from ads (${money(adSpend, { whole: true })} spent, ${days} days)` : 'cost per inquiry from ads (no ad spend yet)'}</span></div>
+          : <div><b>{adInq}</b><span>from ads in {days} days</span></div>}
       </div>
 
       <div className="card stack">
@@ -107,9 +111,9 @@ export default function Inquiries() {
       </div>
 
       <div className="card stack">
-        <b>Where they came from, and what it cost</b>
+        <b>{seesMoney ? 'Where they came from, and what it cost' : 'Where they came from'}</b>
         <div className="disc-scroll"><table className="table"><thead><tr>
-          <th>Channel</th><th>Inquiries</th><th>Orders</th>{r.can_see_money && <th>Sales</th>}<th>Spend</th><th>Per inquiry</th><th>Per order</th>
+          <th>Channel</th><th>Inquiries</th><th>Orders</th>{r.can_see_money && <th>Sales</th>}{seesMoney && <><th>Spend</th><th>Per inquiry</th><th>Per order</th></>}
         </tr></thead><tbody>
           {(r.channels || []).length === 0 && <tr><td colSpan={7} className="muted">No inquiries yet in this period.</td></tr>}
           {(r.channels || []).map((c) => (
@@ -117,9 +121,11 @@ export default function Inquiries() {
               <td>{inqLabel(c.channel)}{PAID.has(c.channel) && <span className="badge small"> paid</span>}{c.chats_from_ads > 0 && <div className="tiny muted">{c.chats_from_ads} WhatsApp chats started by the ads</div>}</td>
               <td>{c.inquiries}</td><td>{c.orders}</td>
               {r.can_see_money && <td>{money(c.revenue || 0, { whole: true })}</td>}
-              <td>{c.spend != null ? money(c.spend, { whole: true }) : '—'}</td>
-              <td>{c.per_inquiry != null ? money(c.per_inquiry, { whole: true }) : '—'}</td>
-              <td>{c.per_order != null ? money(c.per_order, { whole: true }) : '—'}</td>
+              {seesMoney && <>
+                <td>{c.spend != null ? money(c.spend, { whole: true }) : '—'}</td>
+                <td>{c.per_inquiry != null ? money(c.per_inquiry, { whole: true }) : '—'}</td>
+                <td>{c.per_order != null ? money(c.per_order, { whole: true }) : '—'}</td>
+              </>}
             </tr>
           ))}
         </tbody></table></div>
@@ -191,13 +197,13 @@ export default function Inquiries() {
           ))}
         </ol>
         <div className="inq-forms">
-          <form className="stack sr-form" onSubmit={logSpend}>
+          {seesMoney && <form className="stack sr-form" onSubmit={logSpend}>
             <b className="small">Log Google Ads spend</b>
             <label><span className="small">Date (or the last day of the week)</span><input className="input" type="date" value={spend.day} onChange={(e) => setSpend({ ...spend, day: e.target.value })} /></label>
             <label><span className="small">Amount in kwacha</span><input className="input" type="number" min="0" step="0.01" value={spend.amount} onChange={(e) => setSpend({ ...spend, amount: e.target.value })} placeholder="e.g. 81" /></label>
             <label><span className="small">Clicks (optional)</span><input className="input" type="number" min="0" value={spend.clicks} onChange={(e) => setSpend({ ...spend, clicks: e.target.value })} /></label>
             <button className="btn small primary" disabled={!!busy}>{busy === 'spend' ? 'Saving…' : 'Save spend'}</button>
-          </form>
+          </form>}
           <form className="stack sr-form" onSubmit={saveGoal}>
             <b className="small">Daily inquiry goal</b>
             <label><span className="small">Inquiries a day</span><input className="input" type="number" min="1" max="1000" value={goal} placeholder={String(r.goal)} onChange={(e) => setGoal(e.target.value)} /></label>

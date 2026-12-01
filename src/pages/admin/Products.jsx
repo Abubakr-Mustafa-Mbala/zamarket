@@ -22,7 +22,7 @@ export const effectiveCost = (p) => (p.cost_override != null ? n(p.cost_override
 export default function Products() {
   const nav = useNavigate()
   const DEPARTMENTS = useDepartments()
-  const { advanced, settings, isStaff, isFounder } = useAuth()
+  const { advanced, settings, isStaff, isFounder, seesMoney, isMarketer } = useAuth()
   const [edit, setEdit] = useState(null)
   const [tab, setTab] = useState('founder')
   const { data, loading, error, reload } = useData(() => q(supabase.from('products').select('*,vendor:vendors(business_name)').order('created_at', { ascending: false })).then((rows) => (rows || []).filter((p) => !p.lunch_only)), [])
@@ -39,14 +39,14 @@ export default function Products() {
   return (
     <div className="stack">
       <div className="page-head">
-        <div><h1>Products</h1><p>What we sell, what it really costs, and what's left.</p></div>
+        <div><h1>Products</h1><p>{seesMoney ? 'What we sell, what it really costs, and what\'s left.' : 'What we sell. Add new listings and make every one clear, honest and well photographed.'}</p></div>
         <div className="btn-row">
           {isFounder && <SampleButton onDone={reload} />}
           <Link className="btn" to="/admin/vehicles/new">List a vehicle</Link>
           <button className="btn primary" onClick={() => setEdit({ owner_type: 'founder', status: 'draft', benefits: [], images: [], faqs: [] })}>Add product</button>
         </div>
       </div>
-      <Tabs tabs={[['founder', 'Our products'], ['listed', `Listed for owners${listed.length ? ` (${listed.length})` : ''}`], ['vendor', 'Vendor products'], ['review', `To review${submitted ? ` (${submitted})` : ''}`]]} value={tab} onChange={setTab} />
+      <Tabs tabs={[['founder', 'Our products'], ['listed', `Listed for owners${listed.length ? ` (${listed.length})` : ''}`], ['vendor', 'Vendor products'], ['review', isMarketer ? `Waiting for the founder${submitted ? ` (${submitted})` : ''}` : `To review${submitted ? ` (${submitted})` : ''}`]]} value={tab} onChange={setTab} />
       {tab === 'listed' && <p className="small muted">Vehicles and items we list for people who have not joined as sellers. They belong to the owner: ZaMarket only earns the agreed fee when one sells, so they are never counted as our stock or our money. Tap one to set whose it is.</p>}
       <div className="card between" style={{ gap: 12, flexWrap: 'wrap' }}>
         <div><strong>Listing quality check</strong><p className="muted small">{needsContent.length} products may need a title, description, image, or valid price.</p></div>
@@ -57,17 +57,20 @@ export default function Products() {
         <Table
           rows={visibleRows}
           onRow={(p) => (p.offering_type === 'vehicle' ? nav(`/admin/vehicles/${p.id}`) : setEdit(p))}
-          empty={tab === 'review' ? 'No vendor products waiting for review' : 'No products yet'}
+          empty={tab === 'review' ? (isMarketer ? 'Nothing waiting for the founder' : 'No vendor products waiting for review') : 'No products yet'}
           cols={[
             { key: 'name', label: 'Product', render: (p) => <div className="pr-row">{p.images?.[0] ? <img className="pr-row-thumb" src={p.images[0]} alt="" loading="lazy" /> : <span className="pr-row-thumb empty" aria-hidden>?</span>}<div><div className="strong">{p.name}</div><div className="tiny muted">{p.vendor?.business_name || p.category || ''}</div>{['suspended', 'rejected'].includes(p.status) && p.rejection_reason && <div className="tiny bad">{p.rejection_reason}</div>}</div></div> },
             { key: 'status', label: 'Status', render: (p) => <Badge status={p.status}>{PRODUCT_WORD[p.status]}</Badge> },
             { key: 'price', label: 'Price', num: true, render: (p) => money(p.price) },
-            ...(tab === 'founder' ? [
+            ...(tab === 'founder' && seesMoney ? [
               { key: 'cost', label: 'Cost', num: true, render: (p) => money(effectiveCost(p)) },
               { key: 'margin', label: 'Margin', num: true, render: (p) => { const m = margin(p.price, effectiveCost(p)); return <span className={m < n(settings.target_margin_pct) ? 'warn' : 'ok'}>{pct(m)}</span> } },
               { key: 'stock', label: 'Stock', num: true, render: (p) => <span className={p.stock_available <= 3 ? 'warn' : ''}>{p.stock_available}</span> },
             ] : []),
-            ...(tab === 'listed' ? [
+            ...(tab === 'founder' && !seesMoney ? [
+              { key: 'stock', label: 'Stock', num: true, render: (p) => <span className={p.stock_available <= 3 ? 'warn' : ''}>{p.stock_available}</span> },
+            ] : []),
+            ...(tab === 'listed' && seesMoney ? [
               { key: 'owner', label: 'Owner', render: (p) => p.third_party_owner ? p.third_party_owner : <span className="warn">Not set</span> },
               { key: 'fee', label: 'Our fee', num: true, render: (p) => (p.deal_fee_pct != null ? `${n(p.deal_fee_pct)}%` : '—') },
             ] : []),
@@ -115,7 +118,7 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
   const vendorProfile = me?.partner || null
   const DEPARTMENTS = useDepartments()
   const toast = useToast()
-  const { settings, advanced, user, isStaff } = useAuth()
+  const { settings, advanced, user, isStaff, isMarketer } = useAuth()
   const [p, setP] = useState({ ...product, benefits_text: (product.benefits || []).join('\n'), images_text: (product.images || []).join('\n'), faqs_text: (product.faqs || []).map((f) => `${f.q} | ${f.a}`).join('\n'), seo_title: product.page?.seo?.title || '', seo_description: product.page?.seo?.description || '', fulfilment: product.fulfilment || 'in_stock', lead_time_days: product.lead_time_days ?? 0, time_slots_text: (product.time_slots || []).join(', '), service_location: product.service_location || 'at_seller', slot_capacity: product.slot_capacity ?? 1, order_days: product.order_days || [], options_text: (product.options || []).map((o) => `${o.name}: ${(o.choices || []).join(', ')}`).join('\n') })
   const [calc, setCalc] = useState({ mode: 'markup', value: settings.target_markup_pct ?? 50 })
   const [uploading, setUploading] = useState(false)
@@ -170,9 +173,15 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
       ...extra,
     }
     if (isNew) { row.owner_type = vendorMode ? 'vendor' : 'founder'; row.created_by = user.id; if (vendorMode) row.vendor_id = vendorMode }
+    // The manager never sends money fields: commission, costs and the seller's take are the founder's.
+    if (isMarketer) {
+      for (const k of ['vendor_price', 'cost_override', 'packaging_cost', 'commission_type', 'commission_value']) delete row[k]
+      if (p.owner_type === 'vendor') delete row.price
+      if (!['draft', 'submitted', 'out_of_stock', 'published'].includes(row.status) || (row.status === 'published' && !['published', 'out_of_stock'].includes(product.status))) row.status = isNew ? 'draft' : product.status
+    }
     const res = isNew ? await supabase.from('products').insert(row) : await supabase.from('products').update(row).eq('id', p.id)
     if (res.error) return toast(res.error.message, true)
-    toast({ published: 'Live in the marketplace', submitted: 'Sent for review', suspended: 'On hold. Hidden from shoppers.', rejected: 'Sent back to the seller' }[status] || 'Saved')
+    toast({ published: 'Live in the marketplace', submitted: isMarketer ? 'Sent to the founder to set the commission and put it live' : 'Sent for review', suspended: 'On hold. Hidden from shoppers.', rejected: 'Sent back to the seller' }[status] || 'Saved')
     onDone()
   }
 
@@ -232,7 +241,7 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
                 options={sections.map((x) => [x.id, x.name])} />
             </Field>
           )}
-          <Field label="Status">{vendorMode ? <Badge status={p.status}>{PRODUCT_WORD[p.status]}</Badge> : <Select value={p.status} onChange={set('status')} options={['draft', 'submitted', 'approved', 'published', 'rejected', 'out_of_stock', 'suspended']} />}</Field>
+          <Field label="Status">{vendorMode || isMarketer ? <Badge status={p.status}>{PRODUCT_WORD[p.status]}</Badge> : <Select value={p.status} onChange={set('status')} options={['draft', 'submitted', 'approved', 'published', 'rejected', 'out_of_stock', 'suspended']} />}</Field>
           {vendorMode && takeHomePricing ? (
             <Field label="What you want to receive" span
               hint="Type what you want in your pocket for one of these. ZaMarket works out the price the customer pays.">
@@ -319,7 +328,7 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
             <VendorMath price={p.price} vendor={vendorProfile} onUsePrice={(v) => set('price')(String(v))} />
           </div>
         )}
-        {!vendorMode && (
+        {!vendorMode && !isMarketer && (
           <div className="card flat">
             <div className="between mb"><h3>Economics</h3><Light tone={lt.tone} label={lt.label} /></div>
             <div className="grid-2 tight">
@@ -378,8 +387,11 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
           <button className="btn primary">{isNew ? 'Create' : 'Save changes'}</button>
           {!isNew && !vendorMode && <a className="btn" href={`/admin/products/${p.id}/page`}>Design the page</a>}
           {vendorMode && p.status !== 'published' && <button type="button" className="btn" onClick={() => save('submitted')}>Save and send for review</button>}
-          {!vendorMode && p.status !== 'published' && p.status !== 'submitted' && <button type="button" className="btn copper" onClick={() => save('published')}>Save and publish</button>}
-          {!isNew && <button type="button" className="btn danger" onClick={remove} disabled={removing}>
+          {!vendorMode && !isMarketer && p.status !== 'published' && (p.status !== 'submitted' || p.owner_type === 'founder') && <button type="button" className="btn copper" onClick={() => save('published')}>Save and publish</button>}
+          {isMarketer && ['draft', 'rejected'].includes(p.status || 'draft') && <button type="button" className="btn copper" onClick={() => save('submitted')}>Send to the founder to go live</button>}
+          {isMarketer && p.status === 'published' && <button type="button" className="btn" onClick={() => save('out_of_stock')}>Mark sold out</button>}
+          {isMarketer && p.status === 'out_of_stock' && <button type="button" className="btn" onClick={() => save('published')}>Back in stock</button>}
+          {!isNew && !isMarketer && <button type="button" className="btn danger" onClick={remove} disabled={removing}>
             {removing ? 'Removing…' : 'Delete'}
           </button>}
         </div>

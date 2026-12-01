@@ -61,7 +61,7 @@ export default function VehicleEditor() {
   const isNew = !id || id === 'new'
   const nav = useNavigate()
   const toast = useToast()
-  const { profile, isStaff, user } = useAuth()
+  const { profile, isStaff, user, isMarketer } = useAuth()
   const vendorId = profile?.role === 'vendor' ? profile?.partner?.id : null
   const base = vendorId ? '/vendor/vehicles' : '/admin/vehicles'
 
@@ -186,7 +186,7 @@ export default function VehicleEditor() {
       if (res.error) throw new Error(/only be changed by the marketplace team/i.test(res.error.message)
         ? 'This vehicle is live, so its price and title can only be changed by ZaMarket. Message us and we will update it.'
         : res.error.message)
-      toast({ draft: 'Saved as a draft', submitted: 'Sent to ZaMarket for review', published: 'Live in the showroom', out_of_stock: 'Marked as sold' }[status] || 'Saved')
+      toast({ draft: 'Saved as a draft', submitted: isMarketer ? 'Sent to the founder to agree the fee and publish' : 'Sent to ZaMarket for review', published: 'Live in the showroom', out_of_stock: 'Marked as sold' }[status] || 'Saved')
       if (isNew) nav(`${base}/${res.data.id}`, { replace: true })
       else setRow((x) => ({ ...x, status }))
     } catch (e) { toast(e.message, true) } finally { setBusy('') }
@@ -363,7 +363,16 @@ export default function VehicleEditor() {
       <div className="vx-savebar">
         <span className="vx-note">{ready ? (live ? 'Live in the showroom' : sold ? 'Marked as sold' : 'Ready to go') : `${checks.length - doneCount} thing${checks.length - doneCount === 1 ? '' : 's'} still needed`}</span>
         {!(vendorId && (live || sold)) && <button type="button" className="vx-btn ghost" disabled={!!busy} onClick={() => save(vendorId ? 'draft' : isNew ? 'draft' : row.status)}>{busy && busy !== 'submitted' && busy !== 'published' ? 'Saving…' : 'Save'}</button>}
-        {vendorId
+        {isMarketer
+          ? (
+            <>
+              {live && <button type="button" className="vx-btn ghost" disabled={!!busy} onClick={() => { if (window.confirm('Mark this vehicle as sold? It leaves the showroom.')) save('out_of_stock') }}>Mark as sold</button>}
+              {sold && <button type="button" className="vx-btn ghost" disabled={!!busy} onClick={() => save('published')}>Put back on sale</button>}
+              {!live && !sold && row.status !== 'submitted' && <button type="button" className="vx-btn primary" disabled={!!busy || !ready} onClick={() => save('submitted')}>{busy === 'submitted' ? 'Sending…' : 'Send to the founder to go live'}</button>}
+              {row.status === 'submitted' && <span className="vx-note">Waiting for the founder to agree the seller's fee and publish</span>}
+            </>
+          )
+          : vendorId
           ? <button type="button" className="vx-btn primary" disabled={!!busy || !ready} onClick={() => { if (!(live || sold) || window.confirm('Your changes go to ZaMarket for a quick check. The vehicle leaves the showroom until they are approved. Continue?')) save('submitted') }}>{busy === 'submitted' ? 'Sending…' : live || sold ? 'Send changes for review' : 'Send for review'}</button>
           : (
             <>

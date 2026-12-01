@@ -67,5 +67,5 @@ test('SEO engine: reviewed pages only, never thin, never claims volumes, schedul
   assert.match(read('netlify/functions/sitemap.js'), /rpc\/landing_pages_live/)
   assert.match(read('netlify/edge-functions/seo.js'), /'@type': 'BreadcrumbList'/)
   assert.match(read('src/App.jsx'), /path="\/cars\/:slug"/)
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 49 of 54 — 20261201f_seo_engine_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 49 of 55 — 20261201f_seo_engine_REVIEW\.sql/)
 })

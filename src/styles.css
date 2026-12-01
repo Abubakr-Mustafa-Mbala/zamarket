@@ -3131,3 +3131,21 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .inq-forms { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .warn-text { color: var(--warn, #b45309); }
 @media (max-width: 600px) { .inq-forms { grid-template-columns: 1fr; } .inq-bars { gap: 1px; } .inq-n { font-size: .6rem; } }
+
+/* Your role: the Marketing manager's handbook */
+.role-hero { display: flex; gap: 14px; align-items: flex-start; padding: 18px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(135deg, var(--brass-soft, #241E45), var(--paper)); }
+.role-hero img { border-radius: 12px; flex: none; }
+.role-hero h2 { margin: 0 0 6px; }
+.role-hero p { margin: 0 0 6px; }
+.role-steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.role-steps li > * { vertical-align: middle; }
+.role-steps li { padding: 4px 0; }
+.role-steps li span { margin-right: 8px; }
+.role-duties { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.role-duty { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: inherit; text-decoration: none; }
+.role-duty:hover { border-color: var(--brass, #8A6CFF); }
+.role-tool { color: var(--brass-text, #A892FF); }
+.role-week { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.role-week li { display: grid; grid-template-columns: 96px 1fr; gap: 8px; }
+.role-guide ul.small { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+@media (max-width: 520px) { .role-week li { grid-template-columns: 1fr; gap: 2px; } .role-hero { flex-direction: column; } }

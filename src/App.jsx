@@ -124,7 +124,7 @@ function Guard({ roles, children }) {
 
 function StaffHome() {
   const { role } = useAuth()
-  return role === 'marketing' ? <Navigate to="/admin/marketing" replace /> : <Dashboard />
+  return role === 'marketing' ? <Navigate to="/admin/marketing/inquiries" replace /> : <Dashboard />
 }
 
 function Founder({ children }) {

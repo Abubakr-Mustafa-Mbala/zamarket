@@ -92,6 +92,11 @@ export function AuthProvider({ children }) {
   const role = profile?.role || null
   const isStaff = ['founder', 'ops', 'finance', 'delivery'].includes(role)
   const isFounder = role === 'founder'
+  // The marketing manager: runs marketing, never sees money going out
+  // (budgets, spend, costs, commissions, earnings). The database enforces it;
+  // these flags only keep the screens tidy.
+  const isMarketer = role === 'marketing'
+  const seesMoney = ['founder', 'ops', 'finance'].includes(role)
 
   // Coming back to a sleeping tab: check the session is still good.
   useEffect(() => {
@@ -110,7 +115,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   return (
-    <Ctx.Provider value={{ session, user: session?.user || null, profile, role, isStaff, isFounder, settings, loading, advanced, setAdvanced, signOut, refresh, expired }}>
+    <Ctx.Provider value={{ session, user: session?.user || null, profile, role, isStaff, isFounder, isMarketer, seesMoney, settings, loading, advanced, setAdvanced, signOut, refresh, expired }}>
       {children}
     </Ctx.Provider>
   )

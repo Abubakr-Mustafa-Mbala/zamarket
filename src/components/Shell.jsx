@@ -1,6 +1,6 @@
 import VideoJobsChip from './VideoJobsChip'
 import { useState, useEffect, useRef, Suspense } from 'react'
-import { NavLink, Outlet, Link, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, Link, useLocation, Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { Loading } from './ui'
 import ErrorBoundary from './ErrorBoundary'
@@ -85,32 +85,50 @@ const VENDOR_NAV = [
   { to: '/vendor/marketing', label: 'Share and advertise' },
 ]
 
+// The Marketing manager's workspace, grouped by the job: what needs doing
+// today, customers, content, listings, partners, results. Money going out
+// (spend, budgets, coupons, commissions) is not here: it stays with the founder.
 const MARKETING_NAV = [
-  { group: 'Marketing' },
+  { group: 'Start' },
+  { to: '/admin/marketing/role', label: 'Your role' },
   { to: '/admin/marketing', label: 'Overview', end: true },
-  { to: '/admin/marketing/growth', label: 'Growth' },
-  { to: '/admin/marketing/giveaways', label: 'Giveaways' },
-  { to: '/admin/marketing/front-page', label: 'Front page' },
-  { to: '/admin/marketing/today', label: 'Today' },
+  { group: 'Every day' },
+  { to: '/admin/marketing/inquiries', label: 'Inquiries' },
+  { to: '/admin/marketing/today', label: 'Today\'s tasks' },
+  { to: '/admin/marketing/wanted', label: 'Buyer requests' },
   { to: '/admin/marketing/leads', label: 'Leads' },
-  { to: '/admin/marketing/campaigns', label: 'Campaigns' },
-  { to: '/admin/marketing/launch', label: 'Campaign Launchpad' },
-  { to: '/admin/affiliate-recruiting', label: 'Affiliate recruitment' },
-  { to: '/admin/marketing/seo', label: 'Search (SEO)' },
+  { group: 'Content' },
+  { to: '/admin/videos', label: 'Video maker' },
+  { to: '/admin/studio', label: 'Creative studio' },
+  { to: '/admin/marketing/content', label: 'Content plan' },
   { to: '/admin/marketing/blog', label: 'Blog & guides' },
-  { to: '/admin/marketing/content', label: 'Content' },
-  { to: '/admin/marketing/magnets', label: 'Lead magnets' },
-  { to: '/admin/marketing/referrals', label: 'Referrals' },
-  { to: '/admin/marketing/requests', label: 'Vendor requests' },
-  { to: '/admin/marketing/spend', label: 'Ad spend' },
+  { to: '/admin/marketing/campaigns', label: 'Campaigns' },
+  { to: '/admin/marketing/launch', label: 'Campaign launchpad' },
+  { group: 'Listings' },
+  { to: '/admin/products', label: 'Products' },
+  { to: '/admin/vehicles', label: 'Vehicles' },
+  { to: '/admin/marketing/front-page', label: 'Front page' },
+  { group: 'Partners' },
+  { to: '/admin/marketing/partners', label: 'Affiliates & sellers' },
+  { to: '/admin/affiliate-recruiting', label: 'Affiliate recruitment' },
+  { to: '/admin/marketing/abm', label: 'Business accounts' },
+  { group: 'Results' },
+  { to: '/admin/marketing/sales', label: 'Sales' },
+  { to: '/admin/marketing/briefing', label: 'Daily briefing' },
+  { to: '/admin/marketing/seo-engine', label: 'Search (SEO)' },
+  { to: '/admin/traffic', label: 'Visitors & traffic' },
 ]
+
+// Where the manager may go. Anything else under /admin (orders, money,
+// stock, settings, the team) sends them back to their workspace.
+export const MARKETER_PATHS = /^\/admin\/(marketing(\/[a-z-]+)?|find-customers|affiliate-recruiting|products(\/[0-9a-f-]+\/page)?|vehicles(\/[a-z0-9-]+)?|studio|videos|traffic)\/?$/
 
 const MOBILE_TABS = {
   marketing: [
-    { to: '/admin/marketing', label: 'Overview', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>, end: true },
+    { to: '/admin/marketing/inquiries', label: 'Inquiries', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg> },
     { to: '/admin/marketing/today', label: 'Today', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg> },
-    { to: '/admin/marketing/leads', label: 'Leads', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.8 2.7 2.6 3 5.2" /></svg> },
-    { to: '/admin/marketing/campaigns', label: 'Campaigns', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 11v3l12 5V6L3 11ZM15 9c2 0 4 1.3 4 3.5S17 16 15 16M6 15l1.5 5h3L9 16" /></svg> },
+    { to: '/admin/videos', label: 'Content', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="5" width="14" height="14" rx="2" /><path d="m17 10 4-2v8l-4-2" /></svg> },
+    { to: '/admin/products', label: 'Listings', icon: I.box },
   ],
   staff: [
     { to: '/admin', label: 'Home', icon: I.home, end: true },
@@ -224,6 +242,9 @@ export default function Shell({ kind }) {
     return groups
   }, []).filter((g) => g.links.length)
 
+  // The manager stays in their workspace: orders, money, stock, settings and the team are not theirs.
+  if (marketer && !MARKETER_PATHS.test(pathname)) return <Navigate to="/admin/marketing/inquiries" replace />
+
   return (
     <div className="shell">
       <aside className="sidenav">
@@ -295,7 +316,7 @@ export default function Shell({ kind }) {
 }
 
 function marketerRole(role) {
-  return ({ founder: 'Founder', ops: 'Operations', finance: 'Finance', delivery: 'Delivery', marketing: 'Marketing', vendor: 'Vendor', reseller: 'Affiliate' })[role] || 'Business'
+  return ({ founder: 'Founder', ops: 'Operations', finance: 'Finance', delivery: 'Delivery', marketing: 'Marketing manager', vendor: 'Vendor', reseller: 'Affiliate' })[role] || 'Business'
 }
 function navIcon(label) {
   if (/marketing|campaign|advert|studio|creative/i.test(label)) return <Icon.sparkles />
