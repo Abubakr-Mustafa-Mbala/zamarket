@@ -217,7 +217,11 @@ export default function Discovery() {
       {tab === 'sources' && (
         <div className="wanted-list">{data.sources.map((x) => (
           <div key={x.key} className="wanted-card">
-            <div className="wanted-top"><b>{x.name}</b><span className="small muted">{x.state === 'ready' ? (x.enabled ? 'On' : 'Off') : x.state === 'blocked' ? 'Not possible' : 'Needs setting up'}</span></div>
+            <div className="wanted-top"><b>{x.name}</b><span className="small muted">{x.state === 'ready' ? (x.enabled ? (x.paused_until && new Date(x.paused_until) > new Date() ? 'Paused' : 'On') : 'Off') : x.state === 'blocked' ? 'Not possible' : 'Needs setting up'}</span></div>
+            {x.paused_until && new Date(x.paused_until) > new Date() && (
+              <p className="small" role="status">Paused until {datetime(x.paused_until)}: {x.pause_reason || 'the provider was unavailable'}. Nothing is attempted (or spent) meanwhile.{' '}
+                <button type="button" className="btn ghost small" onClick={() => rpc('source_resume', { p_key: x.key }, 'Resumed.')}>Resume now</button></p>
+            )}
             <p className="small">{x.notes}</p>
             {x.cost_note && <p className="small muted">Cost: {x.cost_note}</p>}
             {x.last_error && <p className="small muted">Last problem {datetime(x.last_error_at)}: {x.last_error}</p>}

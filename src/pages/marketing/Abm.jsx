@@ -4,7 +4,7 @@ import { useData } from '../../lib/useData'
 import { datetime } from '../../lib/format'
 import { Loading, Empty, useToast } from '../../components/ui'
 import { waNumber } from '../../lib/phone'
-import { followRun, OUTCOME } from '../../lib/machine'
+import { followRun, OUTCOME, importRow } from '../../lib/machine'
 
 // ABM: business accounts worth winning, found and researched by the server.
 //   Accounts   each business: score and tier with the reasons, facts with
@@ -159,13 +159,21 @@ export default function Abm() {
           </form>
           <div className="card stack">
             <h3 style={{ margin: 0 }}>Import a CSV</h3>
-            <p className="small muted">Columns: <code>name, website, phone, email, area, industry</code>. Only public business contacts.</p>
-            <input type="file" accept=".csv,text/csv" onChange={async (e) => {
+            <p className="small muted">Our columns (<code>name, website, phone, email, area, industry</code>) or an Overpass Turbo export of OpenStreetMap, read as it is: the kind of business, address and the map link are kept. Up to 1,000 rows; duplicates are skipped. Imported businesses go through the same research, scoring, decision-makers, approval and follow-ups as the ones the machine finds.</p>
+            <input type="file" accept=".csv,text/csv,text/plain" disabled={busy === 'import'} onChange={async (e) => {
               const f = e.target.files?.[0]; if (!f) return
-              const rows = csvRows(await f.text()).filter((r) => r.name); e.target.value = ''
-              let ok = 0
-              for (const r of rows.slice(0, 100)) { const { error: er } = await supabase.rpc('add_business_account', { p_profile: data.profiles[0]?.id || null, payload: r }); if (!er) ok += 1 }
-              toast(`Added ${ok} of ${Math.min(rows.length, 100)}. Duplicates are skipped.`); reload()
+              const rows = csvRows(await f.text()).map((r) => importRow(r)).filter(Boolean); e.target.value = ''
+              if (!rows.length) return toast('No rows with a business name. The file needs a "name" column.', true)
+              setBusy('import')
+              let saved = 0; let dup = 0; let skipped = 0
+              for (let i = 0; i < Math.min(rows.length, 1000); i += 100) {
+                toast(`Importing ${i + 1}–${Math.min(i + 100, rows.length, 1000)} of ${Math.min(rows.length, 1000)}…`)
+                const { data: res, error: er } = await supabase.rpc('import_business_accounts', { p_profile: data.profiles[0]?.id || null, p_rows: rows.slice(i, i + 100) })
+                if (er) { toast(er.message, true); break }
+                saved += res?.new || 0; dup += res?.duplicates || 0; skipped += res?.skipped || 0
+              }
+              setBusy('')
+              toast(`Imported ${saved} new business${saved === 1 ? '' : 'es'}, ${dup} already known${skipped ? `, ${skipped} excluded by the profile` : ''}. Those with a website are researched on the next runs.`); reload()
             }} />
           </div>
         </div>

@@ -107,10 +107,12 @@ test('OpenStreetMap: a busy server (502) is retried on the next server; every at
   assert.equal(r.items.length, 1)
   assert.deepEqual(r.tried.map((t) => t.status), [502, 200])
   assert.notEqual(seen[0], seen[1])
-  globalThis.fetch = async () => new Response('busy', { status: 504 })
+  let n = 0
+  globalThis.fetch = async () => { n += 1; return new Response('busy', { status: 504 }) }
   const busy = await osmFind('office=company', null, 'Lusaka', { wait: 1 })
   assert.equal(busy.items.length, 0)
-  assert.match(busy.error, /OpenStreetMap busy: .*504.*504.*504/)
+  assert.equal(n, 2, 'never more than two attempts per run')
+  assert.match(busy.error, /OpenStreetMap unavailable: .*504.*504.*pause for 12 hours/)
 })
 
 test('ABM web search skips businesses already known, and records why nothing was kept', async () => {
@@ -245,5 +247,5 @@ test('SQL 51: the database errors seen live are fixed at the source', () => {
   assert.match(sql, /'company_site' then s\.reserve_read_usd \* jsonb_array_length\(todo\)/)
   assert.match(sql, /round\(coalesce\(web, 0\) \* 1\.25, 4\)/)
   assert.match(sql, /and lower\(trim\(p\.keyword\)\) = c\.keyword;/, 'only a published article for exactly the phrase marks an idea written')
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 51 of 51 — 20261201h_live_repairs_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 51 of 52 — 20261201h_live_repairs_REVIEW\.sql/)
 })

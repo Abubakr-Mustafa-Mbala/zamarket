@@ -158,6 +158,6 @@ test('cost per paid sale', () => {
 })
 
 test('SQL 50 in the paste-in file, and the screen is wired', () => {
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 50 of 51 — 20261201g_machine_complete_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 50 of 52 — 20261201g_machine_complete_REVIEW\.sql/)
   assert.match(read('src/pages/marketing/MarketingHub.jsx'), /briefing: Briefing/)
 })

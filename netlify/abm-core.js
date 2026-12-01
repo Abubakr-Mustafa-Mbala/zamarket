@@ -19,7 +19,7 @@ export function overpassQuery(kind, bbox) {
   const [key, value] = String(kind).split('=')
   if (!/^[a-z_]+$/.test(key || '') || !/^[a-z_;]+$/.test(value || '')) throw new Error('Bad kind')
   const [s, w, n, e] = (bbox || [-15.52, 28.18, -15.30, 28.45]).map(Number)
-  return `[out:json][timeout:20];nwr["${key}"="${value}"]["name"](${s},${w},${n},${e});out center tags 60;`
+  return `[out:json][timeout:25];nwr["${key}"="${value}"]["name"](${s},${w},${n},${e});out center tags 60;`
 }
 
 export function fromOsm(json, kind, area) {
@@ -50,18 +50,22 @@ export function fromOsm(json, kind, area) {
   return out
 }
 
-// The public Overpass servers are often busy (502, 504, 429). Each attempt goes
-// to the next server, waiting a little longer each time; the run records what
-// happened at each one.
+// The public Overpass servers are shared and often at capacity; their
+// operators ban clients that retry quickly. So: a clear identification, one
+// attempt, and at most one more on a different server after waiting at least
+// 30 seconds (longer if the server says so). When both fail, the source
+// pauses itself for 12 hours (database trigger) instead of asking again.
 export const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
+export const OSM_UA = 'ZaMarketBusinessResearch/1.1 (+https://zamarket.shop/about; low volume: a few queries a day)'
 const pause = (ms) => new Promise((r) => setTimeout(r, ms))
-export async function osmFind(kind, bbox, area, { ms = 45000, tries = 3, wait = 3000, servers = OVERPASS } = {}) {
+export async function osmFind(kind, bbox, area, { ms = 60000, tries = 2, wait = 30000, servers = OVERPASS, start = Math.floor(Date.now() / 36e5) } = {}) {
   const tried = []
   for (let i = 0; i < tries; i++) {
-    const server = servers[i % servers.length]
+    const server = servers[(start + i) % servers.length]   // a different server each hour, and on the second try
+    let retryAfter = 0
     try {
       const r = await fetch(server, {
-        method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA },
+        method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': OSM_UA, referer: 'https://zamarket.shop/' },
         body: `data=${encodeURIComponent(overpassQuery(kind, bbox))}`, signal: AbortSignal.timeout(ms),
       })
       tried.push({ server: new URL(server).hostname, status: r.status })
@@ -69,18 +73,20 @@ export async function osmFind(kind, bbox, area, { ms = 45000, tries = 3, wait = 
         const json = await r.json().catch(() => null)
         if (json && Array.isArray(json.elements)) {
           // Overpass reports its own timeout inside a 200 answer
-          if (json.remark && /timed out|runtime error/i.test(json.remark) && !json.elements.length) { tried[tried.length - 1].status = 'remark'; } else return { items: fromOsm(json, kind, area), tried }
+          if (json.remark && /timed out|runtime error/i.test(json.remark) && !json.elements.length) tried[tried.length - 1].status = 'remark'
+          else return { items: fromOsm(json, kind, area), tried }
         }
       } else if (![429, 502, 503, 504].includes(r.status)) {
         return { error: `OpenStreetMap error ${r.status}`, items: [], tried }
       }
+      retryAfter = Number(r.headers?.get?.('retry-after')) * 1000 || 0
     } catch (e) {
       tried.push({ server: new URL(server).hostname, status: /timeout|abort/i.test(String(e?.name) + String(e?.message)) ? 'timeout' : 'unreachable' })
     }
-    if (i < tries - 1) await pause(wait * (i + 1))
+    if (i < tries - 1) await pause(Math.max(wait, Math.min(retryAfter, 120000)))
   }
   const last = tried[tried.length - 1]?.status
-  return { error: `OpenStreetMap busy: ${tried.map((t) => `${t.server} ${t.status}`).join(', ')}. It tries again later.`, items: [], tried, busy: true, timeout: last === 'timeout' }
+  return { error: `OpenStreetMap unavailable: ${tried.map((t) => `${t.server} ${t.status}`).join(', ')}. Map searches pause for 12 hours.`, items: [], tried, busy: true, timeout: last === 'timeout' }
 }
 
 // ---- Reading a company's own website ----------------------------------------

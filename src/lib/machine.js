@@ -41,3 +41,34 @@ export const runSummary = (r) => !r ? 'Still running on the server. The result w
   : r.status === 'failed' ? `Failed: ${r.error || OUTCOME[r.outcome] || 'unknown error'}`
     : r.status === 'skipped' ? `Skipped: ${r.error}`
       : `${OUTCOME[r.outcome] || 'Done'}: kept ${r.saved || 0}, ${r.duplicates || 0} already known, ${r.rejected || 0} dropped. Cost about US$${Number(r.cost_usd || 0).toFixed(4)}.`
+
+// One row of a business list (our own columns, or an Overpass Turbo export of
+// OpenStreetMap) in the shape the ABM engine saves. Only public business
+// details; the map link is kept as the source of the facts.
+const KIND_WORDS = { company: 'a company office', insurance: 'an insurance office', financial: 'a financial services office', telecommunication: 'a telecoms office', it: 'an IT company', ngo: 'an NGO office', government: 'a government office', lawyer: 'a law firm', accountant: 'an accounting firm', consulting: 'a consultancy', logistics: 'a logistics company', estate_agent: 'an estate agency', diplomatic: 'an embassy or mission', association: 'an association', bank: 'a bank branch', clinic: 'a clinic', hospital: 'a hospital', university: 'a university', college: 'a college' }
+export function importRow(r, area = 'Lusaka') {
+  const g = (...keys) => { for (const k of keys) { const v = String(r?.[k] ?? '').trim(); if (v) return v } return '' }
+  const name = g('name').slice(0, 120)
+  if (name.length < 2) return null
+  const tag = g('office') ? ['office', g('office')] : g('amenity') ? ['amenity', g('amenity')] : null
+  const industry = g('industry') || (tag ? `${tag[0]}=${tag[1].split(';')[0].trim()}` : '')
+  let website = g('website', 'contact:website', 'url')
+  if (website && !/^https?:\/\//i.test(website)) website = `https://${website}`
+  try { if (website) website = new URL(website).href } catch { website = '' }
+  const email = g('email', 'contact:email').split(';')[0].trim()
+  const type = g('@type', '::type', 'type'); const id = g('@id', '::id', 'id')
+  const osmRef = /^(node|way|relation)$/.test(type) && /^\d+$/.test(id) ? `${type}/${id}` : ''
+  const url = osmRef ? `https://www.openstreetmap.org/${osmRef}` : ''
+  const address = g('address') || [g('addr:housenumber'), g('addr:street'), g('addr:suburb'), g('addr:city')].filter(Boolean).join(', ')
+  const kindText = industry ? KIND_WORDS[industry.split('=')[1]] || industry.replace('=', ': ').replace(/_/g, ' ') : null
+  const facts = url ? [
+    { fact: `Mapped on OpenStreetMap as ${kindText || 'a business'}`, kind: 'kind', url },
+    { fact: `On the map inside the ${area} area${address ? `, at ${address}` : ''}`, kind: 'in_area', url },
+  ] : []
+  return {
+    name, website: website || null, phone: g('phone', 'contact:phone', 'contact:mobile').split(';')[0].trim().slice(0, 40) || null,
+    email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email.slice(0, 120) : null,
+    area: g('area') || area, industry: industry || null, address: address || null, osm_ref: osmRef || null, facts,
+    how: osmRef ? 'imported from OpenStreetMap (Overpass Turbo)' : 'imported list',
+  }
+}
