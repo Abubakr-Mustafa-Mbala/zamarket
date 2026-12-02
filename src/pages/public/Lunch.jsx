@@ -349,7 +349,7 @@ export function WeeklyOrder({ deal, vendor = null, menu, preview = false, delive
 
   return (
     <section className={`ln-section ln-order ${compact ? 'is-compact' : ''}`} id="order">
-      <div className="ln-head"><h2>Choose your lunch package</h2><p>Your days, one order. Tap a day to remove it or add it back.</p></div>
+      <div className="ln-head"><h2>Choose your lunch package</h2><p>Pick a package, then check the menu below. Tap any day to take it out or add it back.</p></div>
 
       {weeks.length > 1 && (
         <div className="ln-weeks" role="tablist" aria-label="Which week">
@@ -376,22 +376,7 @@ export function WeeklyOrder({ deal, vendor = null, menu, preview = false, delive
         })}
       </div>
 
-      {shownWeeks.map((wk) => (
-        <div key={wk.start} className="ln-weekdays" role="group" aria-label={`Days, ${dateRange(wk.days.map((d) => d.date))}`}>
-          {wk.days.map((d) => {
-            const on = dates.includes(d.date)
-            const dish = d.day ? (d.day.dishes.find((x) => x.id === choice[d.date]) || defaultDish(d.day)) : null
-            const [name, num] = d.label.split(' ')
-            return (
-              <button key={d.date} type="button" className={on ? 'on' : ''} disabled={!d.open} aria-pressed={on} onClick={() => toggle(d.date)}>
-                <small>{name}</small><b>{num}</b>
-                <span>{!d.open ? (d.day ? 'Full' : 'Closed') : on ? '✓' : 'Add'}</span>
-                {dish && d.open && <em>{dish.name}</em>}
-              </button>
-            )
-          })}
-        </div>
-      ))}
+      <MenuCard weeks={shownWeeks} dates={dates} choice={choice} onToggle={toggle} onChoose={(date, id) => setChoice((c) => ({ ...c, [date]: id }))} onPhoto={onPhoto} vendor={vendor} cutoff={deal.cutoff_hour} />
       {!preview && vendor?.slug && (
         <button type="button" className="ln-ask" onClick={() => setAsking(true)}>
           <span>Need Saturday, Sunday or another day?</span><b>Send a request →</b>
@@ -409,34 +394,6 @@ export function WeeklyOrder({ deal, vendor = null, menu, preview = false, delive
       </div>
       <TeamDiscounts tiers={deal.group_discounts} />
 
-      <details className="ln-menu-week">
-        <summary><span>See this week&rsquo;s menu</span><em>{shownWeeks.reduce((n, wk) => n + wk.open, 0)} days</em></summary>
-        <ul>
-          {shownWeeks.flatMap((wk) => wk.days).filter((d) => d.day).map((d) => {
-            const on = dates.includes(d.date)
-            const sel = d.day.dishes.find((x) => x.id === choice[d.date]) || defaultDish(d.day)
-            return (
-              <li key={d.date} className={on ? '' : 'off'}>
-                <div className="ln-menu-day">{d.day.long}{!on && <small>Not in your order</small>}</div>
-                {d.day.dishes.map((x) => (
-                  <label key={x.id} className={`ln-menu-dish ${sel?.id === x.id ? 'on' : ''} ${x.soldOut ? 'is-out' : ''}`}>
-                    {d.day.dishes.length > 1 && <input type="radio" name={`dish-${d.date}`} checked={sel?.id === x.id} disabled={x.soldOut} onChange={() => setChoice((c) => ({ ...c, [d.date]: x.id }))} />}
-                    <button type="button" className="ln-menu-photo" onClick={() => x.images?.length && onPhoto?.({ images: x.images, alt: x.name })} aria-label={`See ${x.name} close up`}>
-                      {x.images?.[0] ? <img src={x.images[0]} alt={x.name} loading="lazy" /> : <span>Photo coming</span>}
-                    </button>
-                    <span className="ln-menu-text">
-                      <strong>{x.name}</strong>
-                      {x.description && <span>{x.description}</span>}
-                      <b>{x.soldOut ? 'Fully booked' : money(x.price, { whole: true })}</b>
-                    </span>
-                  </label>
-                ))}
-              </li>
-            )
-          })}
-        </ul>
-      </details>
-
       <div className="ln-order-total" aria-live="polite">
         <div>
           <span>{totals.lunches ? `${totals.lunches} lunch${totals.lunches === 1 ? '' : 'es'} · ${dateRange(Object.keys(picks))}` : 'Tap the days you want lunch'}</span>
@@ -445,7 +402,65 @@ export function WeeklyOrder({ deal, vendor = null, menu, preview = false, delive
         </div>
         <button type="button" className="ln-btn primary big" disabled={!totals.lunches || preview} onClick={() => onOrder?.({ picks, totals })}>Order weekly lunch</button>
       </div>
+      <ul className="ln-assure" aria-label="Before you order">
+        <li>Nothing to pay on this page</li>
+        <li>We call you to confirm</li>
+        <li>Pay by mobile money</li>
+      </ul>
     </section>
+  )
+}
+
+// The week's menu, set out like a restaurant menu: each day, its dish, a
+// photo, what is in it and the price. Tapping a day adds it to the order or
+// takes it out; a day with two dishes lets you pick one.
+function MenuCard({ weeks, dates, choice, onToggle, onChoose, onPhoto, vendor, cutoff }) {
+  return (
+    <div className="ln-menu">
+      <div className="ln-menu-top">
+        <span className="ln-menu-rule" aria-hidden />
+        <h3>The menu</h3>
+        <span className="ln-menu-rule" aria-hidden />
+      </div>
+      <p className="ln-menu-sub">{vendor?.business_name ? `Cooked fresh each morning by ${vendor.business_name}` : 'Cooked fresh each morning'}</p>
+      {weeks.map((wk) => (
+        <div key={wk.start} className="ln-menu-wk">
+          {weeks.length > 1 && <div className="ln-menu-wkname">{dateRange(wk.days.map((d) => d.date))}</div>}
+          <ul>
+            {wk.days.map((d) => {
+              const on = dates.includes(d.date)
+              const dish = d.day ? (d.day.dishes.find((x) => x.id === choice[d.date]) || defaultDish(d.day)) : null
+              const [, n, mon] = d.label.split(' ')
+              const weekday = d.day ? d.day.long.split(' ')[0] : ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'][d.weekday - 1]
+              const photo = dish?.images?.[0]
+              return (
+                <li key={d.date} className={`ln-mrow ${on ? 'on' : ''} ${d.open ? '' : 'closed'}`}>
+                  <button type="button" className="ln-mrow-photo" disabled={!photo} onClick={() => onPhoto?.({ images: dish.images, alt: dish.name })} aria-label={dish ? `See ${dish.name} close up` : undefined}>
+                    {photo ? <img src={photo} alt="" loading="lazy" /> : <span aria-hidden>{weekday.slice(0, 3)}</span>}
+                  </button>
+                  <button type="button" className="ln-mrow-pick" disabled={!d.open} aria-pressed={on} onClick={() => onToggle(d.date)}>
+                    <span className="ln-mrow-day">{weekday} <i>{n} {mon}</i></span>
+                    <strong className="ln-mrow-name">{dish ? dish.name : d.day ? 'Fully booked' : 'No lunch this day'}</strong>
+                    {dish && <><span className="ln-mrow-dots" aria-hidden /><b className="ln-mrow-price">{money(dish.price, { whole: true })}</b></>}
+                    {dish?.description && <span className="ln-mrow-desc">{dish.description}</span>}
+                    <span className="ln-mrow-state">{!d.open ? (d.day ? 'Fully booked' : 'Closed') : on ? 'In your order' : 'Tap to add'}</span>
+                  </button>
+                  <span className="ln-mrow-tick" aria-hidden>{on ? '✓' : d.open ? '+' : ''}</span>
+                  {d.open && d.day.dishes.length > 1 && (
+                    <div className="ln-mrow-alt" role="radiogroup" aria-label={`Dish on ${weekday}`}>
+                      {d.day.dishes.map((x) => (
+                        <button key={x.id} type="button" role="radio" aria-checked={dish?.id === x.id} disabled={x.soldOut} className={dish?.id === x.id ? 'on' : ''} onClick={() => onChoose(d.date, x.id)}>{x.name} · {money(x.price, { whole: true })}</button>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+      <p className="ln-menu-foot">Order by {cutoff}:00 the day before · cooked fresh for the day you booked</p>
+    </div>
   )
 }
 
