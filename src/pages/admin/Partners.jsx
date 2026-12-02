@@ -292,7 +292,7 @@ export function Resellers() {
     if (['rejected', 'suspended', 'terminated'].includes(status) && !reason) return
     const { error } = await supabase.rpc('review_application', { p_table: 'resellers', p_id: id, p_status: status, p_reason: reason })
     if (error) return toast(error.message, true)
-    toast(`Reseller ${status}`); setOpen(null); reload()
+    toast(`Affiliate ${status}`); setOpen(null); reload()
   }
   // The code Al-Halaqa asks for. Created in Al-Halaqa first, then saved here
   // so the affiliate sees it on their Academy page.
@@ -312,14 +312,14 @@ export function Resellers() {
     <div className="stack">
       <div className="page-head"><div><h1>Affiliates</h1><p>People selling on commission. Default {settings.default_commission_pct}% unless a product says otherwise.</p></div></div>
       <div className="grid-3">
-        <Stat label="Active resellers" value={(data || []).filter((r) => r.status === 'approved').length} />
+        <Stat label="Active affiliates" value={(data || []).filter((r) => r.status === 'approved').length} />
         <Stat label="Owed now" value={money((data || []).reduce((t, r) => t + r.owed, 0))} tone="copper" />
         <Stat label="In grace period" value={money((data || []).reduce((t, r) => t + r.pendingAmt, 0))} sub={`${settings.commission_grace_hours ?? 24}h after completion`} />
       </div>
       <Tabs tabs={[['approved', 'Active'], ['pending', `Applications${pending ? ` (${pending})` : ''}`], ['other', 'Inactive']]} value={tab} onChange={setTab} />
       {loading ? <Loading /> : (
-        <Table rows={rows} onRow={setOpen} empty={tab === 'pending' ? 'No applications waiting' : 'No resellers here'} cols={[
-          { key: 'full_name', label: 'Reseller', render: (r) => <div><div className="strong">{r.full_name}</div><div className="tiny muted">{r.code ? `Code ${r.code}` : r.location}{r.status === 'approved' && !r.academy_code ? ' · no academy code yet' : ''}</div></div> },
+        <Table rows={rows} onRow={setOpen} empty={tab === 'pending' ? 'No applications waiting' : 'No affiliates here'} cols={[
+          { key: 'full_name', label: 'Affiliate', render: (r) => <div><div className="strong">{r.full_name}</div><div className="tiny muted">{r.code ? `Code ${r.code}` : r.location}{r.status === 'approved' && !r.academy_code ? ' · no academy code yet' : ''}</div></div> },
           { key: 'status', label: 'Status', render: (r) => <span className="row"><Badge status={r.status} />{r.flagged > 0 && <span className="badge bad">{r.flagged} flagged</span>}</span> },
           { key: 'sales', label: 'Sales', num: true },
           { key: 'revenue', label: 'Revenue', num: true, render: (r) => money(r.revenue) },

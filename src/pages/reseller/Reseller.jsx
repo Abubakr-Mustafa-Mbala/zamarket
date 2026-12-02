@@ -198,7 +198,7 @@ export function ResellerNewSale() {
   const r = useReseller()
   const [open, setOpen] = useState(true)
   const [done, setDone] = useState(false)
-  if (!r) return <Empty title="No reseller profile" />
+  if (!r) return <Empty title="No affiliate profile" />
   return (
     <div className="stack">
       <div className="page-head"><div><h1>Record a sale</h1><p>Sold on WhatsApp, by phone or in person? Record it here so you get credit.</p></div></div>

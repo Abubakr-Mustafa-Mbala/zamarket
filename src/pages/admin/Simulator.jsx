@@ -93,7 +93,7 @@ export default function Simulator() {
                 ['Packaging', -u.packaging, 'bad'],
                 ['Delivery', -u.delivery, 'bad'],
                 u.paymentFee ? ['Payment fee', -u.paymentFee, 'bad'] : null,
-                ['Reseller commission', -u.commission, 'bad'],
+                ['Affiliate commission', -u.commission, 'bad'],
                 ['Advertising', -u.advertising, 'bad'],
                 ['Returns / refunds', -u.returns, 'bad'],
                 ['Storage share', -u.storage, 'bad'],

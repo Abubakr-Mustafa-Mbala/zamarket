@@ -112,9 +112,9 @@ export default function MkPartners() {
         </div>}
         <div className="card stack">
           <b>Sellers</b>
-          <div className="disc-scroll"><table className="table"><thead><tr><th>Seller</th><th>Status</th><th>Live products</th><th>Waiting for review</th><th>Orders ({days} days)</th><th></th></tr></thead><tbody>
+          <div className="disc-scroll"><table className="table"><thead><tr><th>Seller</th><th>Status</th><th>Activation</th><th>Live products</th><th>Waiting for review</th><th>Paid orders ({days} days)</th><th></th></tr></thead><tbody>
             {sel.filter((v) => v.status !== 'pending').map((v) => (
-              <tr key={v.id} id={`p-${v.id}`}><td><b>{v.name}</b><div className="tiny muted">{[v.category, v.location].filter(Boolean).join(' · ')}</div></td><td className="small">{WORD[v.status] || v.status}</td><td>{v.live_products}</td><td>{v.products_waiting}</td><td>{v.orders}</td><td><Contact phone={v.phone} name={v.owner || v.name} /></td></tr>))}
+              <tr key={v.id} id={`p-${v.id}`}><td><b>{v.name}</b><div className="tiny muted">{[v.category, v.location].filter(Boolean).join(' · ')}</div></td><td className="small">{WORD[v.status] || v.status}</td><td className="small">{v.status !== 'approved' ? '—' : v.first_paid_order ? 'First paid order ' + date(v.first_paid_order) : v.live_products ? 'Live · awaiting first payment' : 'Needs a live listing'}</td><td>{v.live_products}</td><td>{v.products_waiting}</td><td>{v.orders}</td><td><Contact phone={v.phone} name={v.owner || v.name} /></td></tr>))}
           </tbody></table></div>
         </div>
       </>}

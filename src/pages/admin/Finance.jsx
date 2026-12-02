@@ -97,7 +97,7 @@ function PayoutRequests() {
       <div key={p.id} className="mini-row">
         <span className="grow">
           <strong>{who}</strong>
-          <span className="tiny muted">{p.payee_type === 'reseller' ? 'Reseller' : 'Vendor'} · {date(p.requested_at)} · {p.method}{p.details ? ` to ${p.details}` : ''}{phone ? ` · ${phone}` : ''}</span>
+          <span className="tiny muted">{p.payee_type === 'reseller' ? 'Affiliate' : 'Vendor'} · {date(p.requested_at)} · {p.method}{p.details ? ` to ${p.details}` : ''}{phone ? ` · ${phone}` : ''}</span>
           {p.note && <span className="tiny muted">{p.note}</span>}
         </span>
         <span className="strong money">{money(p.amount)}</span>
@@ -142,7 +142,7 @@ function Commissions() {
       <p className="tiny muted">Pending → Verified (after the grace period, if not refunded) → Approved → Paid. Refunds reverse unpaid commissions automatically.</p>
       {loading ? <Loading /> : (
         <Table rows={rows} empty="No commissions in this view" cols={[
-          { key: 'reseller', label: 'Reseller', render: (c) => <div><div className="strong">{c.reseller?.full_name}</div><div className="tiny muted">#{c.order?.order_number} · order {title(c.order?.status)}</div></div> },
+          { key: 'reseller', label: 'Affiliate', render: (c) => <div><div className="strong">{c.reseller?.full_name}</div><div className="tiny muted">#{c.order?.order_number} · order {title(c.order?.status)}</div></div> },
           { key: 'amount', label: 'Amount', num: true, render: (c) => money(c.amount) },
           { key: 'status', label: 'Status', render: (c) => <Badge status={c.status} /> },
           { key: 'eligible_at', label: 'Eligible', render: (c) => <span className={new Date(c.eligible_at) > new Date() ? 'warn tiny' : 'tiny'}>{datetime(c.eligible_at)}</span> },

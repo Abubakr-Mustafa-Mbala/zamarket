@@ -67,6 +67,8 @@ export function Reports() {
 
 // ---------------- Team ----------------
 const ROLES = ['founder', 'ops', 'finance', 'delivery', 'marketing', 'vendor', 'reseller', 'customer']
+// What people see: the 'reseller' role is called Affiliate everywhere.
+const roleName = (r) => ({ reseller: 'Affiliate', ops: 'Operations', marketing: 'Marketing manager' })[r] || title(r)
 export function Team() {
   const toast = useToast()
   const { user, settings, refresh, isFounder } = useAuth()
@@ -92,15 +94,15 @@ export function Team() {
     if (p.id === user.id && role !== 'founder'
       && !window.confirm('Remove your own founder role? You will lose access to founder-only pages.')) return
     if (p.id !== user.id && losing && !window.confirm(
-      `Move ${who} from ${title(p.role)} to ${title(role)}?\n\n`
-      + `They will lose access to everything a ${title(p.role).toLowerCase()} can see and do. `
+      `Move ${who} from ${roleName(p.role)} to ${roleName(role)}?\n\n`
+      + `They will lose access to everything a ${roleName(p.role).toLowerCase()} can see and do. `
       + 'You can set it back afterwards, but they will be locked out until you do.')) {
       reload()
       return
     }
     const { error } = await supabase.from('profiles').update({ role }).eq('id', p.id)
     if (error) return toast(error.message, true)
-    toast(`${who} is now ${title(role)}`); reload()
+    toast(`${who} is now ${roleName(role)}`); reload()
   }
   const sendInvite = async (e) => {
     e.preventDefault()
@@ -139,14 +141,14 @@ export function Team() {
             <p className="small muted">Send them the sign-up link. When they create an account with this email, they get this role automatically.</p>
             <form onSubmit={sendInvite} className="row">
               <Input type="email" value={invite.email} onChange={(v) => setInvite({ ...invite, email: v })} placeholder="their@email.com" style={{ flex: 1, minWidth: 160 }} />
-              <Select value={invite.role} onChange={(v) => setInvite({ ...invite, role: v })} options={ROLES.filter((r) => r !== 'customer').map((r) => [r, title(r)])} />
+              <Select value={invite.role} onChange={(v) => setInvite({ ...invite, role: v })} options={ROLES.filter((r) => r !== 'customer').map((r) => [r, roleName(r)])} />
               <button className="btn primary">Add invite</button>
             </form>
             {(data?.invites || []).length > 0 && (
               <div className="mini-table">
                 {data.invites.map((i) => (
                   <div key={i.email} className="mini-row">
-                    <span className="grow"><strong>{i.email}</strong><span className="tiny muted">Will join as {title(i.role)}</span></span>
+                    <span className="grow"><strong>{i.email}</strong><span className="tiny muted">Will join as {roleName(i.role)}</span></span>
                     <CopyLine text={`${window.location.origin}/login`} />
                     <button className="btn sm ghost" onClick={() => cancelInvite(i.email)}>Cancel</button>
                   </div>
@@ -180,11 +182,11 @@ export function Team() {
             { key: 'full_name', label: 'Person', render: (p) => <div><div className="strong">{p.full_name || '—'}</div><div className="tiny muted">{p.email}{p.phone ? ` · ${p.phone}` : ''}</div></div> },
             { key: 'created_at', label: 'Joined', render: (p) => date(p.created_at) },
             { key: 'role', label: 'Role', render: (p) => isFounder
-              ? <select className="status-select" value={p.role} onChange={(e) => setRole(p, e.target.value)}>{ROLES.map((r) => <option key={r} value={r}>{title(r)}</option>)}</select>
-              : <Badge>{title(p.role)}</Badge> },
+              ? <select className="status-select" value={p.role} onChange={(e) => setRole(p, e.target.value)}>{ROLES.map((r) => <option key={r} value={r}>{roleName(r)}</option>)}</select>
+              : <Badge>{roleName(p.role)}</Badge> },
           ]} />
         )}
-        <p className="tiny muted mt">Founder: everything. Ops: orders, products, stock. Finance: money. Delivery: deliveries. Marketing: campaigns, leads and content, no finance. Vendor and reseller roles come from approved applications.</p>
+        <p className="tiny muted mt">Founder: everything. Ops: orders, products, stock. Finance: money. Delivery: deliveries. Marketing: campaigns, leads and content, no finance. Vendor and affiliate roles come from approved applications.</p>
       </section>
 
       {search && rows.length !== staff.length && (
@@ -192,7 +194,7 @@ export function Team() {
           <h3 className="mb">Customers matching “{search}”</h3>
           <Table rows={rows.filter((p) => p.role === 'customer')} empty="None" cols={[
             { key: 'full_name', label: 'Person', render: (p) => <div><div className="strong">{p.full_name || '—'}</div><div className="tiny muted">{p.email}</div></div> },
-            { key: 'role', label: 'Make staff', render: (p) => isFounder ? <select className="status-select" value={p.role} onChange={(e) => setRole(p, e.target.value)}>{ROLES.map((r) => <option key={r} value={r}>{title(r)}</option>)}</select> : '—' },
+            { key: 'role', label: 'Make staff', render: (p) => isFounder ? <select className="status-select" value={p.role} onChange={(e) => setRole(p, e.target.value)}>{ROLES.map((r) => <option key={r} value={r}>{roleName(r)}</option>)}</select> : '—' },
           ]} />
         </section>
       )}
@@ -268,14 +270,14 @@ const GROUPS = [
       { key: 'verification_on', label: 'Seller verification', type: 'choice', options: [['off', 'Off'], ['on', 'On']], help: 'Keep this off until ZaMarket is registered and you are really checking sellers. While it is off, the site makes no claim about who a seller is, the price limit below does not apply, and nobody can be marked verified. Turning it on brings all of it back.' },
       { key: 'high_value_threshold', label: 'Verification needed above (K)', type: 'number', help: 'Only applies while seller verification is on. A brand-new vendor cannot publish an item above this price until someone from your team has met them and seen an ID or PACRA paper.' },
       { key: 'own_audience_fee_pct', label: 'Lower fee when the vendor brought the customer (%)', type: 'number', help: 'When someone buys through the vendor\'s own store link, you take this smaller fee instead.' },
-      { key: 'default_commission_pct', label: 'Reseller commission (%)', type: 'number', help: 'Paid on completed sales. A product can have its own rate instead. Below about 10% on cheap items, resellers earn too little to bother.' },
+      { key: 'default_commission_pct', label: 'Affiliate commission (%)', type: 'number', help: 'Paid on completed sales. A product can have its own rate instead. Below about 10% on cheap items, affiliates earn too little to bother.' },
       { key: 'affiliate_click_days', label: 'A click counts for (days)', type: 'number', help: 'Someone opens an affiliate link but buys later. Within this many days, the affiliate still gets the sale.' },
       { key: 'reseller_credit_days', label: 'Full commission on repeat orders for (days)', type: 'number', help: 'Their customer orders again with no link at all. Within this window the affiliate earns the full commission again.' },
       { key: 'first_sale_bonus', label: 'Bonus for the first sale of a product (K)', type: 'number', help: 'Paid to an affiliate the first time any product is ever sold through one, on top of their commission. It buys the first sale of a new listing. Watch it on cheap items — on a K150 product it can be most of what you earn. Set it to 0 to switch it off.' },
       { key: 'coverage_days', label: 'A product counts as neglected after (days)', type: 'number', help: 'Used by the Coverage report to show which products no affiliate has sold recently, so you can raise their commission or feature them instead of guessing.' },
       { key: 'affiliate_repeat_bonus', label: 'Thank-you after that window (K)', type: 'number', help: 'After the window above, the affiliate gets this flat amount each time that customer orders again.' },
       { key: 'vendor_referral_pct', label: 'Vendor referral share (%)', type: 'number', help: 'A vendor shares their ZaMarket link; if that shopper buys from any other seller, the vendor earns this share.' },
-      { key: 'payout_minimum', label: 'Smallest payout (K)', type: 'number', help: 'Resellers and vendors can ask to be paid once they have at least this much.' },
+      { key: 'payout_minimum', label: 'Smallest payout (K)', type: 'number', help: 'Affiliates and vendors can ask to be paid once they have at least this much.' },
       { key: 'commission_grace_hours', label: 'Hours to wait before paying a commission', type: 'number', help: 'Time for the customer to report a problem. 24 is normal.' },
       { key: 'referral_reward', label: 'Reward when a customer brings a friend (K)', type: 'number', help: 'Paid after the friend\'s first order is completed.' },
       { key: 'training_url', label: 'Link to the academy where affiliates are trained', type: 'text', help: 'Training is not inside ZaMarket \u2014 it runs in your academy. Paste the https address affiliates should open, and it appears on their Training page. Leave it empty and no link is shown at all, rather than a dead page.' },
@@ -423,9 +425,9 @@ export function Settings() {
 
       <section className="card small">
         <p className="strong" style={{ color: 'var(--ink)' }}>How a vendor sale is split</p>
-        <p className="mt">On a K500 vendor sale with a {f.marketplace_fee_pct ?? 10}% fee and a {f.default_commission_pct ?? 5}% reseller commission:
+        <p className="mt">On a K500 vendor sale with a {f.marketplace_fee_pct ?? 10}% fee and a {f.default_commission_pct ?? 5}% affiliate commission:
           the vendor receives {money(500 - (500 * n(f.marketplace_fee_pct ?? 10)) / 100)}, you keep {money((500 * n(f.marketplace_fee_pct ?? 10)) / 100 - (500 * n(f.default_commission_pct ?? 5)) / 100)},
-          and the reseller earns {money((500 * n(f.default_commission_pct ?? 5)) / 100)} out of your fee. If no reseller was involved, you keep the whole fee.</p>
+          and the affiliate earns {money((500 * n(f.default_commission_pct ?? 5)) / 100)} out of your fee. If no affiliate was involved, you keep the whole fee.</p>
       </section>
 
       <div className="btn-row"><button className="btn primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div>

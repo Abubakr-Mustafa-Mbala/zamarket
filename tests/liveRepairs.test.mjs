@@ -148,7 +148,7 @@ test('the worker: only signed, recent tasks run; a retry of a closed run never p
   let openai = 0
   globalThis.fetch = async (url) => {
     if (String(url).startsWith('https://api.openai.com')) openai += 1
-    if (String(url).includes('discovery_runs?id=eq.r1')) return new Response(JSON.stringify([{ status: 'ok' }]), { status: 200 })
+    if (String(url).endsWith('/rpc/start_discovery_worker')) return new Response(JSON.stringify(false), { status: 200 })
     return new Response('[]', { status: 200 })
   }
   const r = await runTask(task, { VITE_SUPABASE_URL: 'https://db', SUPABASE_SERVICE_ROLE_KEY: 's', OPENAI_API_KEY: 'k' })
@@ -247,5 +247,5 @@ test('SQL 51: the database errors seen live are fixed at the source', () => {
   assert.match(sql, /'company_site' then s\.reserve_read_usd \* jsonb_array_length\(todo\)/)
   assert.match(sql, /round\(coalesce\(web, 0\) \* 1\.25, 4\)/)
   assert.match(sql, /and lower\(trim\(p\.keyword\)\) = c\.keyword;/, 'only a published article for exactly the phrase marks an idea written')
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 51 of 56 — 20261201h_live_repairs_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 51 of 58 — 20261201h_live_repairs_REVIEW\.sql/)
 })

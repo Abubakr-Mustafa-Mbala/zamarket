@@ -65,6 +65,19 @@ test('the bell: notifications newest first with time and description; to-do sepa
   assert.match(bell, /TODO_HIDDEN\.has\(g\.key\)/)
 })
 
-test('SQL 56 is the last section', () => {
-  assert.match(bundle, /-- SECTION 56 of 56 — 20261202b_notifications_REVIEW\.sql/)
+test('SQL 56 is included in the bundle', () => {
+  assert.match(bundle, /-- SECTION 56 of 58 — 20261202b_notifications_REVIEW\.sql/)
+})
+
+test('people see "affiliate", never "reseller"', async () => {
+  const { readdirSync, statSync } = await import('node:fs')
+  const walk = (d) => readdirSync(d).flatMap((f) => { const p = `${d}/${f}`; return statSync(p).isDirectory() ? walk(p) : [p] })
+  const bad = []
+  for (const f of [...walk('src'), ...walk('netlify')].filter((f) => /\.(jsx?|mjs)$/.test(f))) {
+    const s = readFileSync(f, 'utf8')
+    // words a person reads: text between tags, or quoted text containing a space
+    for (const m of s.matchAll(/>([^<>{}\n]*\b[Rr]esellers?\b[^<>{}\n]*)</g)) bad.push(`${f}: ${m[1].trim()}`)
+    for (const m of s.matchAll(/'([A-Z][^'\n]*)'/g)) if (/\b[Rr]esellers?\b/.test(m[1]) && !s.includes(`named(adminPartners, '${m[1]}')`)) bad.push(`${f}: ${m[1]}`)
+  }
+  assert.deepEqual(bad, [])
 })

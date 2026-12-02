@@ -118,7 +118,7 @@ export function Reviews() {
 
 // ================= Marketing workspace =================
 const PLATFORMS = [['meta', 'Facebook & Instagram ads'], ['instagram', 'Instagram (organic)'], ['facebook', 'Facebook (organic)'], ['tiktok', 'TikTok'], ['whatsapp', 'WhatsApp'], ['google', 'Google'], ['outreach', 'Outreach (calls, messages)'], ['referral', 'Referral'], ['print', 'Flyers & posters'], ['other', 'Other']]
-const GOALS = [['customers', 'Get customers'], ['resellers', 'Recruit resellers'], ['vendors', 'Recruit vendors']]
+const GOALS = [['customers', 'Get customers'], ['resellers', 'Recruit affiliates'], ['vendors', 'Recruit vendors']]
 
 export function Marketing() {
   const [sp, setSp] = useSearchParams()
@@ -179,7 +179,7 @@ export function CampaignEditor({ campaign, onClose, onDone }) {
     ['/search?deals=1', "Today's deals"],
     ...(vendor ? [[`/${vendor.slug}`, `${vendor.business_name} store`]] : (refs?.vendors || []).map((v) => [`/${v.slug}`, `${v.business_name} store`])),
     ...(refs?.products || []).filter((p) => !vendor || p.vendor_id === vendor.id).map((p) => [p.vendor_id ? `/${(refs.vendors.find((v) => v.id === p.vendor_id) || {}).slug}/${p.slug}` : `/p/${p.slug}`, `Product: ${p.name}`]),
-    ['/apply/reseller', 'Become a reseller page'],
+    ['/apply/reseller', 'Become an affiliate page'],
     ['/apply/vendor', 'Sell on ZaMarket page'],
   ]
   const slugify = (v) => v.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')

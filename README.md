@@ -10,7 +10,7 @@ Stack: React (Vite) + Supabase + Netlify. No server to maintain — all business
 
 ### 1. Supabase
 1. Create a project at supabase.com.
-2. Open **SQL Editor → New query**, paste the whole of `supabase/schema.sql`, and press **Run**. It's safe to run again later.
+2. For a new database, apply the base schema first, then the numbered upgrade bundle. For an existing database, check its migration history and apply missing migrations in order, starting on staging.
 3. Go to **Authentication → Sign In / Providers → Email**. For testing, turn **Confirm email** off (turn it back on before launch).
 4. Go to **Project Settings → API** and copy the **Project URL** and the **anon public** key.
 
@@ -118,7 +118,7 @@ Everyone only sees their own numbers; the database enforces this. Dates follow Z
 ## Updating an existing deployment
 
 1. Upload the new `zamarket.zip` to the repo, then in Codespaces ask the AI: *"Unzip zamarket.zip, copy everything inside the extracted zamarket folder over the repository root replacing existing files, delete the zip and the extracted folder, commit and push to main."*
-2. In Supabase SQL Editor, run the new `supabase/schema.sql` again. It's safe to re-run and keeps your data.
+2. In Supabase SQL Editor, review and apply the missing numbered migrations in order. See PROJECT-MAP.md for the SQL 57 release checks.
 3. Netlify redeploys by itself after the push.
 
 ## Receipts

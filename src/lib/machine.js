@@ -32,7 +32,9 @@ export async function followRun(id, { every = 4000, max = 200000, sleep = (ms) =
   const t0 = Date.now()
   while (Date.now() - t0 < max) {
     await sleep(every)
-    const { data } = await supabase.from('discovery_runs').select('*').eq('id', id).maybeSingle()
+    const { data: rows, error } = await supabase.rpc('mk_discovery_runs', { p_id: id })
+    if (error) throw new Error(error.message)
+    const data = rows?.[0]
     if (data && data.status !== 'running') return data
   }
   return null

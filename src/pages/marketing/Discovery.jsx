@@ -64,17 +64,17 @@ export default function Discovery() {
   const { data, error, loading, reload } = useData(async () => {
     const [o, c, s, r, st, spent, qs, perf, costs, probe] = await Promise.all([
       supabase.from('buying_opportunities').select('*').order('discovered_at', { ascending: false }).limit(300),
-      supabase.from('discovery_campaigns').select('*').order('created_at', { ascending: false }),
+      supabase.rpc('mk_discovery_campaigns'),
       supabase.from('discovery_sources').select('*').order('state'),
-      supabase.from('discovery_runs').select('*, campaign:discovery_campaigns(name)').order('started_at', { ascending: false }).limit(40),
-      supabase.from('discovery_settings').select('*').maybeSingle(),
-      supabase.rpc('discovery_spent', { p_campaign: null }),
+      supabase.rpc('mk_discovery_runs'),
+      seesMoney ? supabase.from('discovery_settings').select('*').maybeSingle() : { data: null },
+      supabase.rpc('mk_discovery_spent'),
       supabase.from('discovery_queries').select('*').order('kept', { ascending: false }).order('runs', { ascending: true }),
       supabase.rpc('discovery_performance'),
       supabase.rpc('machine_costs', { p_days: 30 }),
       supabase.from('automation_runs').select('*').eq('job', 'osm_probe').order('ran_at', { ascending: false }).limit(1).maybeSingle(),
     ])
-    for (const x of [o, c, s, r, st]) if (x.error) throw new Error(/relation .* does not exist|schema cache/i.test(x.error.message) ? 'Run SQL 45 in Supabase to switch lead discovery on.' : x.error.message)
+    for (const x of [o, c, s, r, st]) if (x.error) throw new Error(/relation .* does not exist|schema cache/i.test(x.error.message) ? 'The acquisition database update is missing. Ask your administrator to apply SQL 57.' : x.error.message)
     // before SQL 46 there are no phrases or performance yet: the rest still works
     return { opps: o.data || [], camps: c.data || [], sources: s.data || [], runs: r.data || [], settings: st.data || {}, spent: Number(spent.data || 0), queries: qs.error ? null : qs.data || [], perf: perf.error ? null : perf.data, costs: costs.error ? null : costs.data, probe: probe.error ? null : probe.data }
   }, [])

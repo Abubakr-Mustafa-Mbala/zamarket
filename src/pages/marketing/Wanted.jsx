@@ -43,7 +43,7 @@ export default function Wanted() {
   const { data, error, loading, reload } = useData(async () => {
     const [rq, mt, runs] = await Promise.all([
       supabase.from('buyer_requests').select('*').order('created_at', { ascending: false }).limit(500),
-      supabase.from('buyer_matches').select('id,request_id,product_id,score,reasons,over_budget,price,status,shown_at_request,emailed_at,created_at,product:products(name,slug,price,images,status)').order('created_at', { ascending: false }).limit(1000),
+      supabase.from('buyer_matches').select('id,request_id,product_id,score,reasons,over_budget,price,status,possible,shown_at_request,emailed_at,created_at,product:products(name,slug,price,images,status)').order('created_at', { ascending: false }).limit(1000),
       supabase.from('automation_runs').select('*').order('ran_at', { ascending: false }).limit(8),
     ])
     for (const x of [rq, mt, runs]) if (x.error) throw new Error(/relation .* does not exist|schema cache/i.test(x.error.message) ? 'Run SQL 44 in Supabase to switch this on.' : x.error.message)
@@ -188,7 +188,7 @@ export default function Wanted() {
               <h4 style={{ margin: '6px 0 0' }}>Matches</h4>
               {data.matches.filter((m) => m.request_id === open.id).length === 0 ? <p className="small muted">Nothing live matches yet.</p>
                 : data.matches.filter((m) => m.request_id === open.id).map((m) => (
-                  <p key={m.id} className="small"><Link to={`/p/${m.product?.slug}`}>{m.product?.name}</Link> · {money(m.price)} · {m.shown_at_request ? 'shown when they asked' : m.status === 'sent' ? 'told' : m.status === 'dismissed' ? 'not right' : 'to tell'}</p>
+                  <p key={m.id} className="small"><Link to={`/p/${m.product?.slug}`}>{m.product?.name}</Link> · {money(m.price)} · {m.status === 'invalidated' ? 'No longer a match' : m.possible ? 'Possible match, confirm requirements' : m.shown_at_request ? 'shown when they asked' : m.status === 'sent' ? 'told' : m.status === 'dismissed' ? 'not right' : 'to tell'}</p>
                 ))}
               <div className="fm-actions">
                 <a className="btn small" href={`https://wa.me/${waNumber(open.phone)}`} target="_blank" rel="noreferrer">WhatsApp</a>

@@ -264,7 +264,7 @@ export default function AddStock() {
               <div>
                 <div className="rc-title">An affiliate sells it</div>
                 <div className="rc-keep">{money(k.withReseller)}</div>
-                <div className="rc-sub">you keep · {k.onCostReseller}% on cost · reseller gets {money(k.commission)}</div>
+                <div className="rc-sub">you keep · {k.onCostReseller}% on cost · affiliate gets {money(k.commission)}</div>
                 <div className="rc-total">{money(k.withReseller * sellable, { whole: true })} if all {sellable} sell</div>
               </div>
             </div>
@@ -302,7 +302,7 @@ export default function AddStock() {
             <div className="strong">{done.sellable} × {done.name} added</div>
             <div>Selling at <strong>{money(done.price)}</strong> each</div>
             <div className="small">If all sell: you keep about <strong>{money(done.keepAll, { whole: true })}</strong> ({money(done.keepAllReseller, { whole: true })} if affiliates sell them all)</div>
-            <div className="small muted">{done.status === 'published' ? 'Customers and resellers can see it now.' : 'Hidden for now. Publish it from Products when ready.'}</div>
+            <div className="small muted">{done.status === 'published' ? 'Customers and affiliates can see it now.' : 'Hidden for now. Publish it from Products when ready.'}</div>
           </div>
           <Link className="btn big copper block" to="/admin/offers">Make a deal for it (like Buy 2 get 1)</Link>
           <button className="btn big block" onClick={() => { setDone(null); setStep(0); setF((c) => ({ ...c, product: null, name: '', images: [], quantity: '', unit_price: '', total_paid: '', damaged: '', shipping: '', transport: '', storage: '', other: '', price: '', supplier_name: '' })) }}>Add something else</button>
