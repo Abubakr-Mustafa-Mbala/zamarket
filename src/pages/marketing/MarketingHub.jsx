@@ -8,8 +8,8 @@ import { Loading, Modal, Field, Input, Select, Textarea, useToast, Empty, Badge,
 import GIcon from '../../components/GrowthIcons'
 import LineChart from '../../components/LineChart'
 import Donut from '../../components/Donut'
-import BrandMark from '../../components/BrandMark'
-import { WORKSPACES, ALL_TOOLS, QUICK, toolByKey, searchTools, workspaceOfSection } from '../../lib/marketingTools'
+import { workspaceOfSection } from '../../lib/marketingTools'
+import Command from './Command'
 import { useTraffic, trafficTotals, dayPoints, sourceItems, Period, Stat } from '../admin/Traffic'
 import '../../growth-centre.css'
 import { DateBar, useRange } from '../shared/Earnings'
@@ -46,7 +46,7 @@ function useToolOk() { const { seesMoney } = useAuth(); return (t) => seesMoney 
 const MONEY_SECTIONS = ['spend', 'coupons', 'referrals']
 
 const SECTIONS = [
-  ['', 'Overview'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['inquiries', 'Inquiries'], ['sales', 'Sales'], ['partners', 'Affiliates & sellers'], ['role', 'Your role'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['discovery', 'Lead discovery'], ['abm', 'Business accounts (ABM)'], ['seo-engine', 'SEO and backlinks'], ['briefing', 'Briefing and results'], ['campaigns', 'Campaigns'], ['campaign-control', 'Acquisition plans'], ['content', 'Content'],
+  ['', 'Overview'], ['overview', 'Marketing performance'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['inquiries', 'Inquiries'], ['sales', 'Sales'], ['partners', 'Affiliates & sellers'], ['role', 'Your role'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['discovery', 'Lead discovery'], ['abm', 'Business accounts (ABM)'], ['seo-engine', 'SEO and backlinks'], ['briefing', 'Briefing and results'], ['campaigns', 'Campaigns'], ['campaign-control', 'Acquisition plans'], ['content', 'Content'],
   ['magnets', 'Lead magnets'], ['referrals', 'Referrals'], ['requests', 'Vendor requests'], ['spend', 'Ad spend'],
 ]
 
@@ -56,8 +56,8 @@ export default function MarketingHub() {
   const { seesMoney } = useAuth()
   if (!SECTIONS.some(([k]) => k === section)) return <Navigate to="/admin/marketing" replace />
   if (!seesMoney && MONEY_SECTIONS.includes(section)) return <Navigate to="/admin/marketing" replace />
-  const Page = { '': GrowthCentre, growth: GrowthDesk, giveaways: Giveaways, start: StartHere, 'front-page': FrontPage, featured: Featured, proof: Proof, creatives: Creatives, funnels: Funnels, blog: Blog, launch: Launchpad, coupons: Coupons, seo: Seo, coverage: Coverage, today: Today, inquiries: Inquiries, sales: Sales, partners: MkPartners, role: MyRole, leads: Leads, wanted: Wanted, discovery: Discovery, abm: Abm, 'seo-engine': SeoEngine, briefing: Briefing, campaigns: Campaigns, 'campaign-control': CampaignControl, content: Content, magnets: Magnets, referrals: Referrals, requests: AdRequests, spend: SpendAndSources }[section]
-  if (!section) return <div className="gc"><Page /></div>
+  const Page = { '': Command, overview: Performance, growth: GrowthDesk, giveaways: Giveaways, start: StartHere, 'front-page': FrontPage, featured: Featured, proof: Proof, creatives: Creatives, funnels: Funnels, blog: Blog, launch: Launchpad, coupons: Coupons, seo: Seo, coverage: Coverage, today: Today, inquiries: Inquiries, sales: Sales, partners: MkPartners, role: MyRole, leads: Leads, wanted: Wanted, discovery: Discovery, abm: Abm, 'seo-engine': SeoEngine, briefing: Briefing, campaigns: Campaigns, 'campaign-control': CampaignControl, content: Content, magnets: Magnets, referrals: Referrals, requests: AdRequests, spend: SpendAndSources }[section]
+  if (!section) return <Page />
   const heading = SECTIONS.find(([k]) => k === section)[1]
   const where = workspaceOfSection(section)
   const ws = where?.workspace
@@ -65,7 +65,7 @@ export default function MarketingHub() {
   return (
     <div className="stack mk gc gc-tool-page">
       <header className="gc-page-head">
-        <div className="gc-crumbs"><Link to="/admin/marketing">Marketing & Growth</Link><span>›</span>{ws ? <><Link to={`/admin/marketing?ws=${ws.key}#tools`}>{ws.name}</Link><span>›</span></> : null}<span>{tool?.name || heading}</span></div>
+        <div className="gc-crumbs"><Link to="/admin/marketing">Marketing & Growth</Link><span>›</span>{ws ? <><Link to={`/admin/marketing#desk-${ws.key}`}>{ws.name}</Link><span>›</span></> : null}<span>{tool?.name || heading}</span></div>
         <div className="gc-head-row">
           <div className={`gc-head-ico tone-${ws?.tone || 'violet'}`}><GIcon name={tool?.icon || 'book'} size={28} /></div>
           <div>
@@ -76,7 +76,7 @@ export default function MarketingHub() {
         {ws && (
           <nav className="gc-ws-tabs" aria-label={`${ws.name} tools`}>
             {ws.tools.filter(ok).map((t) => (t.to.startsWith('/admin/marketing/') ? <NavLink key={t.key} to={t.to}>{t.name}</NavLink> : <Link key={t.key} to={t.to}>{t.name}</Link>))}
-            <Link to="/admin/marketing#tools" className="gc-ws-all">All tools</Link>
+            <Link to="/admin/marketing#desks" className="gc-ws-all">All desks</Link>
           </nav>
         )}
       </header>
@@ -86,6 +86,7 @@ export default function MarketingHub() {
 }
 
 const SECTION_HELP = {
+  overview: 'Leads, customers won and sales that marketing brought in, by channel, and visitors to the site.',
   'campaign-control': 'Set a commercial objective, plan channel work, approve actions and review campaign results.',
   giveaways: 'Free-to-enter prize draws. Entry on ZaMarket, winners picked by the system, never by you.',
   'front-page': 'What a shopper sees first. Pick the products worth leading with; the rest of the page arranges itself underneath.',
@@ -119,147 +120,13 @@ const SECTION_HELP = {
   spend: 'What each channel costs and what it returns.',
 }
 
-// ---------------- Marketing & Growth Centre ----------------
-// Phones get one workspace per screen; laptops keep the full centre.
-function useNarrow(max = 760) {
-  const q = `(max-width: ${max}px)`
-  const [on, setOn] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches)
-  useEffect(() => {
-    const m = window.matchMedia(q)
-    const f = () => setOn(m.matches)
-    m.addEventListener('change', f)
-    return () => m.removeEventListener('change', f)
-  }, [q])
-  return on
-}
-
-// A single workspace on its own screen: its tools and nothing else.
-function WorkspaceScreen({ w, onBack }) {
-  const ok = useToolOk()
-  useEffect(() => { window.scrollTo({ top: 0 }) }, [w.key])
+// Marketing performance: what marketing brought in, and visitors.
+function Performance() {
   return (
-    <div className={`gc-ws-screen tone-${w.tone}`}>
-      <button type="button" className="gc-back" onClick={onBack}><GIcon name="chevron" size={18} className="gc-flip" /> Marketing & Growth</button>
-      <header className="gc-ws-screen-head">
-        <span className="gc-ws-ico"><GIcon name={w.icon} size={30} /></span>
-        <span><h1>{w.name}</h1><p>{w.blurb}</p></span>
-      </header>
-      <div className="gc-ws-screen-tools">
-        {w.tools.filter(ok).map((t) => <ToolLink key={t.key} t={t} withDesc />)}
-      </div>
+    <div className="gc-main-side">
+      <div className="gc-main"><Overview /></div>
+      <aside className="gc-side"><VisitorsSnapshot /></aside>
     </div>
-  )
-}
-
-function GrowthCentre() {
-  const [params, setParams] = useSearchParams()
-  const [find, setFind] = useState('')
-  const wsKey = params.get('ws') || ''
-  const ok = useToolOk()
-  const found = useMemo(() => searchTools(find).filter(ok), [find, ok])
-  const narrow = useNarrow()
-  const openWs = (k) => {
-    const next = new URLSearchParams(params)
-    if (k) next.set('ws', k); else next.delete('ws')
-    // On a phone a workspace is its own screen, so the back button returns here.
-    setParams(next, { replace: !narrow })
-    if (narrow) window.scrollTo({ top: 0 })
-    else setTimeout(() => document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30)
-  }
-  useEffect(() => {
-    const id = window.location.hash.slice(1)
-    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 60)
-  }, [])
-  const shown = wsKey ? WORKSPACES.filter((w) => w.key === wsKey) : WORKSPACES
-  if (narrow && wsKey && shown[0]) return <WorkspaceScreen w={shown[0]} onBack={() => (window.history.length > 1 ? window.history.back() : openWs(''))} />
-  return (
-    <div className="gc-centre">
-      <section className="gc-hero">
-        <div className="gc-hero-text">
-          <span className="gc-eyebrow"><BrandMark size={20} /> MARKETING & GROWTH CENTRE</span>
-          <h1>Grow ZaMarket. <em>Get More Customers.</em></h1>
-          <p>Everything you need to find buyers, promote products, manage campaigns and increase sales, all in one place.</p>
-          <div className="gc-search">
-            <GIcon name="search" />
-            <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search for a marketing tool: leads, video, coupons, SEO…" aria-label="Search marketing tools" />
-            {find && <button type="button" onClick={() => setFind('')} aria-label="Clear">×</button>}
-          </div>
-          {find && (
-            <div className="gc-found">
-              {found.length ? found.map((t) => <ToolLink key={t.key} t={t} />) : <p className="gc-note">No tool matches “{find}”. Try “video”, “leads”, “coupon” or “Google”.</p>}
-            </div>
-          )}
-        </div>
-        <div className="gc-hero-art" aria-hidden="true">
-          <svg viewBox="0 0 220 150"><defs><linearGradient id="gch" x1="0" x2="1"><stop offset="0" stopColor="#8A6CFF" /><stop offset="1" stopColor="#E879F9" /></linearGradient></defs>
-            <rect x="8" y="12" width="204" height="126" rx="16" fill="rgba(255,255,255,.04)" stroke="rgba(168,146,255,.35)" />
-            {[30, 52, 74, 96, 118, 140, 162].map((x, i) => <rect key={x} x={x} y={118 - [18, 30, 26, 46, 58, 70, 92][i]} width="14" height={[18, 30, 26, 46, 58, 70, 92][i]} rx="4" fill="url(#gch)" opacity={0.45 + i * 0.08} />)}
-            <path d="M28 104 L60 84 L86 92 L116 64 L146 56 L188 22" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /><path d="M176 20h14v14" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
-      </section>
-
-      <div className="gc-ws-grid">
-        {WORKSPACES.map((w) => (
-          <article key={w.key} className={`gc-ws tone-${w.tone} ${wsKey === w.key ? 'on' : ''}`}>
-            <button type="button" className="gc-ws-top" onClick={() => openWs(wsKey === w.key ? '' : w.key)} aria-expanded={wsKey === w.key}>
-              <span className="gc-ws-ico"><GIcon name={w.icon} size={30} /></span>
-              <span className="gc-ws-text"><b>{w.name}</b><small>{w.blurb}</small></span>
-              <span className="gc-ws-go"><GIcon name="chevron" size={18} /></span>
-            </button>
-            <div className="gc-ws-tools">
-              <button type="button" className="gc-ws-count" onClick={() => openWs(w.key)}>{w.tools.filter(ok).length} tools</button>
-              {w.tools.filter(ok).map((t) => <Link key={t.key} to={t.to}>{t.name}</Link>)}
-            </div>
-          </article>
-        ))}
-      </div>
-
-      <section className="gc-quick">
-        <h2><GIcon name="bolt" /> Quick access</h2>
-        <div className="gc-quick-row">
-          {QUICK.map((k) => { const t = toolByKey(k); return <Link key={k} to={t.to} className={`gc-quick-btn tone-${t.tone} ${k === 'start' ? 'is-guide' : ''}`}><GIcon name={t.icon} size={24} /><span>{t.name}</span></Link> })}
-        </div>
-      </section>
-
-      <div className="gc-main-side">
-        <div className="gc-main">
-          <Overview />
-          <section className="gc-panel" id="tools">
-            <div className="gc-panel-head">
-              <h2><GIcon name="layers" /> {wsKey ? `${shown[0].name} tools` : `All marketing tools (${ALL_TOOLS.filter(ok).length})`}</h2>
-              {wsKey && <button type="button" className="gc-link" onClick={() => openWs('')}>Show all</button>}
-            </div>
-            <div className={`gc-tool-cols ${wsKey ? 'one' : ''}`}>
-              {shown.map((w) => (
-                <div key={w.key} className={`gc-tool-col tone-${w.tone}`}>
-                  <div className="gc-tool-col-head"><GIcon name={w.icon} /><b>{w.name}</b><small>{w.tools.filter(ok).length}</small></div>
-                  {w.tools.filter(ok).map((t) => <ToolLink key={t.key} t={t} withDesc={!!wsKey} />)}
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-        <aside className="gc-side">
-          <VisitorsSnapshot />
-          <Link to="/admin/marketing/start" className="gc-guide">
-            <span className="gc-guide-ico"><GIcon name="book" size={30} /></span>
-            <span><b>Marketing Guide</b><small>Which tool to use, what each one does, how to attract customers, promote products and track sales. Start here.</small></span>
-            <span className="gc-guide-btn">Open the guide <GIcon name="arrow" size={16} /></span>
-          </Link>
-        </aside>
-      </div>
-    </div>
-  )
-}
-
-function ToolLink({ t, withDesc = false }) {
-  return (
-    <Link to={t.to} className={`gc-tool tone-${t.tone}`}>
-      <GIcon name={t.icon} size={20} />
-      <span><b>{t.name}</b>{withDesc && <small>{t.desc}</small>}</span>
-      <GIcon name="chevron" size={16} className="gc-chev" />
-    </Link>
   )
 }
 
