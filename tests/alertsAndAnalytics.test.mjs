@@ -32,14 +32,17 @@ test('vehicles and goods sold for others never count as ZaMarket stock', () => {
   assert.match(read('src/pages/admin/Stock.jsx'), /p\.offering_type !== 'vehicle' && !p\.third_party_owner/)
 })
 
-test('phone alerts: only new things alert, never on the first look, and new orders are left to the instant alert', async () => {
-  const { newArrivals, alertText, emailHtml } = await import('../netlify/functions/alert-tick.js')
-  const groups = [{ key: 'payouts', label: 'Payout requests', count: 2, tone: 'money', link: '/admin/finance' }, { key: 'new_orders', label: 'New orders', count: 5, tone: 'urgent' }]
-  assert.deepEqual(newArrivals(groups, null), [])
-  assert.deepEqual(newArrivals(groups, { payouts: 2, new_orders: 1 }), [])
-  const a = newArrivals(groups, { payouts: 1 })
-  assert.deepEqual(a.map((g) => g.key), ['payouts'])
-  assert.deepEqual(alertText(a), { title: 'ZaMarket', body: 'Payout requests: 2', url: '/admin/finance', tag: 'zamarket-payouts' })
+test('phone alerts: one per notification, opening that exact item; a crowd becomes one summary', async () => {
+  const { pushPayloads, emailHtml } = await import('../netlify/functions/alert-tick.js')
+  const n = (i, tone = 'normal') => ({ id: `id${i}`, title: `T${i}`, body: `B${i}`, link: `/admin/marketing/abm?open=a${i}`, tone })
+  assert.deepEqual(pushPayloads([n(1, 'urgent')]), [{ title: 'T1', body: 'B1', url: '/admin/marketing/abm?open=a1', tag: 'zm-id1', urgent: true }])
+  assert.equal(pushPayloads([n(1), n(2), n(3)]).length, 3)
+  const many = pushPayloads([n(1), n(2), n(3), n(4, 'urgent'), n(5)])
+  assert.equal(many.length, 3)
+  assert.deepEqual(many.map((p) => p.url), ['/admin/marketing/abm?open=a1', '/admin/marketing/abm?open=a2', '/admin?bell=1'])
+  assert.equal(many[2].title, '3 more things need you')
+  assert.equal(many[2].urgent, true)
+  assert.deepEqual(pushPayloads([]), [])
   const html = emailHtml('Hello <b>', 'Line one\n\nLine two', '/sell')
   assert.match(html, /Hello &lt;b&gt;/)
   assert.match(html, /https:\/\/zamarket\.shop\/sell/)
@@ -51,7 +54,7 @@ test('the bell has no switches on its front and offers alerts once', () => {
   assert.ok(!/Sound on|Alert my phone|>Refresh</.test(s))
   assert.match(s, /Turn on alerts/)
   assert.match(s, /Mark all read/)
-  assert.match(s, />Clear</)
+  assert.match(s, />Delete read</)
   assert.match(read('public/sw.js'), /silent: false/)
 })
 

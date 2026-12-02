@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useOpenParam } from '../../lib/useOpenParam'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { useData } from '../../lib/useData'
@@ -64,6 +65,8 @@ export default function Abm() {
     for (const x of [a, p, acts]) if (x.error) throw new Error(/relation .* does not exist|schema cache/i.test(x.error.message) ? 'Run SQL 48 in Supabase to switch ABM on.' : x.error.message)
     return { accounts: a.data || [], profiles: p.data || [], acts: acts.data || [], people: people.error ? [] : people.data || [], map: map.error ? null : map.data }
   }, [])
+  // a notification's link: open that business
+  useOpenParam(!!data, (id) => { setTab('accounts'); setOpen(id) })
 
   const list = useMemo(() => (data?.accounts || []).filter((a) => {
     if (filter === 'todo') return a.stage === 'message_ready' || ((a.stage === 'sent' || a.stage === 'follow_up') && a.follow_up_on && a.follow_up_on <= today())

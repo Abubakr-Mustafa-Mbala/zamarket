@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import { useOpenParam, focusCard } from '../../lib/useOpenParam'
 import { supabase } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import { money, date } from '../../lib/format'
@@ -12,7 +13,8 @@ const WORD = { pending: 'Waiting', approved: 'Active', rejected: 'Declined', sus
 
 export default function MkPartners() {
   const toast = useToast()
-  const [tab, setTab] = useState('affiliates')
+  const { search } = useLocation()
+  const [tab, setTab] = useState(() => (new URLSearchParams(search).get('tab') === 'sellers' ? 'sellers' : 'affiliates'))
   const [days, setDays] = useState(30)
   const [busy, setBusy] = useState('')
   const { data, error, loading, reload } = useData(async () => {
@@ -20,6 +22,12 @@ export default function MkPartners() {
     if (e) throw new Error(/does not exist|schema cache/i.test(e.message) ? 'Run SQL 55 in Supabase to switch this on.' : e.message)
     return d
   }, [days])
+  // a notification's link: show that application
+  useOpenParam(!!data, (id) => {
+    const isSeller = (data?.sellers || []).some((v) => v.id === id)
+    setTab(isSeller ? 'sellers' : 'affiliates')
+    focusCard(`p-${id}`)
+  })
   if (loading && !data) return <Loading />
   if (error) return <div className="card" role="alert"><strong>This could not be loaded.</strong><p className="small muted">{error}</p><button type="button" className="btn small" onClick={reload}>Try again</button></div>
 
@@ -60,7 +68,7 @@ export default function MkPartners() {
         {affWaiting.length > 0 && <div className="card stack">
           <b>Waiting for approval</b>
           <ul className="inq-list">{affWaiting.map((a) => (
-            <li key={a.id} className="new">
+            <li key={a.id} id={`p-${a.id}`} className="new">
               <div><b>{a.name}</b><div className="small">{[a.location, a.source && `found us via ${a.source}`].filter(Boolean).join(' · ')}</div>{a.experience && <div className="tiny muted">{a.experience}</div>}<div className="tiny muted">Applied {date(a.joined)}</div></div>
               <span className="fm-actions">
                 <button type="button" className="btn small primary" disabled={busy === a.id} onClick={() => review('resellers', a.id, 'approved')}>Approve</button>
@@ -75,7 +83,7 @@ export default function MkPartners() {
           <div className="disc-scroll"><table className="table"><thead><tr><th>Affiliate</th><th>Link visits</th><th>Orders</th><th>Sales</th><th>Last sale</th><th>Target</th><th></th></tr></thead><tbody>
             {active.length === 0 && <tr><td colSpan={7} className="muted">No active affiliates yet.</td></tr>}
             {active.map((a) => (
-              <tr key={a.id}>
+              <tr key={a.id} id={`p-${a.id}`}>
                 <td><b>{a.name}</b><div className="tiny muted">{a.code ? `zamarket.shop/r/${a.code}` : ''}{a.location ? ` · ${a.location}` : ''}</div></td>
                 <td>{a.clicks}</td><td>{a.orders}</td><td>{money(a.sales, { whole: true })}</td>
                 <td className="small">{a.last_sale ? date(a.last_sale) : <span className="warn-text">No sale yet</span>}</td>
@@ -92,7 +100,7 @@ export default function MkPartners() {
         {selWaiting.length > 0 && <div className="card stack">
           <b>Waiting for approval</b>
           <ul className="inq-list">{selWaiting.map((v) => (
-            <li key={v.id} className="new">
+            <li key={v.id} id={`p-${v.id}`} className="new">
               <div><b>{v.name}</b>{v.owner && <span className="small"> · {v.owner}</span>}<div className="small">{[v.category, v.location].filter(Boolean).join(' · ')}</div>{v.description && <div className="tiny muted">{v.description}</div>}<div className="tiny muted">Applied {date(v.joined)}</div></div>
               <span className="fm-actions">
                 <button type="button" className="btn small primary" disabled={busy === v.id} onClick={() => review('vendors', v.id, 'approved')}>Approve</button>
@@ -106,7 +114,7 @@ export default function MkPartners() {
           <b>Sellers</b>
           <div className="disc-scroll"><table className="table"><thead><tr><th>Seller</th><th>Status</th><th>Live products</th><th>Waiting for review</th><th>Orders ({days} days)</th><th></th></tr></thead><tbody>
             {sel.filter((v) => v.status !== 'pending').map((v) => (
-              <tr key={v.id}><td><b>{v.name}</b><div className="tiny muted">{[v.category, v.location].filter(Boolean).join(' · ')}</div></td><td className="small">{WORD[v.status] || v.status}</td><td>{v.live_products}</td><td>{v.products_waiting}</td><td>{v.orders}</td><td><Contact phone={v.phone} name={v.owner || v.name} /></td></tr>))}
+              <tr key={v.id} id={`p-${v.id}`}><td><b>{v.name}</b><div className="tiny muted">{[v.category, v.location].filter(Boolean).join(' · ')}</div></td><td className="small">{WORD[v.status] || v.status}</td><td>{v.live_products}</td><td>{v.products_waiting}</td><td>{v.orders}</td><td><Contact phone={v.phone} name={v.owner || v.name} /></td></tr>))}
           </tbody></table></div>
         </div>
       </>}

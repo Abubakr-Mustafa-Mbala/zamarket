@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useOpenParam } from '../../lib/useOpenParam'
 import { useWhoSent, whoSentNote } from '../../lib/whoSent'
 import { supabase, q } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
@@ -19,6 +20,8 @@ export default function Deals() {
   const { data, loading, reload } = useData(() => q(
     supabase.from('deals').select('*,product:products(name,slug),package:product_packages(name),vendor:vendors(business_name),reseller:resellers(full_name,code)').order('created_at', { ascending: false }).limit(300)
   ), [])
+  // a notification's link: open that enquiry
+  useOpenParam(!!data, (id) => { const d = (data || []).find((x) => x.id === id); if (d) setOpen(d) })
   const rows = (data || []).filter((d) => (tab === 'open' ? ['enquiry', 'negotiating'].includes(d.status) : d.status === tab))
   const counts = useMemo(() => {
     const c = { open: 0, agreed: 0, closed: 0, lost: 0 }

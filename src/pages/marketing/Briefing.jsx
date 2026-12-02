@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import { useAuth } from '../../lib/auth'
@@ -28,7 +28,8 @@ const usd = (n) => `US$${Number(n || 0).toFixed(2)}`
 export default function Briefing() {
   const toast = useToast()
   const { profile, seesMoney } = useAuth()
-  const [tab, setTab] = useState('briefing')
+  const { search } = useLocation()
+  const [tab, setTab] = useState(() => (['jobs', 'results'].includes(new URLSearchParams(search).get('tab')) ? new URLSearchParams(search).get('tab') : 'briefing'))
   const [days, setDays] = useState(30)
   const [day, setDay] = useState(null)
   const [busy, setBusy] = useState('')

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useOpenParam } from '../../lib/useOpenParam'
 import { supabase } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import { money, datetime } from '../../lib/format'
@@ -50,6 +51,13 @@ export default function Wanted() {
   }, [])
 
   const byId = useMemo(() => Object.fromEntries((data?.requests || []).map((r) => [r.id, r])), [data])
+  // a notification's link: open that request (and mark it seen)
+  useOpenParam(!!data, (id) => {
+    const r = (data?.requests || []).find((x) => x.id === id)
+    if (!r) return toast('That request is no longer in the list.', true)
+    setOpen(r)
+    if (!r.seen_at) supabase.rpc('set_buyer_request', { p_id: r.id, p_seen: true }).then(() => {}, () => {})
+  })
   const toTell = useMemo(() => (data?.matches || []).filter((m) => m.status === 'new' && byId[m.request_id]?.status === 'open' && m.product?.status === 'published'), [data, byId])
   const demand = useMemo(() => {
     const g = new Map()

@@ -2,6 +2,7 @@ import { suggestProductSeo } from '../../lib/productDiscovery'
 import { PRODUCT_WORD } from '../../lib/statuses'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useOpenParam } from '../../lib/useOpenParam'
 import { supabase, q } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import { useAuth } from '../../lib/auth'
@@ -26,6 +27,13 @@ export default function Products() {
   const [edit, setEdit] = useState(null)
   const [tab, setTab] = useState('founder')
   const { data, loading, error, reload } = useData(() => q(supabase.from('products').select('*,vendor:vendors(business_name)').order('created_at', { ascending: false })).then((rows) => (rows || []).filter((p) => !p.lunch_only)), [])
+  // a notification's link: open that listing
+  useOpenParam(!!data, (id) => {
+    const p = (data || []).find((x) => x.id === id)
+    if (!p) return
+    if (p.offering_type === 'vehicle') nav(`/admin/vehicles/${p.id}`)
+    else setEdit(p)
+  })
   // Cars (and anything else) ZaMarket lists for an owner are not ours: they
   // never sit under "Our products" and never count as our stock.
   const forOthers = (p) => p.owner_type === 'founder' && (p.offering_type === 'vehicle' || !!p.third_party_owner)

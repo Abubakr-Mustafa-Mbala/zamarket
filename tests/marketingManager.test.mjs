@@ -54,5 +54,5 @@ test('the role guide links only to places the manager can open', () => {
 })
 
 test('SQL 55 is the last section', () => {
-  assert.match(bundle, /-- SECTION 55 of 55 — 20261202a_marketing_manager_REVIEW\.sql/)
+  assert.match(bundle, /-- SECTION 55 of 56 — 20261202a_marketing_manager_REVIEW\.sql/)
 })

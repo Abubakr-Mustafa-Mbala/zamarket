@@ -3,16 +3,24 @@ import webpush from 'web-push'
 // Every two minutes: tell people about new work on their phone, and send the
 // emails the database has queued.
 //
-// Phone alerts: for everyone who turned them on, the bell's list is read as
-// that person (staff, seller or affiliate each see their own) and compared
-// with what they were last alerted about. Only something NEW alerts, so a
-// pile of waiting work does not buzz every two minutes. New orders are left
-// out here because /api/order-alert announces them the moment they arrive.
+// Phone alerts: each new notification (see notifications in the database)
+// becomes a phone alert that opens that exact item, once. New orders are
+// announced the moment they arrive by /api/order-alert instead.
 //
 // Emails: affiliate or seller approved, an order for a seller to prepare, a
 // payout sent. Off until RESEND_API_KEY is set in Netlify.
 
-const STAFF_SKIP = new Set(['new_orders'])
+// Up to three phone alerts per person per run, each opening its own item;
+// more than that becomes one summary that opens the bell's list.
+export function pushPayloads(items) {
+  const list = items || []
+  const one = (n) => ({ title: n.title, body: n.body || 'Open ZaMarket to see it.', url: n.link || '/admin', tag: `zm-${n.id}`, urgent: n.tone === 'urgent' })
+  if (list.length <= 3) return list.map(one)
+  return [
+    ...list.slice(0, 2).map(one),
+    { title: `${list.length - 2} more things need you`, body: list.slice(2, 5).map((n) => n.title).join(' · '), url: '/admin?bell=1', tag: 'zm-more', urgent: list.slice(2).some((n) => n.tone === 'urgent') },
+  ]
+}
 
 async function rest(base, key, path, init = {}) {
   const res = await fetch(`${base}/rest/v1/${path}`, {
@@ -25,23 +33,6 @@ async function rest(base, key, path, init = {}) {
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`)
   const text = await res.text()
   return text ? JSON.parse(text) : null
-}
-
-export function newArrivals(groups, before) {
-  // First time we see someone: remember, alert nothing (no burst on day one).
-  if (!before) return []
-  return (groups || []).filter((g) => !STAFF_SKIP.has(g.key) && Number(g.count || 0) > Number(before[g.key] || 0))
-}
-
-export function alertText(arrived) {
-  const lead = arrived[0]
-  const more = arrived.length - 1
-  return {
-    title: lead.tone === 'urgent' ? 'ZaMarket · needs you now' : 'ZaMarket',
-    body: `${lead.label}: ${lead.count}${more > 0 ? ` · and ${more} more thing${more > 1 ? 's' : ''}` : ''}`,
-    url: lead.link || '/',
-    tag: `zamarket-${lead.key}`,
-  }
 }
 
 const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
@@ -70,41 +61,39 @@ export default async function alertTick() {
   // at most (the database skips the rest) and logs each run.
   try { out.growth = await rest(base, service, 'rpc/run_growth_jobs', { method: 'POST', body: '{}' }) } catch (e) { out.growth = { error: String(e.message || e).slice(0, 200) } }
 
+  // ---- Notifications ------------------------------------------------------
+  // Daily follow-up reminder (from 07:00) and tidying old ones.
+  try { out.notif = await rest(base, service, 'rpc/notif_tick', { method: 'POST', body: '{}' }) } catch (e) { out.notif = { error: String(e.message || e).slice(0, 200) } }
+
   // ---- Phone alerts -------------------------------------------------------
+  // One phone alert per new notification, opening that exact item. New
+  // orders were already announced the moment they were placed (order-alert).
   const pub = process.env.VAPID_PUBLIC_KEY
   const priv = process.env.VAPID_PRIVATE_KEY
   if (pub && priv) {
     try {
       webpush.setVapidDetails(process.env.VAPID_CONTACT || 'mailto:hello@zamarket.shop', pub, priv)
-      const subs = await rest(base, service, 'push_subscriptions?select=id,user_id,endpoint,p256dh,auth')
-      const users = [...new Set((subs || []).map((s) => s.user_id))]
-      const states = users.length ? await rest(base, service, `alert_state?select=user_id,counts&user_id=in.(${users.join(',')})`) : []
-      const before = Object.fromEntries((states || []).map((s) => [s.user_id, s.counts]))
+      const pending = await rest(base, service, 'rpc/notif_to_push', { method: 'POST', body: '{}' }) || []
+      const users = [...new Set(pending.map((n) => n.user_id))]
+      const subs = users.length ? await rest(base, service, `push_subscriptions?select=id,user_id,endpoint,p256dh,auth&user_id=in.(${users.join(',')})`) : []
       const dead = []
       let sent = 0
       for (const uid of users) {
-        let groups
-        try { groups = await rest(base, service, 'rpc/action_center_for', { method: 'POST', body: JSON.stringify({ p_user: uid }) }) } catch { continue }
-        const arrived = newArrivals(groups, before[uid])
-        if (arrived.length) {
-          const payload = JSON.stringify(alertText(arrived))
-          await Promise.all(subs.filter((s) => s.user_id === uid).map(async (s) => {
+        const mine = pending.filter((n) => n.user_id === uid)
+        for (const payload of pushPayloads(mine)) {
+          await Promise.all((subs || []).filter((s) => s.user_id === uid).map(async (s) => {
             try {
-              await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3600, urgency: 'high' })
+              await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 3600, urgency: payload.urgent ? 'high' : 'normal' })
               sent += 1
             } catch (e) {
               if (e?.statusCode === 404 || e?.statusCode === 410) dead.push(s.id)
             }
           }))
         }
-        const counts = Object.fromEntries((groups || []).map((g) => [g.key, Number(g.count || 0)]))
-        await rest(base, service, 'alert_state?on_conflict=user_id', {
-          method: 'POST', headers: { prefer: 'resolution=merge-duplicates' },
-          body: JSON.stringify({ user_id: uid, counts, updated_at: new Date().toISOString() }),
-        }).catch(() => {})
       }
-      if (dead.length) await rest(base, service, `push_subscriptions?id=in.(${dead.join(',')})`, { method: 'DELETE' }).catch(() => {})
-      out.push = { users: users.length, sent, removed: dead.length }
+      if (pending.length) await rest(base, service, 'rpc/notif_pushed', { method: 'POST', body: JSON.stringify({ p_ids: pending.map((n) => n.id) }) }).catch(() => {})
+      if (dead.length) await rest(base, service, `push_subscriptions?id=in.(${[...new Set(dead)].join(',')})`, { method: 'DELETE' }).catch(() => {})
+      out.push = { notifications: pending.length, users: users.length, sent, removed: dead.length }
     } catch (e) { out.push = { error: String(e.message || e) } }
   }
 

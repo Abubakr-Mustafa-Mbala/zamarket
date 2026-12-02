@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useOpenParam, focusCard } from '../../lib/useOpenParam'
 import { supabase } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import { money, datetime } from '../../lib/format'
@@ -79,6 +80,8 @@ export default function Discovery() {
   }, [])
   const [setDraft, setSetDraft] = useState(null)
 
+  // a notification's link: show that buyer, whatever the filter
+  useOpenParam(!!data, (id) => { setTab('found'); setFilter('all'); focusCard(`opp-${id}`) })
   const opps = useMemo(() => (data?.opps || []).filter((o) => filter === 'all' ? true : filter === 'open' ? ['new', 'contacted', 'replied'].includes(o.status) : o.priority === filter && o.status === 'new').sort((a, b) => b.score - a.score || new Date(b.discovered_at) - new Date(a.discovered_at)), [data, filter])
 
   if (loading && !data) return <Loading />
@@ -158,7 +161,7 @@ export default function Discovery() {
           {opps.length === 0
             ? <Empty title={data.opps.length ? 'Nothing here' : 'Nothing found yet'}>{data.opps.length ? 'Try another filter.' : camps.length ? 'Campaigns run on their schedule. Press Run now on a campaign, or paste a post you found.' : 'Create a campaign (what to look for, and where), or paste a post you found.'}</Empty>
             : <div className="wanted-list">{opps.map((o) => (
-              <div key={o.id} className="wanted-card">
+              <div key={o.id} id={`opp-${o.id}`} className="wanted-card">
                 <div className="wanted-top"><span><span className={`disc-pri ${PRI[o.priority][1]}`}>{o.score} · {PRI[o.priority][0]}</span> <span className="small muted">{STATUS[o.status]}</span></span>
                   <span className="small muted">{o.source === 'web_search' ? 'Web search' : o.source === 'csv' ? 'CSV' : 'Pasted'} · {o.posted_on ? `posted ${o.posted_on}` : 'date unknown'}</span></div>
                 <blockquote className="disc-quote">“{o.evidence}”</blockquote>

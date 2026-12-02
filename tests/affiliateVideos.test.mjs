@@ -20,7 +20,7 @@ test('affiliates make videos with their own link; the AI voice is only by reques
   assert.match(sql, /Only approved affiliates can make videos/)
   assert.match(sql, /Videos can only be made of live listings/)
   assert.match(sql, /reseller_id = my_reseller_id\(\)/)
-  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 43 of 55 — 20261130a_affiliate_videos_REVIEW\.sql/)
+  assert.match(read('supabase/run-in-supabase.sql'), /SECTION 43 of 56 — 20261130a_affiliate_videos_REVIEW\.sql/)
   const ai = read('netlify/functions/ai-assist.js')
   assert.match(ai, /'cook_praise', 'car_research', 'car_lines'\]/)
 })
