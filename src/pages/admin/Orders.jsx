@@ -205,7 +205,7 @@ export function OrderDetail() {
               ['Delivery fee charged', n(o.delivery_fee)],
               cost ? ['Our product cost', -cost, 'bad'] : null,
               vendorPay ? ['Owed to vendor', -vendorPay, 'bad'] : null,
-              comm ? ['Reseller commission', -comm, 'bad'] : null,
+              comm ? ['Affiliate commission', -comm, 'bad'] : null,
               delivCost ? [guessedTrip ? 'Delivery (assumed, no cost recorded)' : 'Delivery & fuel cost', -delivCost, 'bad'] : null,
             ]}
             total={[o.status === 'completed' ? 'Profit' : 'Projected profit', profit, profit >= 0 ? 'ok' : 'bad']}

@@ -309,9 +309,9 @@ export default async function handler(request, context) {
     description = 'Apply to sell through ZaMarket, a local online marketplace connecting businesses and shoppers in Zambia.'
     initialContent = fallback('Become a ZaMarket vendor', description, `${SITE}/apply/vendor`)
   } else if (parts[0] === 'apply' && parts[1] === 'reseller') {
-    title = `Earn by promoting ZaMarket products | Become a reseller`
-    description = 'Learn how to apply as a ZaMarket reseller and promote local products to potential customers in Zambia.'
-    initialContent = fallback('Apply as a ZaMarket reseller', description, `${SITE}/apply/reseller`)
+    title = `Earn by promoting ZaMarket products | Become an affiliate`
+    description = 'Learn how to apply as a ZaMarket affiliate and promote local products to potential customers in Zambia.'
+    initialContent = fallback('Apply as a ZaMarket affiliate', description, `${SITE}/apply/reseller`)
   } else if (parts[0] === 'how-it-works') {
     title = `How buying on ZaMarket works | ${SHOP}`
     description = 'Learn how to find products, order and arrange delivery through ZaMarket in Lusaka.'

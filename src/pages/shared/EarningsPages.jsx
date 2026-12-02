@@ -30,7 +30,7 @@ function PartnersBoard() {
   }, [range.from, range.to])
   return (
     <div className="stack">
-      <div className="page-head"><div><h1>Who's making money</h1><p>How every reseller and vendor is doing. Tap anyone to see their full tracker and records.</p></div></div>
+      <div className="page-head"><div><h1>Who's making money</h1><p>How every affiliate and seller is doing. Tap anyone to see their full tracker and records.</p></div></div>
       <div className="card"><DateBar range={range} setRange={setRange} /></div>
       {error ? <Empty title="Couldn't load">{error}</Empty> : !data ? <Loading /> : (
         <>
@@ -44,7 +44,7 @@ function PartnersBoard() {
                 </button>
               ))}
             </div>
-            <div className="records-table"><Table rows={data.resellers} empty="No approved resellers yet" onRow={(r) => nav(`/admin/earnings/reseller/${r.id}`)} cols={[
+            <div className="records-table"><Table rows={data.resellers} empty="No approved affiliates yet" onRow={(r) => nav(`/admin/earnings/reseller/${r.id}`)} cols={[
               { key: 'name', label: 'Affiliate', render: (r) => <div><div className="strong">{r.name}</div><div className="tiny muted">{r.code}{r.status !== 'approved' ? ' · ' + r.status : ''}</div></div> },
               { key: 'orders', label: 'Sales', num: true, render: (r) => num(r.orders) },
               { key: 'sales', label: 'Sales value', num: true, render: (r) => money(r.sales) },
@@ -85,7 +85,7 @@ export function PartnerEarnings() {
       .then(({ data }) => setName(data ? (data.business_name || `${data.full_name}${data.code ? ` (${data.code})` : ''}`) : ''))
   }, [scope, id])
   if (!['reseller', 'vendor'].includes(scope)) return <Empty title="Not found" />
-  return <Earnings scope={scope} id={id} heading={name || 'Earnings'} sub={scope === 'vendor' ? 'Vendor earnings — exactly what they see on their own tracker.' : 'Reseller earnings — exactly what they see on their own tracker.'} back="/admin/earnings?tab=partners" />
+  return <Earnings scope={scope} id={id} heading={name || 'Earnings'} sub={scope === 'vendor' ? 'Vendor earnings — exactly what they see on their own tracker.' : 'Affiliate earnings — exactly what they see on their own tracker.'} back="/admin/earnings?tab=partners" />
 }
 
 export function ResellerEarnings() {

@@ -161,7 +161,7 @@ function DealDrawer({ deal: initial, onClose, onChanged }) {
         {!closed && !lost && (
           <div className="log-box stack-sm">
             <div className="form-grid">
-              <Field label="Amount" hint={d.reseller ? `At this price the reseller earns ${money(wouldEarn(amount || d.advertised_price))}` : 'Price being discussed'}>
+              <Field label="Amount" hint={d.reseller ? `At this price the affiliate earns ${money(wouldEarn(amount || d.advertised_price))}` : 'Price being discussed'}>
                 <Input money value={amount} onChange={setAmount} placeholder={String(d.advertised_price)} />
               </Field>
               <Field label="Note (optional)"><Input value={note} onChange={setNote} placeholder="What was said" /></Field>

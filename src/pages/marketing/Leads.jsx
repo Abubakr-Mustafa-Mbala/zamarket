@@ -14,7 +14,7 @@ export const CHANNELS = {
   cold: { label: 'Cold outreach', hint: 'Reaching strangers' },
   paid: { label: 'Paid ads', hint: 'Meta, Google and other ads' },
   referral: { label: 'Referrals', hint: 'Customers inviting friends' },
-  reseller: { label: 'Resellers', hint: 'Sales from reseller links' },
+  reseller: { label: 'Affiliates', hint: 'Sales from affiliate links' },
   organic: { label: 'Found us', hint: 'Came to the site on their own' },
   other: { label: 'Other', hint: '' },
 }

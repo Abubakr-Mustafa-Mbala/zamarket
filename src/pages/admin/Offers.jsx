@@ -183,7 +183,7 @@ function OfferBuilder({ offer, products, onClose, onDone }) {
                   ['Product cost', -econ.productCost, 'bad'],
                   ['Packaging', -econ.packaging, 'bad'],
                   econ.delivery ? ['Delivery we absorb', -econ.delivery, 'bad'] : null,
-                  econ.commission ? ['Reseller commission', -econ.commission, 'bad'] : null,
+                  econ.commission ? ['Affiliate commission', -econ.commission, 'bad'] : null,
                   econ.marketplaceFee ? ['Marketplace fee', -econ.marketplaceFee, 'bad'] : null,
                   econ.paymentFee ? ['Payment fee', -econ.paymentFee, 'bad'] : null,
                 ]}

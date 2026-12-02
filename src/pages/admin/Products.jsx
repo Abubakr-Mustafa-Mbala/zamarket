@@ -346,7 +346,7 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
                     ['Selling price', econ.price],
                     [`Product cost ${p.landed_units > 0 && p.cost_override == null ? '(from purchases)' : ''}`, -econ.productCost, 'bad'],
                     ['Packaging', -econ.packaging, 'bad'],
-                    econ.commission ? ['Reseller commission', -econ.commission, 'bad'] : null,
+                    econ.commission ? ['Affiliate commission', -econ.commission, 'bad'] : null,
                     econ.marketplaceFee ? ['Marketplace fee', -econ.marketplaceFee, 'bad'] : null,
                     econ.paymentFee ? ['Payment fee', -econ.paymentFee, 'bad'] : null,
                   ]}
