@@ -65,6 +65,6 @@ test('the bell: notifications newest first with time and description; to-do sepa
   assert.match(bell, /TODO_HIDDEN\.has\(g\.key\)/)
 })
 
-test('SQL 56 is the last section', () => {
-  assert.match(bundle, /-- SECTION 56 of 56 — 20261202b_notifications_REVIEW\.sql/)
+test('SQL 56 is included in the bundle', () => {
+  assert.match(bundle, /-- SECTION 56 of 58 — 20261202b_notifications_REVIEW\.sql/)
 })

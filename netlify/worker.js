@@ -47,21 +47,19 @@ const get = async (base, service, path) => {
   const r = await fetch(`${base}/rest/v1/${path}`, { headers: { apikey: service, authorization: `Bearer ${service}` }, signal: AbortSignal.timeout(8000) })
   return r.ok ? r.json() : []
 }
-// Netlify retries a background function that fails, so every task first checks
-// it is still open: a retry never pays twice.
-const runOpen = async (base, service, run) => ((await get(base, service, `discovery_runs?id=eq.${run}&select=status`))[0]?.status === 'running')
+const startRun = (base, service, run) => rest(base, service, 'rpc/start_discovery_worker', { p_run: run })
 
 export async function runTask(task, env = process.env) {
   const base = env.VITE_SUPABASE_URL; const service = env.SUPABASE_SERVICE_ROLE_KEY; const apiKey = env.OPENAI_API_KEY
   if (!base || !service) return { skipped: 'not configured' }
   if (task.kind === 'discovery') {
-    if (!(await runOpen(base, service, task.claim.run))) return { skipped: 'run already closed' }
+    if (!(await startRun(base, service, task.claim.run))) return { skipped: 'run already closed' }
     const c = task.claim.campaign || {}
     const known = c.id ? (await get(base, service, `buying_opportunities?campaign_id=eq.${c.id}&select=source_url&order=discovered_at.desc&limit=25`)).map((x) => x.source_url) : []
     return runCampaign({ base, service, apiKey, claim: task.claim, known })
   }
   if (task.kind === 'import') {
-    if (!(await runOpen(base, service, task.claim.run))) return { skipped: 'run already closed' }
+    if (!(await startRun(base, service, task.claim.run))) return { skipped: 'run already closed' }
     const rows = task.rows || []
     const read = await readPosts(apiKey, rows)
     const items = []; const why = {}; let dropped = 0
@@ -76,13 +74,13 @@ export async function runTask(task, env = process.env) {
     return saved
   }
   if (task.kind === 'abm') {
-    if (!(await runOpen(base, service, task.claim.run))) return { skipped: 'run already closed' }
+    if (!(await startRun(base, service, task.claim.run))) return { skipped: 'run already closed' }
     const known = task.claim.step === 'abm_web' ? (await get(base, service, `business_accounts?profile_id=eq.${task.claim.profile.id}&select=name&order=created_at.desc&limit=60`)).map((x) => x.name) : []
     return runAbmStep({ base, service, apiKey, claim: task.claim, rest, known })
   }
   if (task.kind === 'seo_job') {
-    const j = (await get(base, service, `automation_jobs?key=eq.${encodeURIComponent(task.key)}&select=running_until`))[0]
-    if (!j?.running_until || Date.parse(j.running_until) < Date.now()) return { skipped: 'job not claimed' }
+    const started = await rest(base, service, 'rpc/start_automation_worker', { p_key: task.key, p_sent_at: new Date(task.at).toISOString() })
+    if (!started) return { skipped: 'job not claimed' }
     return runSeoJob({ base, service, key: task.key })
   }
   if (task.kind === 'osm_probe') {

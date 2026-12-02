@@ -80,8 +80,8 @@ test('SQL 54: the GitHub key is narrow and stored only as a fingerprint', () => 
   assert.match(sql, /jsonb_array_length\(p_rows\) > 200/)
 })
 
-test('SQL 54 is the last section of the bundle', () => {
-  assert.match(bundle, /-- SECTION 54 of 56 — 20261201k_inquiries_REVIEW\.sql/)
+test('SQL 54 is included in the bundle', () => {
+  assert.match(bundle, /-- SECTION 54 of 58 — 20261201k_inquiries_REVIEW\.sql/)
   assert.doesNotMatch(bundle, /SECTION \d+ of 54 —/)
 })
 

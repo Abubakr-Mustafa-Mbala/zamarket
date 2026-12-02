@@ -46,7 +46,8 @@ const csvRows = (text) => {
 }
 
 export default function Abm() {
-  const { seesMoney, isMarketer } = useAuth()
+  const { seesMoney, isMarketer, role } = useAuth()
+  const canAssign = role === 'founder' || role === 'ops'
   const toast = useToast()
   const [tab, setTab] = useState('accounts')
   const [filter, setFilter] = useState('todo')
@@ -55,16 +56,18 @@ export default function Abm() {
   const [busy, setBusy] = useState('')
   const [add, setAdd] = useState({ name: '', website: '', phone: '', email: '', area: 'Lusaka', industry: '' })
   const { data, error, loading, reload } = useData(async () => {
-    const [a, p, acts, people, map] = await Promise.all([
+    const [a, p, acts, people, map, campaigns, team] = await Promise.all([
       supabase.from('business_accounts').select('*').order('score', { ascending: false }).limit(500),
-      supabase.from('abm_profiles').select('*').order('created_at'),
+      supabase.rpc('mk_abm_profiles'),
       supabase.from('account_activities').select('*').order('created_at', { ascending: false }).limit(300),
       supabase.from('account_contacts').select('*').order('created_at'),
       supabase.rpc('osm_extract_status'),
+      supabase.from('campaigns').select('id,name').eq('status', 'active').eq('goal', 'customers').order('name'),
+      canAssign ? supabase.from('profiles').select('id,full_name').in('role', ['founder', 'ops', 'marketing']).order('full_name') : { data: [] },
     ])
-    for (const x of [a, p, acts]) if (x.error) throw new Error(/relation .* does not exist|schema cache/i.test(x.error.message) ? 'Run SQL 48 in Supabase to switch ABM on.' : x.error.message)
-    return { accounts: a.data || [], profiles: p.data || [], acts: acts.data || [], people: people.error ? [] : people.data || [], map: map.error ? null : map.data }
-  }, [])
+    for (const x of [a, p, acts, campaigns, team]) if (x.error) throw new Error(/relation .* does not exist|schema cache/i.test(x.error.message) ? 'The acquisition database update is missing. Ask your administrator to apply SQL 57.' : x.error.message)
+    return { team: team.data || [], campaigns: campaigns.data || [], accounts: a.data || [], profiles: p.data || [], acts: acts.data || [], people: people.error ? [] : people.data || [], map: map.error ? null : map.data }
+  }, [canAssign])
   // a notification's link: open that business
   useOpenParam(!!data, (id) => { setTab('accounts'); setOpen(id) })
 
@@ -186,7 +189,7 @@ export default function Abm() {
         </div>
       )}
 
-      {acc && <AccountSheet a={acc} people={data.people.filter((x) => x.account_id === acc.id)} acts={data.acts.filter((x) => x.account_id === acc.id)} profile={data.profiles.find((p) => p.id === acc.profile_id)} rpc={rpc} onClose={() => setOpen(null)} />}
+      {acc && <AccountSheet key={acc.id} a={acc} campaigns={data.campaigns} team={data.team} people={data.people.filter((x) => x.account_id === acc.id)} acts={data.acts.filter((x) => x.account_id === acc.id)} profile={data.profiles.find((p) => p.id === acc.profile_id)} rpc={rpc} onClose={() => setOpen(null)} />}
 
       {edit && (
         <div className="modal-backdrop" onClick={() => setEdit(null)}>
@@ -255,10 +258,16 @@ function WeeklyMap({ map, reload }) {
   )
 }
 
-function AccountSheet({ a, people = [], acts, profile, rpc, onClose }) {
+function AccountSheet({ a, campaigns, team, people = [], acts, profile, rpc, onClose }) {
   const { role } = useAuth()
   const canApprove = role === 'founder' || role === 'ops'
   const [draft, setDraft] = useState(a.draft || '')
+  const [campaign, setCampaign] = useState(a.acquisition_campaign_id || '')
+  const [action, setAction] = useState(a.acquisition_next_action || '')
+  const [due, setDue] = useState(a.acquisition_due_on || '')
+  const [booking, setBooking] = useState('')
+  const [owner, setOwner] = useState(a.acquisition_owner_id || '')
+  const [cost, setCost] = useState('')
   const [person, setPerson] = useState(null)
   const [adj, setAdj] = useState({ n: a.adjust || 0, note: '' })
   const b = a.brief || {}
@@ -269,6 +278,34 @@ function AccountSheet({ a, people = [], acts, profile, rpc, onClose }) {
       <div className="modal stack" role="dialog" aria-modal="true" aria-label={a.name} onClick={(e) => e.stopPropagation()}>
         <div className="wanted-top"><h3 style={{ margin: 0 }}>{a.name}</h3><span className={`disc-pri ${a.tier === 1 ? 'disc-high' : a.tier === 2 ? 'disc-prom' : 'disc-low'}`}>{a.score} · Tier {a.tier}</span></div>
         <p className="small muted">{STAGE[a.stage]} · {[a.address || a.area, a.phone, a.email].filter(Boolean).join(' · ')}{a.website ? ' · ' : ''}{a.website && <a href={a.website} target="_blank" rel="noreferrer noopener">website</a>}</p>
+        {profile?.offer === 'lunch' && <details open>
+          <summary><b>Office lunch follow-up</b></summary>
+          {!a.opted_out && !['lost', 'disqualified'].includes(a.stage) && <form className="stack" onSubmit={(e) => {
+            e.preventDefault()
+            void rpc('save_office_acquisition', { p_account: a.id, p_campaign: campaign, p_action: action, p_due: due, p_owner: canApprove ? owner || null : null }, 'Follow-up saved to Today.')
+          }}>
+            <label>Campaign<select className="input" required value={campaign} onChange={(e) => setCampaign(e.target.value)}>
+              <option value="">Choose an active campaign</option>
+              {campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select></label>
+            {canApprove && <label>Owner<select className="input" value={owner} onChange={(e) => setOwner(e.target.value)}>
+              <option value="">Keep current owner or assign to me</option>
+              {team.map((item) => <option key={item.id} value={item.id}>{item.full_name || 'Team member'}</option>)}
+            </select></label>}
+            <label>Next action<input className="input" required minLength={3} maxLength={180} value={action} onChange={(e) => setAction(e.target.value)} /></label>
+            <label>Due date<input className="input" required type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
+            <button className="btn small" type="submit">Save follow-up</button>
+          </form>}
+          {canApprove && a.acquisition_campaign_id && <form className="fm-actions" onSubmit={async (e) => {
+            e.preventDefault()
+            if (await rpc('credit_office_booking', { p_account: a.id, p_plan_number: Number(booking), p_variable_cost: cost === '' ? null : Number(cost) }, 'Paid booking linked to this office.')) { setBooking(''); setCost('') }
+          }}>
+            <label>Paid lunch booking number<input className="input" required inputMode="numeric" pattern="[0-9]+" maxLength={10} value={booking} onChange={(e) => setBooking(e.target.value)} /></label>
+            <label>Actual variable costs in K (optional)<input className="input" type="number" min="0" step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} /></label>
+            <small>Include fulfillment, delivery, commission and allocated acquisition costs for the cash received.</small>
+            <button className="btn small" type="submit">Save paid booking</button>
+          </form>}
+        </details>}
         <details open><summary className="small"><b>Brief</b></summary>
           <ul className="disc-why small">
             <li><b>What they do:</b> {b.what_they_do}</li>
@@ -317,7 +354,7 @@ function AccountSheet({ a, people = [], acts, profile, rpc, onClose }) {
                 ? <button type="button" className="btn primary small" onClick={() => rpc('set_account_stage', { p_id: a.id, p_stage: 'outreach_approved' }, 'Approved. Now send it: email from here, or WhatsApp / call yourself.')}>Approve message</button>
                 : <span className="small muted">Edit the message until it's right. The founder approves it before it's sent.</span>)}
               {['outreach_approved', 'sent', 'follow_up'].includes(a.stage) && a.email && <button type="button" className="btn primary small" onClick={() => rpc('email_account', { p_id: a.id }, `Queued to ${a.email}. A follow-up reminder is set.`)}>Email it to {a.email}</button>}
-              {['outreach_approved', 'sent', 'follow_up'].includes(a.stage) && phoneOk && <a className="btn small" href={`https://wa.me/${waNumber(a.phone)}?text=${encodeURIComponent(draft)}`} target="_blank" rel="noreferrer">Open WhatsApp</a>}
+              {['outreach_approved', 'sent', 'follow_up'].includes(a.stage) && phoneOk && draft === a.draft && <a className="btn small" href={`https://wa.me/${waNumber(a.phone)}?text=${encodeURIComponent(a.draft || '')}`} target="_blank" rel="noreferrer">Open WhatsApp</a>}
               {a.stage === 'outreach_approved' && <button type="button" className="btn small" onClick={() => rpc('set_account_stage', { p_id: a.id, p_stage: 'sent' }, 'Marked as sent. Follow-up reminder set.')}>I sent it</button>}
               {['sent', 'follow_up'].includes(a.stage) && a.follow_up_on && <button type="button" className="btn small" onClick={() => rpc('set_account_stage', { p_id: a.id, p_stage: 'follow_up' }, 'Follow-up recorded.')}>I followed up</button>}
               <button type="button" className="btn small" onClick={() => rpc('set_account_stage', { p_id: a.id, p_stage: 'replied' }, 'Replied: now an office lead in Customer Finder.')}>They replied</button>

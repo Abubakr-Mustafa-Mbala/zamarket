@@ -72,6 +72,7 @@ export default function FindPage() {
                 {m.image ? <img src={m.image} alt="" loading="lazy" /> : <span className="fm-noimg" aria-hidden="true" />}
                 <span className="fm-match-body">
                   <b>{m.name}</b>
+                  {m.possible && <small>Possible match · check your requirements</small>}
                   <span className="fm-price">{kwacha(m.price)}{m.over ? <em> · {kwacha(m.over)} over your budget</em> : null}</span>
                   <small>{(m.reasons || []).filter((r) => !/^K[0-9]/.test(r)).join(' · ')}</small>
                 </span>

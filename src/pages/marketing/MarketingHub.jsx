@@ -37,6 +37,7 @@ import Creatives from './Creatives'
 import Blog from './Blog'
 import Launchpad from './Launchpad'
 import Coupons from './Coupons'
+import CampaignControl from './CampaignControl'
 import { Campaigns, AdRequests, SpendAndSources } from '../admin/Growth'
 
 // Tools about money going out (spend, coupons, referral rewards) are for the founder.
@@ -45,7 +46,7 @@ function useToolOk() { const { seesMoney } = useAuth(); return (t) => seesMoney 
 const MONEY_SECTIONS = ['spend', 'coupons', 'referrals']
 
 const SECTIONS = [
-  ['', 'Overview'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['inquiries', 'Inquiries'], ['sales', 'Sales'], ['partners', 'Affiliates & sellers'], ['role', 'Your role'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['discovery', 'Lead discovery'], ['abm', 'Business accounts (ABM)'], ['seo-engine', 'SEO and backlinks'], ['briefing', 'Briefing and results'], ['campaigns', 'Campaigns'], ['content', 'Content'],
+  ['', 'Overview'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['inquiries', 'Inquiries'], ['sales', 'Sales'], ['partners', 'Affiliates & sellers'], ['role', 'Your role'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['discovery', 'Lead discovery'], ['abm', 'Business accounts (ABM)'], ['seo-engine', 'SEO and backlinks'], ['briefing', 'Briefing and results'], ['campaigns', 'Campaigns'], ['campaign-control', 'Acquisition plans'], ['content', 'Content'],
   ['magnets', 'Lead magnets'], ['referrals', 'Referrals'], ['requests', 'Vendor requests'], ['spend', 'Ad spend'],
 ]
 
@@ -55,7 +56,7 @@ export default function MarketingHub() {
   const { seesMoney } = useAuth()
   if (!SECTIONS.some(([k]) => k === section)) return <Navigate to="/admin/marketing" replace />
   if (!seesMoney && MONEY_SECTIONS.includes(section)) return <Navigate to="/admin/marketing" replace />
-  const Page = { '': GrowthCentre, growth: GrowthDesk, giveaways: Giveaways, start: StartHere, 'front-page': FrontPage, featured: Featured, proof: Proof, creatives: Creatives, funnels: Funnels, blog: Blog, launch: Launchpad, coupons: Coupons, seo: Seo, coverage: Coverage, today: Today, inquiries: Inquiries, sales: Sales, partners: MkPartners, role: MyRole, leads: Leads, wanted: Wanted, discovery: Discovery, abm: Abm, 'seo-engine': SeoEngine, briefing: Briefing, campaigns: Campaigns, content: Content, magnets: Magnets, referrals: Referrals, requests: AdRequests, spend: SpendAndSources }[section]
+  const Page = { '': GrowthCentre, growth: GrowthDesk, giveaways: Giveaways, start: StartHere, 'front-page': FrontPage, featured: Featured, proof: Proof, creatives: Creatives, funnels: Funnels, blog: Blog, launch: Launchpad, coupons: Coupons, seo: Seo, coverage: Coverage, today: Today, inquiries: Inquiries, sales: Sales, partners: MkPartners, role: MyRole, leads: Leads, wanted: Wanted, discovery: Discovery, abm: Abm, 'seo-engine': SeoEngine, briefing: Briefing, campaigns: Campaigns, 'campaign-control': CampaignControl, content: Content, magnets: Magnets, referrals: Referrals, requests: AdRequests, spend: SpendAndSources }[section]
   if (!section) return <div className="gc"><Page /></div>
   const heading = SECTIONS.find(([k]) => k === section)[1]
   const where = workspaceOfSection(section)
@@ -85,6 +86,7 @@ export default function MarketingHub() {
 }
 
 const SECTION_HELP = {
+  'campaign-control': 'Set a commercial objective, plan channel work, approve actions and review campaign results.',
   giveaways: 'Free-to-enter prize draws. Entry on ZaMarket, winners picked by the system, never by you.',
   'front-page': 'What a shopper sees first. Pick the products worth leading with; the rest of the page arranges itself underneath.',
   growth: 'Where the orders are actually coming from, and which products people open but never buy.',
@@ -446,6 +448,9 @@ function Today() {
         <div className="ring stat-ring"><div className="ring-num"><strong>{data.won_week}</strong><span>won</span></div><div className="ring-label">Customers<em>this week</em></div></div>
       </div>
 
+      <p><Link to="/admin/marketing/campaign-control">Open acquisition plans and approvals</Link></p>
+      <OfficeAcquisition />
+
       <div className="card">
         <div className="between mb">
           <h3>Contact these people</h3>
@@ -482,6 +487,34 @@ function Today() {
       {goals && <GoalsModal onClose={() => setGoals(false)} onDone={() => { setGoals(false); reload() }} />}
     </div>
   )
+}
+
+function OfficeAcquisition() {
+  const { data, loading, error } = useData(async () => {
+    const [queue, results] = await Promise.all([
+      q(supabase.rpc('office_acquisition_queue')),
+      q(supabase.rpc('office_acquisition_results')),
+    ])
+    return { queue, results }
+  }, [])
+  return <div className="card stack">
+    <div className="between"><h3>Office lunch acquisition</h3><Link to="/admin/marketing/abm">Business accounts</Link></div>
+    {loading && <p className="muted">Loading office follow-ups…</p>}
+    {error && <p role="alert">Office follow-ups could not be loaded. {error}</p>}
+    {data && <>
+      {data.queue.length ? <ul className="stack">
+        {data.queue.map((item) => <li key={item.id}>
+          <Link to={'/admin/marketing/abm?open=' + item.id}>{item.name}</Link>
+          <div>{item.action} · due {item.due}</div>
+          <small className="muted">{[item.campaign, item.owner].filter(Boolean).join(' · ')}</small>
+        </li>)}
+      </ul> : <p className="muted">No office follow-ups. Choose an office in Business accounts and save its next action.</p>}
+      {data.results.map((item) => <p key={item.id}>
+        <b>{item.name}</b> · {item.paying_offices} paying offices · {item.bookings} paid bookings · {item.repeat_bookings} repeat bookings
+        {item.contribution_zmw != null ? <small> · {money(item.contribution_zmw)} after recorded costs</small> : item.costed_bookings != null && <small> · Costs recorded for {item.costed_bookings} of {item.bookings} bookings</small>}
+      </p>)}
+    </>}
+  </div>
 }
 
 function GoalsModal({ onClose, onDone }) {

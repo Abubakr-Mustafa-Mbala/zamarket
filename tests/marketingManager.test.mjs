@@ -53,6 +53,6 @@ test('the role guide links only to places the manager can open', () => {
   assert.ok(APPROVALS.length >= 4 && NOT_YOURS.length >= 4)
 })
 
-test('SQL 55 is the last section', () => {
-  assert.match(bundle, /-- SECTION 55 of 56 — 20261202a_marketing_manager_REVIEW\.sql/)
+test('SQL 55 is included in the bundle', () => {
+  assert.match(bundle, /-- SECTION 55 of 58 — 20261202a_marketing_manager_REVIEW\.sql/)
 })

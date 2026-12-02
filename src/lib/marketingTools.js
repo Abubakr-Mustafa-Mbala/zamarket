@@ -10,6 +10,7 @@ export const WORKSPACES = [
     tools: [
       { key: 'inquiries', name: 'Inquiries', to: '/admin/marketing/inquiries', icon: 'chart', desc: 'Inquiries per day and where they came from, cost per inquiry from ads, who to call today, and how your Facebook and Instagram posts did.' },
       { key: 'finder', name: 'Customer Finder', to: '/admin/find-customers', icon: 'target', desc: 'Offices, people you know, referrals, seller reports and real numbers.' },
+      { key: 'campaign-control', name: 'Acquisition plans', to: '/admin/marketing/campaign-control', icon: 'calendar', desc: 'Set objectives, approve channel work and review campaign outcomes.' },
       { key: 'today', name: 'Today’s Tasks', to: '/admin/marketing/today', icon: 'calendar', desc: 'Your checklist for today: follow-ups, outreach and content.' },
       { key: 'leads', name: 'Leads', to: '/admin/marketing/leads', icon: 'userPlus', desc: 'Everyone who showed interest. Call, message, follow up, win.' },
       { key: 'briefing', name: 'Briefing and results', to: '/admin/marketing/briefing', icon: 'chart', desc: 'The daily briefing, and every paid sale traced to the engine that brought it, with earnings and costs.' },

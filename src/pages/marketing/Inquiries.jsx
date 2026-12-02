@@ -82,23 +82,23 @@ export default function Inquiries() {
   return (
     <div className="stack disc">
       <div className="wanted-stats">
-        <div><b>{r.today} <small className="muted">/ {r.goal}</small></b><span>inquiries today (goal {r.goal} a day)</span></div>
+        <div><b>{r.today} <small className="muted">/ {r.goal}</small></b><span>contact signals today (goal {r.goal} a day)</span></div>
         <div><b>{r.yesterday}</b><span>yesterday</span></div>
         {seesMoney
-          ? <div><b>{adInq ? money(perInquiry(adSpend, adInq), { whole: true }) : '—'}</b><span>{adSpend ? `cost per inquiry from ads (${money(adSpend, { whole: true })} spent, ${days} days)` : 'cost per inquiry from ads (no ad spend yet)'}</span></div>
+          ? <div><b>{adInq ? money(perInquiry(adSpend, adInq), { whole: true }) : '—'}</b><span>{adSpend ? `cost per contact signal from ads (${money(adSpend, { whole: true })} spent, ${days} days)` : 'cost per contact signal from ads (no ad spend yet)'}</span></div>
           : <div><b>{adInq}</b><span>from ads in {days} days</span></div>}
       </div>
 
       <div className="card stack">
         <div className="wanted-top">
-          <b>Inquiries per day</b>
+          <b>Contact signals per day</b>
           <span className="fm-actions">
             <select className="input" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period">
               {[7, 14, 30, 60, 90].map((d) => <option key={d} value={d}>Last {d} days</option>)}
             </select>
           </span>
         </div>
-        <div className="inq-bars" role="img" aria-label={`Inquiries per day, ${r.total} in ${days} days`}>
+        <div className="inq-bars" role="img" aria-label={`Contact signals per day, ${r.total} in ${days} days`}>
           {(r.daily || []).map((d, i) => (
             <div key={d.day} className="inq-bar" title={`${date(d.day)}: ${d.total}${Object.keys(d.by || {}).length ? ' — ' + Object.entries(d.by).map(([k, v]) => `${inqLabel(k)} ${v}`).join(', ') : ''}`}>
               <span className="inq-n">{d.total || ''}</span>
@@ -107,13 +107,13 @@ export default function Inquiries() {
             </div>
           ))}
         </div>
-        <p className="small muted">{r.total} inquiries in {days} days. Green days reached the goal. Counted: WhatsApp and call taps on the site, Find my car / product requests (once per person a day), and WhatsApp chats Meta says its ads started.</p>
+        <p className="small muted">{r.total} contact signals in {days} days. Website taps and submitted requests are counted once per browser per day. Meta conversations are added separately and may overlap.</p>
       </div>
 
       <div className="card stack">
         <b>{seesMoney ? 'Where they came from, and what it cost' : 'Where they came from'}</b>
         <div className="disc-scroll"><table className="table"><thead><tr>
-          <th>Channel</th><th>Inquiries</th><th>Orders</th>{r.can_see_money && <th>Sales</th>}{seesMoney && <><th>Spend</th><th>Per inquiry</th><th>Per order</th></>}
+          <th>Channel</th><th>Contact signals</th><th>Paid orders</th>{r.can_see_money && <th>Sales</th>}{seesMoney && <><th>Spend</th><th>Per signal</th><th>Per paid order</th></>}
         </tr></thead><tbody>
           {(r.channels || []).length === 0 && <tr><td colSpan={7} className="muted">No inquiries yet in this period.</td></tr>}
           {(r.channels || []).map((c) => (

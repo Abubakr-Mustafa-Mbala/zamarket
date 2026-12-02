@@ -251,7 +251,7 @@ export function Account() {
 
 function buildRow(isVendor, f, user, profile, attribution = {}) {
   return isVendor
-    ? { user_id: user.id, business_name: f.business_name, owner_name: f.full_name || profile?.full_name, phone: f.phone || profile?.phone, email: user.email, location: f.location, category: f.category || null, description: f.description, delivery_capability: f.delivery_capability || null, return_policy: f.return_policy || null, links: f.links || null, licenses: f.licenses || null, payout_info: f.payout_info || null, agreed_terms: true }
+    ? { user_id: user.id, business_name: f.business_name, owner_name: f.full_name || profile?.full_name, phone: f.phone || profile?.phone, email: user.email, location: f.location, category: f.category || null, description: f.description, delivery_capability: f.delivery_capability || null, return_policy: f.return_policy || null, links: f.links || null, licenses: f.licenses || null, payout_info: f.payout_info || null, application_source: attribution.source || 'direct', application_campaign: attribution.campaign || 'organic', agreed_terms: true }
     : { user_id: user.id, full_name: f.full_name || profile?.full_name, phone: f.phone || profile?.phone, email: user.email, location: f.location, experience: f.experience || null, categories: f.categories || null, application_source: attribution.source || 'direct', application_campaign: attribution.campaign || 'organic', agreed_terms: true }
 }
 
@@ -375,7 +375,7 @@ export function Apply() {
       let u = user
       // The usual way: send it now, no account needed yet.
       if (!u && !withGoogle) {
-        const details = isVendor ? [f.business_name, f.description, f.payout_info].filter(Boolean).join(' · ') : [f.categories, f.experience].filter(Boolean).join(' · ')
+        const details = isVendor ? [f.business_name, f.description].filter(Boolean).join(' · ') : [f.categories, f.experience].filter(Boolean).join(' · ')
         const { data: ok, error } = await supabase.rpc('apply_without_account', {
           p_kind: isVendor ? 'vendor' : 'reseller', p_name: f.full_name || '', p_phone: f.phone || '', p_area: f.location || '',
           p_details: details || null, p_source: attribution?.source || null, p_campaign: attribution?.campaign || null,

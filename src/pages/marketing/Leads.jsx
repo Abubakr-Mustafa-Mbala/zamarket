@@ -5,6 +5,7 @@ import { useAuth } from '../../lib/auth'
 import { money, datetime, title } from '../../lib/format'
 import { Loading, Modal, Field, Input, Select, Textarea, useToast, Empty } from '../../components/ui'
 import { askAssist } from '../../lib/aiAssist'
+import { useOpenParam } from '../../lib/useOpenParam'
 import { waNumber } from '../../lib/phone'
 
 export const CHANNELS = {
@@ -39,6 +40,7 @@ export function FollowUp({ date: d }) {
 }
 
 export default function Leads() {
+  const toast = useToast()
   const { user, role } = useAuth()
   const seesAll = ['founder', 'ops'].includes(role)
   const [stage, setStage] = useState('open')
@@ -53,6 +55,14 @@ export default function Leads() {
     const vendors = await q(supabase.from('public_vendors').select('id,business_name'))
     return rows.map((l) => ({ ...l, vendor: vendors.find((v) => v.id === l.vendor_id) || null }))
   }), [])
+
+  useOpenParam(!loading, async (id) => {
+    const target = data?.find((lead) => lead.id === id)
+    if (target) { setOpen(target); return }
+    const { data: lead, error: openError } = await supabase.from('leads').select('*').eq('id', id).maybeSingle()
+    if (openError || !lead) { toast('This lead could not be opened.', true); return }
+    setOpen(lead)
+  })
 
   const rows = useMemo(() => (data || []).filter((l) => {
     if (stage === 'open' ? !['new', 'contacted', 'engaged'].includes(l.stage) : l.stage !== stage) return false
@@ -147,6 +157,7 @@ export function LeadDrawer({ lead: initial, onClose, onChanged }) {
     lead: await q(supabase.from('leads').select('*,owner:profiles(full_name),campaign:campaigns(name,code),magnet:lead_magnets(name),product:products(name),order:orders(order_number,status,total)').eq('id', initial.id).single())
       .then(async (row) => ({ ...row, vendor: row.vendor_id ? await q(supabase.from('public_vendors').select('business_name').eq('id', row.vendor_id).maybeSingle()) : null })),
     activity: await q(supabase.from('lead_activities').select('*,user:profiles(full_name)').eq('lead_id', initial.id).order('created_at', { ascending: false })),
+    plans: await q(supabase.rpc('growth_workspace')).then((value) => value.campaigns.filter((item) => ['draft', 'active'].includes(item.state))),
     team: seesAll ? await q(supabase.from('profiles').select('id,full_name,role').in('role', ['founder', 'ops', 'marketing']).order('full_name')) : [],
   }), [initial.id])
   const l = data?.lead || initial
@@ -168,6 +179,12 @@ export function LeadDrawer({ lead: initial, onClose, onChanged }) {
     const { error } = await supabase.from('leads').update({ owner_id: owner || null, updated_at: new Date().toISOString() }).eq('id', l.id)
     if (error) return toast(error.message, true)
     toast(owner ? 'Lead assigned' : 'Lead unassigned'); reload(); onChanged()
+  }
+  const linkCampaign = async (campaign) => {
+    if (!campaign) return
+    const { error } = await supabase.rpc('link_growth_lead', { p_lead: l.id, p_campaign: campaign })
+    if (error) return toast(error.message, true)
+    toast('Linked to acquisition plan'); reload(); onChanged()
   }
   const reopen = async () => {
     const { error } = await supabase.from('leads').update({ stage: 'contacted', lost_reason: null, updated_at: new Date().toISOString() }).eq('id', l.id)
@@ -192,6 +209,13 @@ export function LeadDrawer({ lead: initial, onClose, onChanged }) {
         <dl className="kv">
           {l.interest && <><dt>Interested in</dt><dd>{l.interest}</dd></>}
           {l.campaign && <><dt>Campaign</dt><dd>{l.campaign.name}</dd></>}
+          {(!l.campaign_id || seesAll) && (data?.plans || []).length > 0 && <>
+            <dt>Acquisition plan</dt>
+            <dd><select className="status-select" value={l.campaign_id || ''} onChange={(e) => linkCampaign(e.target.value)}>
+              <option value="">Choose a plan</option>
+              {data.plans.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select></dd>
+          </>}
           {l.magnet && <><dt>Lead magnet</dt><dd>{l.magnet.name}</dd></>}
           {l.vendor && <><dt>For vendor</dt><dd>{l.vendor.business_name}</dd></>}
           {l.product && <><dt>Product</dt><dd>{l.product.name}</dd></>}

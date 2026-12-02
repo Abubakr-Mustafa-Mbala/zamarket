@@ -1,5 +1,3 @@
-import webpush from 'web-push'
-
 // Every two minutes: tell people about new work on their phone, and send the
 // emails the database has queued.
 //
@@ -72,6 +70,7 @@ export default async function alertTick() {
   const priv = process.env.VAPID_PRIVATE_KEY
   if (pub && priv) {
     try {
+      const { default: webpush } = await import('web-push')
       webpush.setVapidDetails(process.env.VAPID_CONTACT || 'mailto:hello@zamarket.shop', pub, priv)
       const pending = await rest(base, service, 'rpc/notif_to_push', { method: 'POST', body: '{}' }) || []
       const users = [...new Set(pending.map((n) => n.user_id))]

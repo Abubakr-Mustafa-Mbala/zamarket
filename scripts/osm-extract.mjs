@@ -114,7 +114,7 @@ async function main() {
     let run = null
     let added = 0
     let dup = 0
-    for (let i = 0; i < rows.length; i += 100) {
+    for (let i = 0; i < Math.max(rows.length, 1); i += 100) {
       try {
         const res = await call(site, key, 'POST', { profile: p.id, run, rows: rows.slice(i, i + 100), note: { source: 'Geofabrik Zambia extract', matched: rows.length, kinds: p.kinds } })
         run = res.run || run; added += res.new || 0; dup += res.duplicates || 0
