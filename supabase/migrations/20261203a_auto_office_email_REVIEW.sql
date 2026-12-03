@@ -30,32 +30,28 @@ alter table public.email_outbox add column if not exists unsubscribe text;
 
 -- The wording, ready to approve. {business} becomes the business's name.
 update public.abm_profiles set
-  email_subject = coalesce(email_subject, 'Fresh lunch delivered to {business}'),
-  email_body = coalesce(email_body, $body$Hello {business} team,
+  email_subject = coalesce(email_subject, 'Fresh lunches delivered to {business}'),
+  email_body = coalesce(email_body, $body$Dear {business} team,
 
-I'm Abubakr from ZaMarket. Together with Rasma Cakery & Pastry, we deliver freshly cooked, home-style lunches to offices in Lusaka, so your team can eat well without leaving work.
+Good day, and I hope this finds you well.
 
-How it works:
-- A different dish every weekday, from K135 a lunch, delivery included.
-- Order by 18:00 the day before. We deliver between 11:00 and 14:00.
-- Order for yourself or for the whole team, for one day or the whole week.
-- Nothing is charged online: we call to confirm, then you pay by mobile money.
+My name is Abubakr Mbala, and I am writing from ZaMarket, a Lusaka-based online marketplace (zamarket.shop). I am reaching out because we have started a lunch service for offices, and I believe it could make the working day a little easier for your team.
 
-This week's menu and prices: https://zamarket.shop/go/office-lunch
+Together with our partner kitchen, Rasma Cakery & Pastry, we prepare fresh, home-style meals every weekday and deliver them to the workplace between 11:00 and 14:00. Staff simply choose their days for the week, and lunch arrives at the office, with no need to go out, queue or worry about what to eat.
 
-Would you share it with your team, or tell me who arranges staff lunches so I can speak to the right person?
+Meals start from K135, delivery included. Nothing is paid online: we call to confirm each order, and payment is by mobile money.
+
+You can see this week's menu here: https://zamarket.shop/go/office-lunch
+
+If this sounds useful, I would be glad to share the menu with your team or speak with whoever looks after staff welfare. Could you let me know the best person to contact?
+
+Thank you for your time, and I wish you a pleasant day.
 
 Kind regards,
-Abubakr
-ZaMarket · 096 189 0260 · zamarket.shop$body$),
-  email_followup = coalesce(email_followup, $body$Hello {business} team,
-
-Just following up on my note about lunch delivered to your office. This week's menu and prices are here: https://zamarket.shop/go/office-lunch
-
-If staff lunch isn't something you arrange, could you point me to the right person? Thank you.
-
-Abubakr
-ZaMarket · 096 189 0260$body$)
+Abubakr Mbala
+ZaMarket
+096 189 0260 · hello@zamarket.shop
+zamarket.shop$body$)
 where offer = 'lunch';
 
 -- Switch automatic emails on or off and approve the wording (founder or operations only).
