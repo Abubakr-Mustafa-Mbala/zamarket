@@ -27,6 +27,8 @@ exception when duplicate_object then null; end $$;
 alter table public.business_accounts add column if not exists stop_token uuid not null default gen_random_uuid();
 create unique index if not exists business_accounts_stop_token on public.business_accounts (stop_token);
 alter table public.email_outbox add column if not exists unsubscribe text;
+alter table public.email_outbox add column if not exists account_id uuid;
+create index if not exists email_outbox_outreach on public.email_outbox (created_at desc) where kind = 'abm_outreach';
 
 -- The wording, ready to approve. {business} becomes the business's name.
 update public.abm_profiles set
@@ -133,8 +135,8 @@ begin
     v_subject := replace(case when is_followup then 'Re: ' || p.email_subject else p.email_subject end, '{business}', a.name);
     v_body := replace(case when is_followup then p.email_followup else p.email_body end, '{business}', a.name);
     stop := 'https://zamarket.shop/api/abm-stop?t=' || a.stop_token;
-    insert into email_outbox (to_email, kind, subject, body, link, unsubscribe)
-    values (lower(trim(a.email)), 'abm_outreach', left(v_subject, 200), v_body, '/go/office-lunch', stop);
+    insert into email_outbox (to_email, kind, subject, body, link, unsubscribe, account_id)
+    values (lower(trim(a.email)), 'abm_outreach', left(v_subject, 200), v_body, '/go/office-lunch', stop, a.id);
     insert into account_activities (account_id, kind, detail)
     values (a.id, 'emailed', case when is_followup then 'Automatic follow-up to ' else 'Automatic first email to ' end || a.email);
     if is_followup then
@@ -152,6 +154,22 @@ begin
 end $$;
 revoke all on function public.abm_auto_email() from public, anon, authenticated;
 grant execute on function public.abm_auto_email() to service_role;
+
+-- Every email sent to an office: to whom, when, whether it went, and what happened next.
+create or replace function public.mk_outreach_emails(p_days int default 60) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform discovery_staff();
+  return (select coalesce(jsonb_agg(r order by r.at desc), '[]') from (
+    select o.id, o.created_at as at, o.sent_at, o.error, o.attempts, o.to_email as email, o.subject,
+           b.id as account_id, coalesce(b.name, o.to_email) as business, b.stage, b.opted_out, b.follow_up_on, b.tier, b.score
+      from email_outbox o
+      left join lateral (select * from business_accounts x where x.id = o.account_id or (o.account_id is null and lower(x.email) = o.to_email) order by (x.id = o.account_id) desc nulls last limit 1) b on true
+     where o.kind = 'abm_outreach' and o.created_at > now() - make_interval(days => greatest(coalesce(p_days, 60), 1))
+     limit 1000) r);
+end $$;
+revoke all on function public.mk_outreach_emails(int) from public, anon;
+grant execute on function public.mk_outreach_emails(int) to authenticated;
 
 -- The unsubscribe link: they are never emailed again.
 create or replace function public.abm_stop(p_token uuid) returns text

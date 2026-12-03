@@ -76,7 +76,7 @@ export default function Abm() {
   const [busy, setBusy] = useState('')
   const [add, setAdd] = useState({ name: '', website: '', phone: '', email: '', area: 'Lusaka', industry: '' })
   const { data, error, loading, reload } = useData(async () => {
-    const [a, p, acts, people, map, campaigns, team] = await Promise.all([
+    const [a, p, acts, people, map, campaigns, team, sent] = await Promise.all([
       supabase.from('business_accounts').select('*').order('score', { ascending: false }).limit(500),
       supabase.rpc('mk_abm_profiles'),
       supabase.from('account_activities').select('*').order('created_at', { ascending: false }).limit(300),
@@ -84,9 +84,10 @@ export default function Abm() {
       supabase.rpc('osm_extract_status'),
       supabase.from('campaigns').select('id,name').eq('status', 'active').eq('goal', 'customers').order('name'),
       canAssign ? supabase.from('profiles').select('id,full_name').in('role', ['founder', 'ops', 'marketing']).order('full_name') : { data: [] },
+      supabase.rpc('mk_outreach_emails', { p_days: 60 }),
     ])
     for (const x of [a, p, acts, campaigns, team]) if (x.error) throw new Error(/relation .* does not exist|schema cache/i.test(x.error.message) ? 'The acquisition database update is missing. Ask your administrator to apply SQL 57.' : x.error.message)
-    return { team: team.data || [], campaigns: campaigns.data || [], accounts: a.data || [], profiles: p.data || [], acts: acts.data || [], people: people.error ? [] : people.data || [], map: map.error ? null : map.data }
+    return { team: team.data || [], campaigns: campaigns.data || [], accounts: a.data || [], profiles: p.data || [], acts: acts.data || [], people: people.error ? [] : people.data || [], map: map.error ? null : map.data, sent: sent.error ? null : (Array.isArray(sent.data) ? sent.data : []) }
   }, [canAssign])
   // a notification's link: open that business
   useOpenParam(!!data, (id) => { setTab('accounts'); setOpen(id) })
@@ -135,7 +136,7 @@ export default function Abm() {
         <div><span>Won</span><b>{counts.won}</b><small>offices now customers</small></div>
       </div>
       <div className="sr-kinds" role="tablist">
-        {[['accounts', 'Accounts'], ['profiles', 'Profiles'], ['add', 'Add a business']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+        {[['accounts', 'Accounts'], ['emails', 'Emails sent'], ['profiles', 'Profiles'], ['add', 'Add a business']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
       </div>
 
       {tab === 'accounts' && (
@@ -161,6 +162,8 @@ export default function Abm() {
           <p className="tiny muted">Map data © OpenStreetMap contributors.</p>
         </>
       )}
+
+      {tab === 'emails' && <EmailsSent rows={data.sent} onOpen={(id) => { setTab('accounts'); setFilter('all'); setOpen(id) }} />}
 
       {tab === 'profiles' && (
         <div className="stack">
@@ -276,6 +279,47 @@ export default function Abm() {
           </form>
         </div>
       )}
+    </div>
+  )
+}
+
+// Every email sent to an office: who, when, whether it went, and what happened next.
+const REPLY = { sent: 'No reply yet', follow_up: 'No reply yet', replied: 'Replied', meeting: 'Meeting', proposal: 'Proposal sent', won: 'Customer', lost: 'Lost', disqualified: 'Not a fit' }
+function EmailsSent({ rows, onOpen }) {
+  const [show, setShow] = useState('all')
+  if (rows === null) return <div className="card small muted">Run SQL 61 in Supabase to see the emails sent to offices here.</div>
+  const state = (r) => r.sent_at ? 'sent' : r.attempts >= 5 ? 'failed' : r.error ? 'retrying' : 'waiting'
+  const replied = (r) => ['replied', 'meeting', 'proposal', 'won'].includes(r.stage)
+  const day = today()
+  const counts = {
+    today: rows.filter((r) => String(r.at).slice(0, 10) === day).length,
+    sent: rows.filter((r) => state(r) === 'sent').length,
+    replied: rows.filter(replied).length,
+    stopped: rows.filter((r) => r.opted_out).length,
+    failed: rows.filter((r) => state(r) === 'failed').length,
+  }
+  const list = rows.filter((r) => show === 'all' || (show === 'replied' ? replied(r) : show === 'call' ? (['sent', 'follow_up'].includes(r.stage) && r.follow_up_on && r.follow_up_on <= day) : show === 'problems' ? ['failed', 'retrying'].includes(state(r)) || r.opted_out : true))
+  return (
+    <div className="stack">
+      <div className="abm-kpis">
+        <div><span>Sent today</span><b>{counts.today}</b><small>of the daily limit</small></div>
+        <div><span>Emails sent</span><b>{counts.sent}</b><small>last 60 days</small></div>
+        <div className={counts.replied ? 'hot' : ''}><span>Replied</span><b>{counts.replied}</b><small>{counts.sent ? `${Math.round((counts.replied / counts.sent) * 100)}% of emails sent` : 'no emails yet'}</small></div>
+        <div><span>Unsubscribed or failed</span><b>{counts.stopped + counts.failed}</b><small>{counts.stopped} unsubscribed · {counts.failed} failed</small></div>
+      </div>
+      <div className="sr-kinds">{[['all', 'All'], ['call', 'Call today (no reply)'], ['replied', 'Replied'], ['problems', 'Problems']].map(([k, l]) => <button key={k} type="button" className={show === k ? 'on' : ''} onClick={() => setShow(k)}>{l}</button>)}</div>
+      {list.length === 0
+        ? <Empty title={rows.length ? 'Nothing here' : 'No emails sent yet'}>{rows.length ? 'Try another filter.' : 'When automatic emails are on, each email to an office appears here the moment it is queued.'}</Empty>
+        : <ul className="abm-sent">{list.map((r) => { const st = state(r); return (
+          <li key={r.id}>
+            <button type="button" disabled={!r.account_id} onClick={() => r.account_id && onOpen(r.account_id)}>
+              <span className="abm-sent-who"><b>{r.business}</b><small>{r.email}</small></span>
+              <span className="abm-sent-when"><small>{st === 'sent' ? 'Sent' : 'Queued'}</small>{datetime(r.sent_at || r.at)}</span>
+              <span className={`abm-badge ${st === 'sent' ? 'confirmed' : st === 'waiting' ? '' : 'found'}`} title={r.error || ''}>{st === 'sent' ? 'Sent' : st === 'waiting' ? 'Sending…' : st === 'retrying' ? 'Retrying' : 'Failed'}</span>
+              <span className={`abm-stage s-${r.opted_out ? 'closed' : stageGroup(r.stage)}`}>{r.opted_out ? 'Unsubscribed' : r.stage && ['sent', 'follow_up'].includes(r.stage) && r.follow_up_on && r.follow_up_on <= day ? 'Call today' : REPLY[r.stage] || 'No reply yet'}</span>
+            </button>
+          </li>) })}</ul>}
+      <p className="tiny muted">“Sent” means our email service accepted it. To see whether it reached the inbox or was opened, open resend.com → Emails. Replies arrive at hello@zamarket.shop: open the business and tap “They replied”.</p>
     </div>
   )
 }

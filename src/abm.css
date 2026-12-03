@@ -193,3 +193,18 @@
 .abm-mail textarea { font-size: .92rem; line-height: 1.55; }
 .abm-switch { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--brass-soft); border: 1px solid rgba(138, 108, 255, .4); font-weight: 700; color: var(--ink); cursor: pointer; }
 .abm-switch input { width: 20px; height: 20px; accent-color: var(--brass); }
+
+/* Emails sent */
+.abm-sent { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.abm-sent button { width: 100%; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto auto; gap: 14px; align-items: center; text-align: left; padding: 12px 16px; border-radius: 14px; background: var(--coal); border: 1px solid var(--line); color: var(--ink); font: inherit; cursor: pointer; }
+.abm-sent button:hover:not(:disabled) { border-color: var(--line-strong); background: var(--coal-2); }
+.abm-sent button:disabled { cursor: default; }
+.abm-sent-who { display: grid; gap: 2px; min-width: 0; }
+.abm-sent-who b { font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.abm-sent-who small, .abm-sent-when small { color: var(--muted); font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.abm-sent-when { display: grid; gap: 2px; color: var(--ink-2); font-size: .84rem; }
+@media (max-width: 720px) {
+  .abm-sent button { grid-template-columns: 1fr auto; }
+  .abm-sent-when { grid-column: 1; }
+}
+.abm-sent .abm-badge, .abm-sent .abm-stage { grid-area: auto; justify-self: start; }
