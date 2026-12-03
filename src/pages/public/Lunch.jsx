@@ -332,8 +332,12 @@ export function WeeklyOrder({ deal, vendor = null, menu, preview = false, delive
   const today = new Date().toISOString().slice(0, 10)
   const weekName = (wk, i) => (wk.start <= today ? 'This week' : i === 0 || (weeks[0].start <= today && i === 1) ? 'Next week' : `Week of ${wk.days[0].label}`)
 
-  const choosePkg = (id) => { setPkg(id); setCustom(id === 'custom' ? packageDates(weeks, w, 'week') : null) }
-  const chooseWeek = (i) => { setW(i); if (pkg === 'custom') setCustom(packageDates(weeks, i, 'week')) }
+  // "Choose my days" starts empty: the customer ticks the days they want on the menu below.
+  const choosePkg = (id) => {
+    setPkg(id); setCustom(id === 'custom' ? [] : null)
+    if (id === 'custom') setTimeout(() => document.querySelector('.ln-menu')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
+  const chooseWeek = (i) => { setW(i); if (pkg === 'custom') setCustom([]) }
   const toggle = (date) => {
     const next = dates.includes(date) ? dates.filter((d) => d !== date) : [...dates, date].sort()
     const m = matchPackage(weeks, w, next)
@@ -376,7 +380,7 @@ export function WeeklyOrder({ deal, vendor = null, menu, preview = false, delive
         })}
       </div>
 
-      <MenuCard weeks={shownWeeks} dates={dates} choice={choice} onToggle={toggle} onChoose={(date, id) => setChoice((c) => ({ ...c, [date]: id }))} onPhoto={onPhoto} vendor={vendor} cutoff={deal.cutoff_hour} />
+      <MenuCard picking={pkg === 'custom'} weeks={shownWeeks} dates={dates} choice={choice} onToggle={toggle} onChoose={(date, id) => setChoice((c) => ({ ...c, [date]: id }))} onPhoto={onPhoto} vendor={vendor} cutoff={deal.cutoff_hour} />
       {!preview && vendor?.slug && (
         <button type="button" className="ln-ask" onClick={() => setAsking(true)}>
           <span>Need Saturday, Sunday or another day?</span><b>Send a request →</b>
@@ -400,7 +404,7 @@ export function WeeklyOrder({ deal, vendor = null, menu, preview = false, delive
           <strong>{money(totals.total, { whole: totals.discount === 0 })}</strong>
           <small>{totals.discount > 0 ? `You save ${money(totals.discount)} · ` : ''}{deliveryIncluded ? 'Delivery included' : 'Delivery confirmed on the call'}</small>
         </div>
-        <button type="button" className="ln-btn primary big" disabled={!totals.lunches || preview} onClick={() => onOrder?.({ picks, totals })}>Order weekly lunch</button>
+        <button type="button" className="ln-btn primary big" disabled={!totals.lunches || preview} onClick={() => onOrder?.({ picks, totals })}>{pkg === 'custom' && dates.length < 5 ? 'Order lunch' : 'Order weekly lunch'}</button>
       </div>
       <ul className="ln-assure" aria-label="Before you order">
         <li>Nothing to pay on this page</li>
@@ -414,7 +418,7 @@ export function WeeklyOrder({ deal, vendor = null, menu, preview = false, delive
 // The week's menu, set out like a restaurant menu: each day, its dish, a
 // photo, what is in it and the price. Tapping a day adds it to the order or
 // takes it out; a day with two dishes lets you pick one.
-function MenuCard({ weeks, dates, choice, onToggle, onChoose, onPhoto, vendor, cutoff }) {
+function MenuCard({ picking = false, weeks, dates, choice, onToggle, onChoose, onPhoto, vendor, cutoff }) {
   return (
     <div className="ln-menu">
       <div className="ln-menu-top">
@@ -423,6 +427,7 @@ function MenuCard({ weeks, dates, choice, onToggle, onChoose, onPhoto, vendor, c
         <span className="ln-menu-rule" aria-hidden />
       </div>
       <p className="ln-menu-sub">{vendor?.business_name ? `Cooked fresh each morning by ${vendor.business_name}` : 'Cooked fresh each morning'}</p>
+      {picking && <p className="ln-menu-pick" role="status">{dates.length ? `${dates.length} day${dates.length === 1 ? '' : 's'} chosen. Tap more days, or tap a day again to remove it.` : 'Tap the days you want lunch.'}</p>}
       {weeks.map((wk) => (
         <div key={wk.start} className="ln-menu-wk">
           {weeks.length > 1 && <div className="ln-menu-wkname">{dateRange(wk.days.map((d) => d.date))}</div>}
@@ -442,7 +447,7 @@ function MenuCard({ weeks, dates, choice, onToggle, onChoose, onPhoto, vendor, c
                     <span className="ln-mrow-day">{weekday} <i>{n} {mon}</i></span>
                     <strong className="ln-mrow-name">{dish ? dish.name : d.day ? 'Fully booked' : 'No lunch this day'}</strong>
                     {dish?.description && <span className="ln-mrow-desc">{dish.description}</span>}
-                    <span className="ln-mrow-state">{!d.open ? (d.day ? 'Fully booked' : 'Closed') : on ? 'In your order' : 'Tap to add'}</span>
+                    <span className="ln-mrow-state">{!d.open ? (d.day ? 'Fully booked' : 'Closed') : on ? 'In your order · tap to remove' : 'Tap to add this day'}</span>
                   </button>
                   <span className="ln-mrow-tick" aria-hidden>{on ? '✓' : d.open ? '+' : ''}</span>
                   {d.open && d.day.dishes.length > 1 && (

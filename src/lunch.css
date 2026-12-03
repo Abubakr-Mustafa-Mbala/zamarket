@@ -689,3 +689,4 @@
 .ln-chosen em { flex: none; font-style: normal; font-weight: 800; color: var(--ln-text); font-variant-numeric: tabular-nums; }
 /* The menu shows dishes only; prices appear once days are chosen (total bar and order summary). */
 .ln-mrow-pick > .ln-mrow-name { grid-column: 1 / -1; }
+.ln-menu-pick { margin: 0 auto 8px !important; max-width: 420px; text-align: center; padding: 10px 14px; border-radius: 12px; background: rgba(242, 195, 91, .12); border: 1px solid var(--ln-gold-soft); color: var(--ln-text); font-weight: 700; font-size: .88rem; }
