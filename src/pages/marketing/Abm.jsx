@@ -72,6 +72,7 @@ export default function Abm() {
   const [filter, setFilter] = useState('todo')
   const [open, setOpen] = useState(null)
   const [edit, setEdit] = useState(null)
+  const [mail, setMail] = useState(null)
   const [busy, setBusy] = useState('')
   const [add, setAdd] = useState({ name: '', website: '', phone: '', email: '', area: 'Lusaka', industry: '' })
   const { data, error, loading, reload } = useData(async () => {
@@ -122,6 +123,7 @@ export default function Abm() {
     setBusy(''); reload()
   }
   const acc = open ? data.accounts.find((a) => a.id === open) : null
+  const autoToday = data.acts.filter((x) => x.kind === 'emailed' && String(x.detail || '').startsWith('Automatic') && String(x.created_at).slice(0, 10) === today()).length
   const counts = { found: data.accounts.length, t1: data.accounts.filter((a) => a.tier === 1).length, working: data.accounts.filter((a) => ['sent', 'follow_up', 'replied', 'meeting', 'proposal'].includes(a.stage)).length, won: data.accounts.filter((a) => a.stage === 'won').length, todo: data.accounts.filter(isTodo).length }
 
   return (
@@ -169,6 +171,11 @@ export default function Abm() {
               <div className="wanted-top"><b>{p.name}</b><span className="small muted">{p.status === 'active' ? `next step ${datetime(p.next_run_at)}` : 'Paused'}</span></div>
               <p className="small">{p.area} · {p.kinds.length} kinds of business · every {p.every_hours} h{seesMoney ? ` · research up to US$${Number(p.max_cost_month_usd).toFixed(2)}/month` : ''}</p>
               <p className="small muted">Ask for: {p.roles.join(', ') || '—'}</p>
+              {p.offer === 'lunch' && <div className={`abm-auto ${p.auto_email ? 'on' : ''}`}>
+                <span className="abm-auto-dot" aria-hidden />
+                <span><b>Automatic emails {p.auto_email ? 'on' : 'off'}</b><small>{p.auto_email ? `Up to ${p.email_per_day} a day to Tier ${p.email_min_tier === 1 ? '1' : `1–${p.email_min_tier}`} offices with a public email · ${autoToday} sent today · weekdays 08:00–16:00` : 'Offices with a public email are emailed only after you switch this on.'}</small></span>
+                {canAssign ? <button type="button" className="btn small" onClick={() => setMail({ id: p.id, auto_email: !!p.auto_email, email_subject: p.email_subject || '', email_body: p.email_body || '', email_followup: p.email_followup || '', email_per_day: p.email_per_day || 15, email_min_tier: p.email_min_tier || 2 })}>{p.auto_email ? 'Change' : 'Set up'}</button> : <span className="tiny muted">The founder switches this on.</span>}
+              </div>}
               {p.fail_count > 0 && <p className="small" role="status">The last {p.fail_count} step{p.fail_count > 1 ? 's' : ''} failed: it waits longer before trying again. See Lead discovery → Runs.</p>}
               <div className="fm-actions">
                 {data.map?.overpass_on !== false && <button type="button" className="btn small primary" disabled={!!busy} onClick={() => step(p, 'osm')}>{busy === p.id + 'osm' ? 'Looking…' : 'Find on the map'}</button>}
@@ -220,6 +227,27 @@ export default function Abm() {
       )}
 
       {acc && <AccountSheet key={acc.id} a={acc} campaigns={data.campaigns} team={data.team} people={data.people.filter((x) => x.account_id === acc.id)} acts={data.acts.filter((x) => x.account_id === acc.id)} profile={data.profiles.find((p) => p.id === acc.profile_id)} rpc={rpc} onClose={() => setOpen(null)} />}
+
+      {mail && (
+        <div className="modal-backdrop" onClick={() => setMail(null)}>
+          <form className="modal stack sr-form abm-mail" role="dialog" aria-modal="true" aria-label="Automatic emails" onClick={(e) => e.stopPropagation()} onSubmit={async (e) => {
+            e.preventDefault()
+            if (await rpc('set_abm_auto_email', { p_id: mail.id, payload: mail }, mail.auto_email ? 'Automatic emails are on. The first one goes out in office hours.' : 'Saved. Automatic emails are off.')) setMail(null)
+          }}>
+            <h3 style={{ margin: 0 }}>Automatic emails to offices</h3>
+            <p className="small muted">When this is on, each researched office with a public email gets this email once, best score first, then one short follow-up if nobody replies. Weekdays 08:00–16:00 only, one every few minutes, up to your daily limit. Each email says why they got it and has an unsubscribe link. Replies come to hello@zamarket.shop.</p>
+            <label className="abm-switch"><input type="checkbox" checked={mail.auto_email} onChange={(e) => setMail({ ...mail, auto_email: e.target.checked })} /><span>Send automatically (I approve this wording)</span></label>
+            <label><span>Subject ({'{business}'} becomes their name)</span><input className="input" required maxLength={150} value={mail.email_subject} onChange={(e) => setMail({ ...mail, email_subject: e.target.value })} /></label>
+            <label><span>The email</span><textarea className="input" rows={14} required value={mail.email_body} onChange={(e) => setMail({ ...mail, email_body: e.target.value })} /></label>
+            <label><span>Follow-up, sent once if nobody replies (leave empty for none)</span><textarea className="input" rows={6} value={mail.email_followup} onChange={(e) => setMail({ ...mail, email_followup: e.target.value })} /></label>
+            <div className="sr-two">
+              <label><span>Most emails a day</span><input className="input" type="number" min="1" max="50" value={mail.email_per_day} onChange={(e) => setMail({ ...mail, email_per_day: e.target.value })} /></label>
+              <label><span>Which offices</span><select className="input" value={mail.email_min_tier} onChange={(e) => setMail({ ...mail, email_min_tier: Number(e.target.value) })}><option value={1}>Tier 1 only</option><option value={2}>Tier 1 and 2</option><option value={3}>All tiers</option></select></label>
+            </div>
+            <div className="fm-actions"><button className="btn primary">Save</button><button type="button" className="btn ghost" onClick={() => setMail(null)}>Cancel</button></div>
+          </form>
+        </div>
+      )}
 
       {edit && (
         <div className="modal-backdrop" onClick={() => setEdit(null)}>

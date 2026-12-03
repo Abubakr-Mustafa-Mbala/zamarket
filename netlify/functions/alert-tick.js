@@ -35,16 +35,27 @@ async function rest(base, key, path, init = {}) {
 
 const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
-export function emailHtml(subject, body, link, site = 'https://zamarket.shop') {
+export function emailHtml(subject, body, link, site = 'https://zamarket.shop', m = {}) {
+  const outreach = m.kind === 'abm_outreach'
   const paras = String(body || '').split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px;line-height:1.55">${esc(p).replace(/\n/g, '<br>')}</p>`).join('')
-  const button = link ? `<p style="margin:22px 0 6px"><a href="${esc(site + link)}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:999px">Open ZaMarket</a></p>` : ''
+  const button = link ? `<p style="margin:22px 0 6px"><a href="${esc(site + link)}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:999px">${outreach ? 'See the menu and prices' : 'Open ZaMarket'}</a></p>` : ''
+  const foot = outreach
+    ? `ZaMarket · Lusaka · zamarket.shop<br>You are receiving this because ${esc(m.to_email || 'this address')} is listed publicly as a contact for your organisation.${m.unsubscribe ? ` <a href="${esc(m.unsubscribe)}" style="color:#8a7fa3">Unsubscribe</a> or reply STOP and we will not email you again.` : ' Reply STOP and we will not email you again.'}`
+    : 'ZaMarket · zamarket.shop · You can turn emails off from the bell in your dashboard.'
   return `<!doctype html><html><body style="margin:0;background:#f4f1fa;font-family:Arial,Helvetica,sans-serif;color:#1b1430">
 <div style="max-width:560px;margin:0 auto;padding:24px 16px">
 <div style="font-weight:800;font-size:20px;margin-bottom:14px"><span style="color:#7c3aed">Za</span>Market</div>
 <div style="background:#fff;border-radius:16px;padding:24px;border:1px solid #e6def7">
-<h1 style="font-size:20px;margin:0 0 14px">${esc(subject)}</h1>${paras}${button}</div>
-<p style="color:#8a7fa3;font-size:12px;margin-top:14px">ZaMarket · zamarket.shop · You can turn emails off from the bell in your dashboard.</p>
+${outreach ? '' : `<h1 style="font-size:20px;margin:0 0 14px">${esc(subject)}</h1>`}${paras}${button}</div>
+<p style="color:#8a7fa3;font-size:12px;line-height:1.5;margin-top:14px">${foot}</p>
 </div></body></html>`
+}
+
+// The plain-text twin of an email, with the same unsubscribe line for outreach.
+export function emailText(m) {
+  const link = m.link ? `\n\nhttps://zamarket.shop${m.link}` : ''
+  const stop = m.kind === 'abm_outreach' ? `\n\n--\nYou are receiving this because ${m.to_email} is listed publicly as a contact for your organisation. ${m.unsubscribe ? `Unsubscribe: ${m.unsubscribe} or reply STOP.` : 'Reply STOP and we will not email you again.'}` : ''
+  return `${m.body}${m.kind === 'abm_outreach' ? '' : link}${stop}`
 }
 
 export default async function alertTick() {
@@ -100,7 +111,9 @@ export default async function alertTick() {
   const resend = process.env.RESEND_API_KEY
   if (resend) {
     try {
-      const queue = await rest(base, service, 'email_outbox?select=id,to_email,subject,body,link,attempts&sent_at=is.null&attempts=lt.5&order=id&limit=25')
+      // automatic first emails to offices (at most one per run, weekdays in office hours)
+      try { out.outreach = await rest(base, service, 'rpc/abm_auto_email', { method: 'POST', body: '{}' }) } catch (e) { out.outreach = { error: String(e.message || e).slice(0, 200) } }
+      const queue = await rest(base, service, 'email_outbox?select=*&sent_at=is.null&attempts=lt.5&order=id&limit=25')
       let sent = 0
       for (const m of queue || []) {
         const res = await fetch('https://api.resend.com/emails', {
@@ -111,8 +124,9 @@ export default async function alertTick() {
             to: [m.to_email],
             reply_to: process.env.REPLY_TO || undefined,
             subject: m.subject,
-            text: `${m.body}${m.link ? `\n\nhttps://zamarket.shop${m.link}` : ''}`,
-            html: emailHtml(m.subject, m.body, m.link),
+            text: emailText(m),
+            html: emailHtml(m.subject, m.body, m.link, undefined, m),
+            ...(m.kind === 'abm_outreach' && m.unsubscribe ? { headers: { 'List-Unsubscribe': `<${m.unsubscribe}>, <mailto:hello@zamarket.shop?subject=STOP>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}),
           }),
         })
         const patch = res.ok ? { sent_at: new Date().toISOString(), error: null } : { attempts: m.attempts + 1, error: (await res.text()).slice(0, 500) }

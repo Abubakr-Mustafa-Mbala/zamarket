@@ -180,3 +180,16 @@
   .abm-back, .abm-sheet { animation: none; }
   .abm-card, .abm-ring .fg { transition: none; }
 }
+
+/* Automatic emails, on the profile card */
+.abm-auto { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; margin: 10px 0; padding: 12px 14px; border-radius: 12px; background: var(--coal-2); border: 1px solid var(--line); }
+.abm-auto.on { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); background: var(--ok-soft); }
+.abm-auto-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.abm-auto.on .abm-auto-dot { background: var(--ok); box-shadow: 0 0 0 4px rgba(88, 199, 154, .18); }
+.abm-auto > span:nth-child(2) { display: grid; gap: 2px; }
+.abm-auto b { color: var(--ink); font-size: .92rem; }
+.abm-auto small { color: var(--ink-2); font-size: .8rem; line-height: 1.4; }
+.abm-mail { max-width: 680px; }
+.abm-mail textarea { font-size: .92rem; line-height: 1.55; }
+.abm-switch { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--brass-soft); border: 1px solid rgba(138, 108, 255, .4); font-weight: 700; color: var(--ink); cursor: pointer; }
+.abm-switch input { width: 20px; height: 20px; accent-color: var(--brass); }
