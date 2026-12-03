@@ -441,7 +441,6 @@ function MenuCard({ weeks, dates, choice, onToggle, onChoose, onPhoto, vendor, c
                   <button type="button" className="ln-mrow-pick" disabled={!d.open} aria-pressed={on} onClick={() => onToggle(d.date)}>
                     <span className="ln-mrow-day">{weekday} <i>{n} {mon}</i></span>
                     <strong className="ln-mrow-name">{dish ? dish.name : d.day ? 'Fully booked' : 'No lunch this day'}</strong>
-                    {dish && <><span className="ln-mrow-dots" aria-hidden /><b className="ln-mrow-price">{money(dish.price, { whole: true })}</b></>}
                     {dish?.description && <span className="ln-mrow-desc">{dish.description}</span>}
                     <span className="ln-mrow-state">{!d.open ? (d.day ? 'Fully booked' : 'Closed') : on ? 'In your order' : 'Tap to add'}</span>
                   </button>
@@ -449,7 +448,7 @@ function MenuCard({ weeks, dates, choice, onToggle, onChoose, onPhoto, vendor, c
                   {d.open && d.day.dishes.length > 1 && (
                     <div className="ln-mrow-alt" role="radiogroup" aria-label={`Dish on ${weekday}`}>
                       {d.day.dishes.map((x) => (
-                        <button key={x.id} type="button" role="radio" aria-checked={dish?.id === x.id} disabled={x.soldOut} className={dish?.id === x.id ? 'on' : ''} onClick={() => onChoose(d.date, x.id)}>{x.name} · {money(x.price, { whole: true })}</button>
+                        <button key={x.id} type="button" role="radio" aria-checked={dish?.id === x.id} disabled={x.soldOut} className={dish?.id === x.id ? 'on' : ''} onClick={() => onChoose(d.date, x.id)}>{x.name}</button>
                       ))}
                     </div>
                   )}
@@ -572,7 +571,7 @@ export function BookSheet({ deal, picks, menu, totals, deliveryIncluded = false,
         ) : (
           <form onSubmit={send} className="ln-form">
             <h2>Your weekly lunch</h2>
-            <ul className="ln-chosen">{chosen.map((c) => <li key={c.date}><b>{c.label}</b><span>{c.items.map((x) => `${x.q} × ${x.name}`).join(', ')}</span></li>)}</ul>
+            <ul className="ln-chosen">{chosen.map((c) => <li key={c.date}><b>{c.label}</b><span>{c.items.map((x) => `${x.q} × ${x.name}`).join(', ')}</span><em>{money(c.items.reduce((t, x) => t + x.q * Number(x.price || 0), 0), { whole: true })}</em></li>)}</ul>
             <button type="button" className="ln-link ln-edit" onClick={onClose}>Change days</button>
 
             <div className="ln-step"><b>1</b><span>Where we deliver</span></div>

@@ -685,3 +685,7 @@
 @media (min-width: 900px) {
   .ln-packages { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+.ln-chosen span { flex: 1; min-width: 0; }
+.ln-chosen em { flex: none; font-style: normal; font-weight: 800; color: var(--ln-text); font-variant-numeric: tabular-nums; }
+/* The menu shows dishes only; prices appear once days are chosen (total bar and order summary). */
+.ln-mrow-pick > .ln-mrow-name { grid-column: 1 / -1; }
