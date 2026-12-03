@@ -37,8 +37,26 @@ const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 
 export function emailHtml(subject, body, link, site = 'https://zamarket.shop', m = {}) {
   const outreach = m.kind === 'abm_outreach'
-  const paras = String(body || '').split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px;line-height:1.55">${esc(p).replace(/\n/g, '<br>')}</p>`).join('')
-  const button = link ? `<p style="margin:22px 0 6px"><a href="${esc(site + link)}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:999px">${outreach ? 'See the menu and prices' : 'Open ZaMarket'}</a></p>` : ''
+  const btn = (label) => `<p style="margin:18px 0 20px"><a href="${esc(site + link)}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px">${label}</a></p>`
+  const full = link ? site + link : ''
+  let placed = false
+  // Outreach reads like a letter: bullet lines become a real list (the words before ":" in bold),
+  // the menu address becomes a button where it stands, and other addresses become links.
+  const linkify = (t) => t.replace(/(https?:\/\/[^\s<]+|[\w.+-]+@[\w-]+\.[\w.]+)/g, (u) => `<a href="${u.includes('@') && !u.startsWith('http') ? 'mailto:' + u : u}" style="color:#7c3aed">${u}</a>`)
+  const block = (p) => {
+    const lines = p.split('\n')
+    if (outreach && lines.every((l) => /^\s*[-*•]\s+/.test(l))) {
+      return `<ul style="margin:0 0 16px;padding-left:20px;line-height:1.55">${lines.map((l) => { const t = esc(l.replace(/^\s*[-*•]\s+/, '')); const i = t.indexOf(':'); return `<li style="margin:0 0 8px">${i > 0 && i < 60 ? `<b>${t.slice(0, i + 1)}</b>${t.slice(i + 1)}` : t}</li>` }).join('')}</ul>`
+    }
+    if (outreach && full && lines.some((l) => l.trim() === full)) {
+      placed = true
+      const rest = lines.filter((l) => l.trim() !== full).join('\n')
+      return `${rest ? `<p style="margin:0 0 4px;line-height:1.55">${linkify(esc(rest)).replace(/\n/g, '<br>')}</p>` : ''}${btn('See the menu')}`
+    }
+    return `<p style="margin:0 0 14px;line-height:1.55">${outreach ? linkify(esc(p)) .replace(/\n/g, '<br>') : esc(p).replace(/\n/g, '<br>')}</p>`
+  }
+  const paras = String(body || '').split(/\n{2,}/).map(block).join('')
+  const button = link && !placed ? `<p style="margin:22px 0 6px"><a href="${esc(site + link)}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:999px">${outreach ? 'See the menu and prices' : 'Open ZaMarket'}</a></p>` : ''
   const foot = outreach
     ? `ZaMarket · Lusaka · zamarket.shop<br>You are receiving this because ${esc(m.to_email || 'this address')} is listed publicly as a contact for your organisation.${m.unsubscribe ? ` <a href="${esc(m.unsubscribe)}" style="color:#8a7fa3">Unsubscribe</a> or reply STOP and we will not email you again.` : ' Reply STOP and we will not email you again.'}`
     : 'ZaMarket · zamarket.shop · You can turn emails off from the bell in your dashboard.'
