@@ -30,26 +30,43 @@ alter table public.email_outbox add column if not exists unsubscribe text;
 
 -- The wording, ready to approve. {business} becomes the business's name.
 update public.abm_profiles set
-  email_subject = coalesce(email_subject, 'Lunch delivered to the {business} office'),
-  email_body = coalesce(email_body, $body$Dear {business} team,
+  email_subject = coalesce(email_subject, 'Fresh lunch for the {business} team'),
+  email_body = coalesce(email_body, $body$Dear {business} Team,
 
-Good day. My name is Abubakr Mbala, from ZaMarket, a Lusaka-based online marketplace. I am writing to offer your team a simple way to handle lunch.
+I hope this email finds you well.
 
-Every weekday, our partner kitchen, Rasma Cakery & Pastry, cooks fresh home-style meals, and we deliver them to your office between 11:00 and 14:00.
+My name is Abubakr Mbala, and I'm reaching out from ZaMarket, a Lusaka-based online marketplace.
 
-What your team gets:
-- A proper home-cooked lunch at the office, without going out or losing time in traffic and queues.
-- No lunchboxes to prepare at home in the morning.
-- The week's meals planned once, from K135 a lunch, delivery included.
-- No risk: nothing is paid online, there is no contract, and staff order only the days they want.
+I'd like to introduce something that could make a meaningful difference to your team's working day.
 
-You can see the menu here: https://zamarket.shop/go/office-lunch
+Lunch breaks should be spent enjoying a meal, not searching for one. Yet finding lunch can mean leaving the office, waiting in queues, or settling for whatever is available nearby.
 
-Could you let me know who looks after staff welfare, so I can share it with them? I would be glad to answer any questions.
+We've partnered with Rasma Cakery & Pastry to offer a simpler alternative: delicious, freshly prepared, home-style lunches delivered directly to your workplace.
+
+Our meals are prepared by Halima, a trained and experienced cook with over five years of cooking experience, bringing her passion for good food and attention to quality into every meal.
+
+Here's what your team stands to enjoy:
+
+- More time to relax: Spend lunch breaks enjoying meals rather than searching for them.
+- Fresh, home-style cooking: Enjoy satisfying meals prepared with care.
+- Variety throughout the week: Different meal options to look forward to.
+- Convenience at work: Have lunch delivered directly to the workplace.
+- Less daily planning: Choose meals in advance and enjoy a more organized lunch routine.
+- No financial commitment from your company: Employees can order individually or coordinate group orders.
+
+We'd love for you to see what we've prepared. Explore our menu and discover how the service works:
+https://zamarket.shop/go/office-lunch
+
+Would you be open to sharing this lunch option with your team? I'd be delighted to answer any questions or connect with the person responsible for staff welfare.
+
+Thank you for your time, and I wish you a pleasant day.
 
 Kind regards,
 Abubakr Mbala
-ZaMarket · 096 189 0260 · hello@zamarket.shop$body$)
+ZaMarket | In partnership with Rasma Cakery & Pastry
+096 189 0260
+hello@zamarket.shop
+https://zamarket.shop$body$)
 where offer = 'lunch';
 
 -- Switch automatic emails on or off and approve the wording (founder or operations only).
