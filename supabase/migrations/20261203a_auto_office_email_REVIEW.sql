@@ -30,28 +30,26 @@ alter table public.email_outbox add column if not exists unsubscribe text;
 
 -- The wording, ready to approve. {business} becomes the business's name.
 update public.abm_profiles set
-  email_subject = coalesce(email_subject, 'Fresh lunches delivered to {business}'),
+  email_subject = coalesce(email_subject, 'Lunch delivered to the {business} office'),
   email_body = coalesce(email_body, $body$Dear {business} team,
 
-Good day, and I hope this finds you well.
+Good day. My name is Abubakr Mbala, from ZaMarket, a Lusaka-based online marketplace. I am writing to offer your team a simple way to handle lunch.
 
-My name is Abubakr Mbala, and I am writing from ZaMarket, a Lusaka-based online marketplace (zamarket.shop). I am reaching out because we have started a lunch service for offices, and I believe it could make the working day a little easier for your team.
+Every weekday, our partner kitchen, Rasma Cakery & Pastry, cooks fresh home-style meals, and we deliver them to your office between 11:00 and 14:00.
 
-Together with our partner kitchen, Rasma Cakery & Pastry, we prepare fresh, home-style meals every weekday and deliver them to the workplace between 11:00 and 14:00. Staff simply choose their days for the week, and lunch arrives at the office, with no need to go out, queue or worry about what to eat.
+What your team gets:
+- A proper home-cooked lunch at the office, without going out or losing time in traffic and queues.
+- No lunchboxes to prepare at home in the morning.
+- The week's meals planned once, from K135 a lunch, delivery included.
+- No risk: nothing is paid online, there is no contract, and staff order only the days they want.
 
-Meals start from K135, delivery included. Nothing is paid online: we call to confirm each order, and payment is by mobile money.
+You can see the menu here: https://zamarket.shop/go/office-lunch
 
-You can see this week's menu here: https://zamarket.shop/go/office-lunch
-
-If this sounds useful, I would be glad to share the menu with your team or speak with whoever looks after staff welfare. Could you let me know the best person to contact?
-
-Thank you for your time, and I wish you a pleasant day.
+Could you let me know who looks after staff welfare, so I can share it with them? I would be glad to answer any questions.
 
 Kind regards,
 Abubakr Mbala
-ZaMarket
-096 189 0260 · hello@zamarket.shop
-zamarket.shop$body$)
+ZaMarket · 096 189 0260 · hello@zamarket.shop$body$)
 where offer = 'lunch';
 
 -- Switch automatic emails on or off and approve the wording (founder or operations only).
