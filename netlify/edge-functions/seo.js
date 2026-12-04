@@ -83,6 +83,11 @@ const hoursText = value => (Array.isArray(value) ? value : [])
 const paragraph = t => `<p>${esc(clip(t, 4500))}</p>`
 const fallback = (heading, description, link = '') => `<main class="seo-fallback"><h1>${esc(heading)}</h1>${paragraph(description)}${link ? `<p><a href="${esc(link)}">View the full page</a></p>` : ''}</main>`
 
+// An information page in the first HTML: its heading, its own words, and where to go next.
+const infoPage = (heading, paras, links = []) => `<main class="seo-fallback"><h1>${esc(heading)}</h1>${paras.map(paragraph).join('')}${linksHtml(links, 'More on ZaMarket')}</main>`
+const MAIN_LINKS = [{ url: '/', label: 'Shop on ZaMarket' }, { url: '/motors', label: 'Cars for sale (ZaMarket Motors)' }, { url: '/lunch', label: 'Lunch delivered to your workplace' }, { url: '/sellers', label: 'Local sellers in Lusaka' }, { url: '/how-it-works', label: 'How buying on ZaMarket works' }, { url: '/protection', label: 'Buyer protection' }, { url: '/about', label: 'About ZaMarket' }]
+const linksBut = (path) => MAIN_LINKS.filter((l) => l.url !== path)
+
 // Internal links in the first HTML: where a page belongs and what is next to it.
 export function linksHtml(links, title = 'Related on ZaMarket') {
   const list = (Array.isArray(links) ? links : []).filter((l) => l && typeof l.url === 'string' && l.url.startsWith('/') && l.label)
@@ -248,6 +253,9 @@ export default async function handler(request, context) {
     title = `Homemade lunch delivered to your workplace | ${SHOP}`
     description = 'Order homemade lunches a day ahead and get them delivered to your office in Lusaka. Try one lunch first.'
     canonical = `${SITE}/lunch`
+    const plans = base && key ? await fetch(`${base}/rest/v1/meal_deals?status=eq.published&select=title,slug,tagline&order=created_at.desc&limit=20`, { headers: { apikey: key }, signal: AbortSignal.timeout(2000) }).then((r) => (r.ok ? r.json() : []), () => []) : []
+    const planLinks = (Array.isArray(plans) ? plans : []).filter((d) => d && d.slug).map((d) => ({ url: `/lunch/${d.slug}`, label: d.tagline ? `${d.title}: ${d.tagline}` : d.title }))
+    initialContent = `<main class="seo-fallback"><h1>Homemade lunch delivered to your workplace in Lusaka</h1>${paragraph(description)}${paragraph('Each lunch plan shows the week\'s menu, the dish for each day, and the price. Choose the days you want, order by the cut-off time the day before, and the lunch is brought to your office or home. A real person calls to confirm every order before any money moves.')}${linksHtml(planLinks, 'Lunch plans this week')}${linksHtml(linksBut('/lunch'), 'More on ZaMarket')}</main>`
   } else if ((parts[0] === 'cars' || parts[0] === 'buy') && parts[1]) {
     // A landing page: its live listings in the first HTML, so search engines read them without the app
     const lookup = await fetch(`${base}/rest/v1/rpc/landing_page`, { method: 'POST', headers: { apikey: key, 'content-type': 'application/json' }, body: JSON.stringify({ p_slug: parts[1] }), signal: AbortSignal.timeout(2500) }).catch(() => null)
@@ -297,8 +305,10 @@ export default async function handler(request, context) {
     canonical = `${SITE}/search`
   } else if (parts[0] === 'sellers') {
     title = `Local sellers and shops in Lusaka | ${SHOP}`
-    description = 'Find and compare local shops and sellers on ZaMarket in Lusaka, Zambia.'
-    initialContent = fallback('Explore local sellers in Lusaka', description, `${SITE}/sellers`)
+    description = 'Find and compare local shops and sellers on ZaMarket in Lusaka, Zambia. See what each business sells, where it works from, and what buyers said.'
+    const shops = base && key ? await fetch(`${base}/rest/v1/public_vendors?select=business_name,slug,category,town&order=business_name&limit=80`, { headers: { apikey: key }, signal: AbortSignal.timeout(2000) }).then((r) => (r.ok ? r.json() : []), () => []) : []
+    const shopLinks = (Array.isArray(shops) ? shops : []).filter((v) => v && v.slug).map((v) => ({ url: `/${v.slug}`, label: [v.business_name, v.category, v.town].filter(Boolean).join(' · ') }))
+    initialContent = `<main class="seo-fallback"><h1>Explore local sellers in Lusaka</h1>${paragraph(description)}${paragraph('Every seller is reviewed before they can list. Each shop page says what ZaMarket knows about that business, how long it has sold here, and reviews from people who actually bought.')}${linksHtml(shopLinks, 'Sellers on ZaMarket')}${linksHtml(linksBut('/sellers'), 'More on ZaMarket')}</main>`
   } else if (parts[0] === 'affiliates') {
     title = 'Become a ZaMarket Affiliate in Zambia | Apply & Learn'
     description = 'Join the ZaMarket affiliate programme in Zambia. Learn to promote products and earn commission on qualifying completed sales. No salary or guaranteed earnings.'
@@ -314,10 +324,33 @@ export default async function handler(request, context) {
     initialContent = fallback('Apply as a ZaMarket affiliate', description, `${SITE}/apply/reseller`)
   } else if (parts[0] === 'how-it-works') {
     title = `How buying on ZaMarket works | ${SHOP}`
-    description = 'Learn how to find products, order and arrange delivery through ZaMarket in Lusaka.'
+    description = 'How an order works on ZaMarket: you order, we call to confirm, we collect from the seller and deliver, and you rate it afterwards.'
+    canonical = `${SITE}/how-it-works`
+    initialContent = infoPage('How ZaMarket works: buying safely online in Lusaka', [
+      'Buying online in Zambia usually means paying a stranger first and hoping. This is what we do instead.',
+      'Browse products, services, courses and local businesses. Prices are shown in full, with delivery stated before you order. Every shop page says exactly what ZaMarket knows about that business and what it does not.',
+      'When you order, no money moves yet. You give a name, a phone number and where to deliver. A real person confirms what you ordered, the total and the delivery, before you pay anything.',
+      'We collect from the seller and bring it to you. After delivery you can rate the order. Reviews only come from completed orders, so nobody can invent them.',
+    ], linksBut('/how-it-works'))
   } else if (parts[0] === 'about') {
     title = `About ZaMarket — Local marketplace in Zambia`
-    description = 'Learn more about ZaMarket, the marketplace connecting customers with local sellers in Zambia.'
+    description = 'ZaMarket is a Lusaka marketplace. Here is who runs it, how to contact a real person, and what we promise buyers and sellers.'
+    canonical = `${SITE}/about`
+    initialContent = infoPage('About ZaMarket', [
+      'ZaMarket is a Lusaka marketplace. We started it because buying online here usually means paying a stranger first and hoping. That is the part we removed.',
+      'You order online and we call you to agree the price and the delivery before any money moves. If what arrives is not what was described, tell us and we will put it right.',
+      'For sellers, listing costs nothing. We earn a share only when something sells, and the seller is paid after the customer has received it.',
+      'Your phone and address are used to deliver your order, and for nothing else. We do not sell anyone\'s details to anybody.',
+    ], linksBut('/about'))
+  } else if (parts[0] === 'grow') {
+    title = `Sell on ZaMarket in Lusaka: no joining or monthly fee`
+    description = 'Sell your products on ZaMarket. No joining fee and no monthly fee: ZaMarket earns only when something sells. We make videos from your photos and deliver to customers in Lusaka.'
+    canonical = `${SITE}/grow`
+    initialContent = infoPage('Grow your business with ZaMarket', [
+      'There is no joining fee and no monthly fee. ZaMarket earns only from sales that actually happen. You set the amount you receive for each item, and you get it in full, every time.',
+      'We make short vertical videos and posters from your own photos, for TikTok, Instagram, Facebook and WhatsApp Status. Your products are shown on ZaMarket\'s pages and shared by our affiliates.',
+      'ZaMarket collects the order from you and delivers it to the customer in Lusaka. You prepare it; we do the rest. Every seller is reviewed first, so customers can trust everyone on ZaMarket.',
+    ], [{ url: '/apply/vendor', label: 'Apply to sell on ZaMarket' }, { url: '/affiliates', label: 'Become a ZaMarket affiliate' }, ...linksBut('/grow')])
   } else if (parts[0] === 'categories') {
     title = `Shop product categories in Lusaka | ${SHOP}`
     canonical = `${SITE}/categories`
@@ -325,12 +358,21 @@ export default async function handler(request, context) {
     initialContent = withLinks(fallback('Shop by category', description, canonical), (Array.isArray(live) ? live : []).map((x) => ({ url: `/${x.kind === 'cars' ? 'cars' : 'buy'}/${x.slug}`, label: x.h1 })), 'Browse')
   } else if (parts[0] === 'protection') {
     title = `Customer protection and buying safely | ${SHOP}`
+    description = 'ZaMarket keeps the record of every order. Here is exactly what is covered if an order goes wrong, what is not, and how we resolve it.'
+    canonical = `${SITE}/protection`
+    initialContent = infoPage('What happens if something goes wrong: ZaMarket buyer protection', [
+      'Most places tell you to contact the seller and disappear. We keep the record of every order, so you come to us.',
+      'This covers orders placed and paid through ZaMarket: what arrived is materially different from what the page described, the seller cancelled after you had already paid, or you were charged more than the total we confirmed with you on the phone. We will repair, replace, or refund, depending on what happened.',
+      'We can only stand behind orders that went through us. This is the main reason to order here rather than by direct message.',
+      'To raise a problem, call or WhatsApp with your order number. It is on your receipt, under the QR code.',
+    ], linksBut('/protection'))
   } else if (parts[0] === 'giveaways') {
     // Entry is free and no purchase is required, so the copy must not imply
     // that buying improves anyone's chances.
     title = `Giveaways | ${SHOP}`
     description = 'Free-to-enter giveaways from local sellers on ZaMarket. No purchase necessary. Winners are drawn at random and announced publicly.'
     canonical = parts.length === 2 ? `${SITE}/giveaways/${parts[1]}` : `${SITE}/giveaways`
+    if (parts.length === 1) initialContent = infoPage('Giveaways on ZaMarket', [description, 'Each giveaway page says what can be won, who is giving it, how to enter and when the draw happens.'], linksBut('/giveaways'))
   }
 
   if (base && key && parts[0] !== 'blog' && parts[0] !== 'search') {
@@ -385,7 +427,9 @@ export default async function handler(request, context) {
       if (v) {
         canonical = `${SITE}/${v.slug}`
         title = `${v.business_name}${v.town ? ` — ${v.town}` : ''} | ${SHOP}`
-        description = clip(v.description || v.tagline || v.about || `Order from ${v.business_name} on ZaMarket.`)
+        const own = String(v.description || v.tagline || v.about || '').trim()
+        const facts = `${v.business_name}${v.category ? `, ${String(v.category).toLowerCase()}` : ''} in ${v.town || 'Lusaka'}, Zambia. See their products and order on ZaMarket.`
+        description = clip(own.length >= 60 ? own : `${facts}${own ? ` ${own}` : ''}`)
         // The seller's own picture, so sharing a shop link shows THEIR shop
         // and not our logo. Their cover first, then their mark; the generic
         // ZaMarket image only when they have uploaded neither.
@@ -408,8 +452,10 @@ export default async function handler(request, context) {
         // area and the hours in plain words, because that is what someone
         // searching "who bakes cakes in Kabwata" is actually matching.
         const hrs = hoursText(v.opening_hours)
+        const goods = await fetch(`${base}/rest/v1/public_products?vendor_slug=eq.${encodeURIComponent(v.slug)}&status=eq.published&select=name,slug,price&order=created_at.desc&limit=40`, { headers: { apikey: key }, signal: AbortSignal.timeout(2000) }).then((r) => (r.ok ? r.json() : []), () => [])
+        const goodsLinks = (Array.isArray(goods) ? goods : []).filter((x) => x && x.slug).map((x) => ({ url: `/p/${x.slug}`, label: `${x.name}${Number.isFinite(Number(x.price)) ? ` · ${money(x.price)}` : ''}` }))
         initialContent = fallback(v.business_name, description, canonical)
-          .replace('</main>', `${v.category ? paragraph(`${v.business_name} is a ${String(v.category).toLowerCase()} business${v.town ? ` in ${v.town}` : ''}, Zambia, selling on ZaMarket.`) : ''}${hrs.length ? `<p>Opening hours — ${esc(hrs.join('; '))}</p>` : ''}</main>`)
+          .replace('</main>', `${paragraph(`${v.business_name} is ${v.category ? `a ${String(v.category).toLowerCase()} business` : 'a business'}${v.town ? ` in ${v.town}` : ' in Lusaka'}, Zambia, selling on ZaMarket. ZaMarket reviews every seller before they can list, and a real person confirms each order before any money moves.`)}${hrs.length ? `<p>Opening hours — ${esc(hrs.join('; '))}</p>` : ''}${linksHtml(goodsLinks, `Products from ${v.business_name}`)}${linksHtml([{ url: '/sellers', label: 'More local sellers in Lusaka' }, { url: '/', label: 'Shop on ZaMarket' }], 'More on ZaMarket')}</main>`)
       }
     }
   }
