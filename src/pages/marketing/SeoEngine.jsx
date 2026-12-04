@@ -227,7 +227,13 @@ export default function SeoEngine() {
         {issuesByUrl.length === 0
           ? <Empty title="No open problems">The daily check reads our pages the way a search engine does (title, description, canonical, structured data, content) and lists problems here until they are fixed.</Empty>
           : <div className="card stack">
-              <b>All open problems</b>
+              <div className="wanted-top"><b>All open problems</b>
+                {(data.issues || []).some((i) => fixKind(i) === 'dev') && <button type="button" className="btn small" onClick={async () => {
+                  const rows = data.issues.filter((i) => fixKind(i) === 'dev').map((i) => `${i.url.replace('https://zamarket.shop', '') || '/'} · ${i.kind} · ${i.severity} · ${i.detail}`)
+                  const text = `ZaMarket page check: ${rows.length} problems that need a code fix\n${rows.join('\n')}`
+                  try { await navigator.clipboard.writeText(text); toast(`Copied ${rows.length} problems. Paste them to your developer (or Claude).`) } catch { window.prompt('Copy this list:', text) }
+                }}>Copy the developer list</button>}
+              </div>
               <p className="small muted"><span className="sf-tag ai">AI fix</span> the AI drafts a fix for you to approve · <span className="sf-tag dev">Developer</span> needs a change in the site's code: send these to your developer (or to Claude) · <span className="sf-tag">Check</span> usually clears by itself, or needs a decision.</p>
               <div className="wanted-list">{issuesByUrl.map(([url, list]) => (
                 <div key={url} className="wanted-card">
