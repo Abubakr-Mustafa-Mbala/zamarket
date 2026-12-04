@@ -23,7 +23,9 @@ export async function runSeoJob({ base, service, key }) {
   const done = (ok, result, error) => rest(base, service, 'rpc/job_done', { p_key: key, p_ok: ok, p_result: result || null, p_error: error || null }).then(() => ({ ok, ...(result || {}), error }))
   try {
     if (key === 'seo_audit') {
-      const urls = todaysUrls(await sitemapUrls())
+      // pages with open problems first (so a fix clears on the next check), then today's share of the sitemap
+      const open = [...new Set((await getJson(base, service, 'seo_issues?status=eq.open&select=url&order=last_seen.asc&limit=200')).map((x) => x.url))].slice(0, 30)
+      const urls = [...new Set([...open, ...todaysUrls(await sitemapUrls())])].slice(0, 50)
       const pages = []
       for (let i = 0; i < urls.length; i += 5) pages.push(...await Promise.all(urls.slice(i, i + 5).map(auditPage)))
       return done(true, { ...(await rest(base, service, 'rpc/seo_save_audit', { p_pages: pages })), status: pages.some((x) => x.status === 0) ? 'partial' : 'ok' })
