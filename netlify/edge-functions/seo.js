@@ -224,7 +224,7 @@ export default async function handler(request, context) {
       title = `${p.name}${Number.isFinite(Number(p.price)) ? ` — ${money(p.price)}` : ''} | ${SHOP}`
       description = clip(p.description || `View ${p.name} on ZaMarket from ${p.vendor_name || 'a local seller'}.`)
       // An affiliate's car link gets the same car preview as the car page.
-      if (p.offering_type === 'vehicle') { const car = vehicleSeo(p, `${SITE}/p/${p.slug}`); title = p.page?.seo?.title || car.title; description = clip(p.page?.seo?.description || car.description) }
+      if (p.offering_type === 'vehicle') { const car = vehicleSeo(p, `${SITE}/p/${p.slug}`); title = p.page?.seo?.title || car.title; description = clip(p.page?.seo?.description || car.description) } else if (p.page?.seo) { title = p.page.seo.title || title; description = clip(p.page.seo.description || description) }
       const first = (p.images || []).find(x => typeof x === 'string' && /^https:\/\//i.test(x))
       if (first) image = first
       canonical = `${SITE}/p/${encodeURIComponent(slug)}`

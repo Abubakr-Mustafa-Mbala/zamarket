@@ -2,6 +2,7 @@
 import { rest, note } from './discovery-core.js'
 import { auditPage, sitemapUrls, todaysUrls, gscSync, gscCredentials, findProspects, PROSPECT_QUERIES, checkBacklink } from './seo-core.js'
 import { metaConfig, metaSync } from './meta-core.js'
+import { writeFix } from './seo-fix.js'
 
 const SITE = 'https://zamarket.shop'
 // Only the suggestion job is quick database work; everything that loads pages
@@ -36,6 +37,21 @@ export async function runSeoJob({ base, service, key }) {
       const saved = await rest(base, service, 'rpc/seo_save_audit', { p_pages: pages })
       await rest(base, service, 'rpc/seo_queue_done', { p_urls: urls })
       return done(true, { ...saved, status: 'ok' })
+    }
+    if (key === 'seo_fix') {
+      // suggestions for the page problems words can fix; nothing changes until you approve
+      if (!process.env.OPENAI_API_KEY) return done(false, { status: 'failed' }, 'OPENAI_API_KEY not set')
+      const targets = await rest(base, service, 'rpc/seo_fix_targets', { p_limit: 8 })
+      if (!targets?.length) return done(true, { written: 0, status: 'no_results' })
+      const fixes = []; const skipped = []; let failed = 0
+      for (const t of targets) {
+        const r = await writeFix(process.env.OPENAI_API_KEY, t, 45000)
+        if (r.fix) fixes.push(r.fix)
+        else if (r.error) failed += 1
+        else skipped.push(`${t.url.replace('https://zamarket.shop', '') || '/'}: ${r.skip}`)
+      }
+      const saved = fixes.length ? await rest(base, service, 'rpc/seo_fix_save', { p_fixes: fixes }) : { saved: 0 }
+      return done(true, { written: saved.saved || 0, checked: targets.length, skipped: skipped.slice(0, 8), failed, status: saved.saved ? (failed ? 'partial' : 'ok') : 'no_results' })
     }
     if (key === 'seo_suggest') {
       const a = await rest(base, service, 'rpc/seo_suggest', {})

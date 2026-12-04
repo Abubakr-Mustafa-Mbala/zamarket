@@ -4,6 +4,8 @@ import { supabase } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import { datetime } from '../../lib/format'
 import { Loading, Empty, useToast } from '../../components/ui'
+import { useAuth } from '../../lib/auth'
+import '../../seo-fix.css'
 
 // SEO and backlinks: bringing in people who search.
 //   Overview      people who came from search engines (visits, enquiries, orders), Google's numbers when connected, the jobs
@@ -15,8 +17,18 @@ import { Loading, Empty, useToast } from '../../components/ui'
 //   Links         how well the marketplace links to itself, and where pages are missing
 const KIND = { answer: 'Answer a question', guide: 'Guide', buyer_guide: "Buyer's guide", comparison: 'Comparison' }
 const SOURCE = { search_console: 'Google', demand: 'Buyer requests', discovery: 'Found on the web', stock: 'Our stock' }
-const JOBS = { seo_new_pages: 'Check new listings', seo_audit: 'Check our pages', seo_suggest: 'Suggest pages and keywords', gsc_sync: 'Search Console', backlink_check: 'Check our backlinks', backlink_search: 'Find backlink opportunities' }
+const JOBS = { seo_new_pages: 'Check new listings', seo_audit: 'Check our pages', seo_fix: 'Write fixes', seo_suggest: 'Suggest pages and keywords', gsc_sync: 'Search Console', backlink_check: 'Check our backlinks', backlink_search: 'Find backlink opportunities' }
 const SEV = { high: 'disc-high', medium: 'disc-qual', low: 'disc-low' }
+// Problems words can fix (the AI drafts, you approve) and problems that need a code change.
+const WORD_FIX = new Set(['no_title', 'short_title', 'long_title', 'no_description', 'short_description', 'thin'])
+const CODE_FIX = { no_canonical: 1, canonical_elsewhere: 1, no_structured_data: 1, broken_structured_data: 1, no_h1: 1, no_internal_links: 1, http_error: 1, unreachable: 1, redirect: 1 }
+// Pages whose words the AI can rewrite: listings, articles and landing pages.
+const RESERVED = new Set(['p', 'search', 'sellers', 'store', 'cart', 'checkout', 'order', 'apply', 'affiliates', 'grow', 'blog', 'admin', 'categories', 'about', 'how-it-works', 'protection', 'giveaways', 'motors', 'lunch', 'find', 'cars', 'buy', 'free', 'invite', 'saved', 'account', 'login'])
+const aiPage = (url) => {
+  const parts = String(url).replace(/^https?:\/\/[^/]+/, '').split('/').filter(Boolean)
+  return parts.length === 2 && (['p', 'blog', 'cars', 'buy'].includes(parts[0]) || !RESERVED.has(parts[0]))
+}
+const fixKind = (i) => (WORD_FIX.has(i.kind) && aiPage(i.url) && !(i.kind === 'thin' && i.url.includes('/blog/')) ? 'ai' : CODE_FIX[i.kind] || WORD_FIX.has(i.kind) ? 'dev' : '')
 const INTENT = { transactional: 'Ready to buy', commercial: 'Comparing', informational: 'Learning', navigational: 'Looking for us' }
 
 async function runJob(key) {
@@ -46,8 +58,11 @@ export default function SeoEngine() {
   const [busy, setBusy] = useState('')
   const [edit, setEdit] = useState(null)
   const [linkUrl, setLinkUrl] = useState('')
+  const { role } = useAuth()
+  const canApprove = role === 'founder' || role === 'ops'
+  const [fixEdit, setFixEdit] = useState({})
   const { data, error, loading, reload } = useData(async () => {
-    const [ov, pages, kw, iss, pros, links, gscSrc, ideas, linkRep] = await Promise.all([
+    const [ov, pages, kw, iss, pros, links, gscSrc, ideas, linkRep, fixes] = await Promise.all([
       supabase.rpc('seo_overview', { p_days: 28 }),
       supabase.from('seo_landing_pages').select('*').order('status').order('demand', { ascending: false }),
       supabase.from('keyword_opportunities').select('*').neq('status', 'ignored').order('impressions', { ascending: false, nullsFirst: false }).order('category').limit(300),
@@ -57,9 +72,10 @@ export default function SeoEngine() {
       supabase.from('discovery_sources').select('*').eq('key', 'search_console').maybeSingle(),
       supabase.from('content_opportunities').select('*').in('status', ['new', 'planned']).order('score', { ascending: false }).limit(100),
       supabase.rpc('seo_links_report'),
+      supabase.from('seo_fixes').select('*').eq('status', 'pending').order('created_at').limit(100),
     ])
     for (const x of [ov, pages, kw, iss, pros, links]) if (x.error) throw new Error(/does not exist|schema cache/i.test(x.error.message) ? 'Run SQL 49 in Supabase to switch SEO and backlinks on.' : x.error.message)
-    return { ov: ov.data || {}, pages: pages.data || [], kw: kw.data || [], issues: iss.data || [], pros: pros.data || [], links: links.data || [], gsc: gscSrc.data, ideas: ideas.error ? [] : ideas.data || [], linkRep: linkRep.error ? null : linkRep.data }
+    return { ov: ov.data || {}, pages: pages.data || [], kw: kw.data || [], issues: iss.data || [], pros: pros.data || [], links: links.data || [], gsc: gscSrc.data, ideas: ideas.error ? [] : ideas.data || [], linkRep: linkRep.error ? null : linkRep.data, fixes: fixes.error ? null : fixes.data || [] }
   }, [])
   const issuesByUrl = useMemo(() => {
     const m = new Map(); for (const i of data?.issues || []) m.set(i.url, [...(m.get(i.url) || []), i]); return [...m.entries()]
@@ -91,7 +107,7 @@ export default function SeoEngine() {
         <div><b>{o.orders ?? 0}</b><span>orders traced to search{o.paid != null ? ` (${o.paid} paid)` : ''}</span></div>
       </div>
       <div className="sr-kinds" role="tablist">
-        {[['overview', 'Overview'], ['pages', `Pages${data.pages.filter((p) => p.status === 'suggested').length ? ` (${data.pages.filter((p) => p.status === 'suggested').length} new)` : ''}`], ['keywords', 'Keywords'], ['check', `Page check${data.issues.length ? ` (${data.issues.length})` : ''}`], ['content', `Content ideas${data.ideas.filter((x) => x.status === 'new').length ? ` (${data.ideas.filter((x) => x.status === 'new').length})` : ''}`], ['internal', 'Internal links'], ['links', 'Backlinks']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+        {[['overview', 'Overview'], ['pages', `Pages${data.pages.filter((p) => p.status === 'suggested').length ? ` (${data.pages.filter((p) => p.status === 'suggested').length} new)` : ''}`], ['keywords', 'Keywords'], ['check', `Page check${data.fixes?.length ? ` (${data.fixes.length} to approve)` : data.issues.length ? ` (${data.issues.length})` : ''}`], ['content', `Content ideas${data.ideas.filter((x) => x.status === 'new').length ? ` (${data.ideas.filter((x) => x.status === 'new').length})` : ''}`], ['internal', 'Internal links'], ['links', 'Backlinks']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
       </div>
 
       {tab === 'overview' && (
@@ -131,6 +147,7 @@ export default function SeoEngine() {
           <div key={p.id} className="wanted-card">
             <div className="wanted-top"><b>{p.h1}</b><span className={`disc-pri ${p.status === 'published' ? 'disc-high' : p.status === 'suggested' ? 'disc-prom' : 'disc-low'}`}>{{ suggested: 'Suggested', published: 'Live', paused: 'Paused', rejected: 'Not wanted' }[p.status]}</span></div>
             <p className="small muted">/{p.kind === 'cars' ? 'cars' : 'buy'}/{p.slug} · {p.why}{p.demand ? ' · buyers are asking' : ''}</p>
+            {(data.fixes || []).some((f) => f.target_id === p.id) && <p className="small"><span className="sf-tag ai">AI draft waiting</span> <button type="button" className="btn ghost small" onClick={() => setTab('check')}>Review the introduction</button></p>}
             <div className="fm-actions">
               <button type="button" className="btn small primary" onClick={() => setEdit({ ...p })}>{p.status === 'published' ? 'Edit' : 'Review and publish'}</button>
               {p.status === 'published' && <Link className="btn small" to={`/${p.kind === 'cars' ? 'cars' : 'buy'}/${p.slug}`} target="_blank">Open</Link>}
@@ -150,14 +167,75 @@ export default function SeoEngine() {
           </tbody></table></div>
         </div>)}
 
-      {tab === 'check' && (issuesByUrl.length === 0
-        ? <Empty title="No open problems">The daily check reads our pages the way a search engine does (title, description, canonical, structured data, content) and lists problems here until they are fixed.</Empty>
-        : <div className="wanted-list">{issuesByUrl.map(([url, list]) => (
-          <div key={url} className="wanted-card">
-            <b className="small"><a href={url} target="_blank" rel="noreferrer">{url.replace('https://zamarket.shop', '') || '/'}</a></b>
-            {list.map((i) => <p key={i.id} className="small" style={{ margin: 0 }}><span className={`disc-pri ${SEV[i.severity]}`}>{i.severity}</span> {i.detail} <span className="muted">· since {datetime(i.first_seen)}</span></p>)}
-          </div>))}</div>)}
-
+      {tab === 'check' && <div className="stack">
+        <div className="card sf-head">
+          <div>
+            <b>Fixes written by AI, approved by you</b>
+            <p className="small muted">Every day the AI drafts fixes for the problems words can solve: titles, descriptions, pages with too few words, and introductions for new landing pages. It uses only what we already know about the page. Any number, contact detail or claim that is not in our facts is thrown out before you see it. Nothing changes on the site until you approve.</p>
+          </div>
+          <div className="fm-actions">
+            <button type="button" className="btn small" disabled={busy === 'seo_fix'} onClick={() => go('seo_fix')}>{busy === 'seo_fix' ? 'Writing…' : 'Write fixes now'}</button>
+            {canApprove && (data.fixes || []).length > 1 && <button type="button" className="btn small primary" onClick={async () => {
+              if (!window.confirm(`Approve all ${data.fixes.length} fixes as written? Each page changes straight away.`)) return
+              let n = 0; for (const f of data.fixes) { const { error: e } = await supabase.rpc('decide_seo_fix', { p_id: f.id, p_approve: true, p_changes: null, p_publish: false }); if (!e) n += 1 }
+              toast(`${n} fixes applied. Each page is checked again within the hour.`); reload()
+            }}>Approve all ({data.fixes.length})</button>}
+          </div>
+        </div>
+        {data.fixes === null && <div className="card small muted">Run SQL 63 in Supabase to switch on AI fixes.</div>}
+        {(data.fixes || []).map((f) => {
+          const ed = fixEdit[f.id]
+          const isLanding = f.target_type === 'landing'
+          const decide = async (approve, publish = false) => {
+            const changes = ed ? Object.fromEntries(Object.entries(ed)) : null
+            const { error: e } = await supabase.rpc('decide_seo_fix', { p_id: f.id, p_approve: approve, p_changes: changes, p_publish: publish })
+            if (e) return toast(e.message, true)
+            toast(approve ? (publish ? 'Applied and published.' : 'Applied. The page is checked again within the hour.') : 'Rejected. The AI will not suggest this page again for 30 days.')
+            setFixEdit((x) => { const y = { ...x }; delete y[f.id]; return y }); reload()
+          }
+          return (
+            <article key={f.id} className="sf-card">
+              <div className="sf-top">
+                <a href={f.url} target="_blank" rel="noreferrer" className="sf-url">{f.url.replace('https://zamarket.shop', '') || '/'}</a>
+                <span className="sf-type">{{ product: 'Product page', post: 'Article', landing: 'Landing page' }[f.target_type]}</span>
+              </div>
+              {f.why && <p className="sf-why">{f.why}</p>}
+              {Object.entries(f.changes || {}).map(([field, c]) => (
+                <div key={field} className="sf-change">
+                  <span className="sf-label">{c.label}</span>
+                  <div className="sf-ba">
+                    <div className="sf-before"><small>Now</small><p>{c.before || <i>Nothing</i>}</p></div>
+                    <div className="sf-after"><small>Suggested</small>
+                      {ed ? <textarea className="input" rows={field === 'description' || field === 'intro' ? 6 : 2} value={ed[field] ?? c.after} onChange={(e) => setFixEdit((x) => ({ ...x, [f.id]: { ...x[f.id], [field]: e.target.value } }))} />
+                        : <p>{c.after}</p>}
+                    </div>
+                  </div>
+                </div>
+              ))}
+              {canApprove
+                ? <div className="fm-actions">
+                    <button type="button" className="btn small primary" onClick={() => decide(true)}>{ed ? 'Save my version' : 'Approve'}</button>
+                    {isLanding && <button type="button" className="btn small" onClick={() => decide(true, true)}>Approve and publish page</button>}
+                    {!ed && <button type="button" className="btn small" onClick={() => setFixEdit((x) => ({ ...x, [f.id]: {} }))}>Edit first</button>}
+                    {ed && <button type="button" className="btn small ghost" onClick={() => setFixEdit((x) => { const y = { ...x }; delete y[f.id]; return y })}>Cancel edit</button>}
+                    <button type="button" className="btn small ghost" onClick={() => decide(false)}>Reject</button>
+                  </div>
+                : <p className="tiny muted">The founder approves page changes.</p>}
+            </article>
+          )
+        })}
+        {issuesByUrl.length === 0
+          ? <Empty title="No open problems">The daily check reads our pages the way a search engine does (title, description, canonical, structured data, content) and lists problems here until they are fixed.</Empty>
+          : <div className="card stack">
+              <b>All open problems</b>
+              <p className="small muted"><span className="sf-tag ai">AI fix</span> the AI drafts a fix for you to approve · <span className="sf-tag dev">Developer</span> needs a change in the site's code: send these to your developer (or to Claude) · <span className="sf-tag">Check</span> usually clears by itself, or needs a decision.</p>
+              <div className="wanted-list">{issuesByUrl.map(([url, list]) => (
+                <div key={url} className="wanted-card">
+                  <b className="small"><a href={url} target="_blank" rel="noreferrer">{url.replace('https://zamarket.shop', '') || '/'}</a></b>
+                  {list.map((i) => <p key={i.id} className="small" style={{ margin: 0 }}><span className={`disc-pri ${SEV[i.severity]}`}>{i.severity}</span> <span className={`sf-tag ${fixKind(i)}`}>{fixKind(i) === 'ai' ? ((data.fixes || []).some((f) => f.url === url) ? 'AI fix waiting' : 'AI fix') : fixKind(i) === 'dev' ? 'Developer' : 'Check'}</span> {i.detail} <span className="muted">· since {datetime(i.first_seen)}</span></p>)}
+                </div>))}</div>
+            </div>}
+      </div>}
 
       {tab === 'content' && (
         <div className="stack">
