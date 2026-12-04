@@ -238,7 +238,7 @@ export default function SeoEngine() {
                 </span>
               </div>
               <p className="tiny muted">A problem stays listed until the page is checked again. After a fix, press Check again now (about a minute): pages with open problems are checked first.</p>
-              <p className="small muted"><span className="sf-tag ai">AI fix</span> the AI drafts a fix for you to approve · <span className="sf-tag dev">Developer</span> needs a change in the site's code: send these to your developer (or to Claude) · <span className="sf-tag">Check</span> usually clears by itself, or needs a decision.</p>
+              {(data.issues || []).some((i) => fixKind(i) === 'dev') && <p className="small muted"><span className="sf-tag dev">Developer</span> needs a change in the site's code: tap Copy the developer list and send it to Claude.</p>}
               <div className="wanted-list">{issuesByUrl.map(([url, list]) => (
                 <div key={url} className="wanted-card">
                   <b className="small"><a href={url} target="_blank" rel="noreferrer">{url.replace('https://zamarket.shop', '') || '/'}</a></b>
