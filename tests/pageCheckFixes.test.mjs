@@ -26,3 +26,19 @@ for (const path of ['/lunch', '/musa', '/sellers', '/about', '/grow', '/how-it-w
     } finally { globalThis.Deno = D; globalThis.fetch = F }
   })
 }
+
+test('car titles fit what Google shows; shares keep the full title with the price', async () => {
+  const { vehicleSeo, fitTitle } = await import('../netlify/edge-functions/seo.js')
+  const cars = [
+    { name: '2016 Land Rover Range Rover Evoque 2.0L Turbo Petrol', price: 385000, page: { vehicle: { year: 2016, make: 'Land Rover', model: 'Range Rover Evoque', location: 'Lusaka' } } },
+    { name: '2017 Jaguar XE 2.0D R-Sport', price: 299000, page: { vehicle: { year: 2017, make: 'Jaguar', model: 'XE', location: 'Lusaka' } } },
+    { name: '2021 Land Rover Discovery Sport 2.0L Turbo Diesel 4WD', price: 650000, page: { vehicle: { year: 2021, make: 'Land Rover', model: 'Discovery Sport', location: 'Lusaka' } } },
+  ]
+  for (const c of cars) {
+    const r = vehicleSeo(c, 'https://zamarket.shop/p/x')
+    assert.ok(r.searchTitle.length <= 60, `${r.searchTitle} (${r.searchTitle.length})`)
+    assert.match(r.searchTitle, /\| ZaMarket$/)
+    assert.match(r.title, /K\d/)
+  }
+  assert.equal(fitTitle(['a'.repeat(70), 'Short title | ZaMarket']), 'Short title | ZaMarket')
+})

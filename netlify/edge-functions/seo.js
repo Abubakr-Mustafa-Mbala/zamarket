@@ -88,6 +88,16 @@ const infoPage = (heading, paras, links = []) => `<main class="seo-fallback"><h1
 const MAIN_LINKS = [{ url: '/', label: 'Shop on ZaMarket' }, { url: '/motors', label: 'Cars for sale (ZaMarket Motors)' }, { url: '/lunch', label: 'Lunch delivered to your workplace' }, { url: '/sellers', label: 'Local sellers in Lusaka' }, { url: '/how-it-works', label: 'How buying on ZaMarket works' }, { url: '/protection', label: 'Buyer protection' }, { url: '/about', label: 'About ZaMarket' }]
 const linksBut = (path) => MAIN_LINKS.filter((l) => l.url !== path)
 
+// The title Google shows is about 60 characters: the first candidate that fits,
+// else the shortest one cut at a word. Shares keep the full title with the price.
+export function fitTitle(cands, max = 60) {
+  const list = cands.filter(Boolean).map((t) => String(t).replace(/\s+/g, ' ').trim())
+  const fit = list.find((t) => t.length <= max)
+  if (fit) return fit
+  const last = list[list.length - 1] || ''
+  return last.slice(0, max).replace(/\s+\S*$/, '').replace(/[\s—,|-]+$/, '')
+}
+
 // Internal links in the first HTML: where a page belongs and what is next to it.
 export function linksHtml(links, title = 'Related on ZaMarket') {
   const list = (Array.isArray(links) ? links : []).filter((l) => l && typeof l.url === 'string' && l.url.startsWith('/') && l.label)
@@ -155,9 +165,18 @@ export function vehicleSeo(p, url) {
       seller: { '@type': 'Organization', name: p.vendor_name || SHOP },
     } : undefined,
   }
+  const short = [v.year, v.make, v.model].filter(Boolean).join(' ') || name
+  const lead = sold ? 'Sold: ' : ''
   return {
     heading: `${name} for sale${where}`,
-    title: `${sold ? 'Sold: ' : ''}${name} for sale${where}${price ? ` — ${price}` : ''} | ZaMarket Motors`,
+    title: `${lead}${name} for sale${where}${price ? ` — ${price}` : ''} | ZaMarket Motors`,
+    searchTitle: fitTitle([
+      `${lead}${name} for sale${where}${price ? ` — ${price}` : ''} | ZaMarket`,
+      `${lead}${name} for sale${where} | ZaMarket`,
+      `${lead}${short} for sale${where}${price ? ` — ${price}` : ''} | ZaMarket`,
+      `${lead}${short} for sale${where} | ZaMarket`,
+      `${lead}${short} | ZaMarket`,
+    ]),
     description,
     schema,
   }
@@ -175,6 +194,7 @@ export default async function handler(request, context) {
   const key = env('VITE_SUPABASE_ANON_KEY') || env('SUPABASE_ANON_KEY') || PUBLIC_SUPABASE_ANON_KEY
   let canonical = SITE + (current.pathname === '/' ? '/' : current.pathname.replace(/\/$/, ''))
   let title = `${SHOP} — Shop online in Lusaka, Zambia`
+  let shareTitle = ''
   let description = 'Browse products from local sellers in Lusaka, Zambia. Compare prices and order phones, fashion, home essentials, food and more on ZaMarket.'
   let image = `${SITE}/social.png`
   let robots = parts.length && (PRIVATE.has(parts[0]) || parts[0] === 'search') ? 'noindex,follow' : 'index,follow'
@@ -226,10 +246,11 @@ export default async function handler(request, context) {
     const slug = parts[2]
     const { item: p } = await getOne(`public_products?slug=eq.${encodeURIComponent(slug)}&select=name,description,price,images,slug,vendor_name,offering_type,page`, base, key)
     if (p) {
-      title = `${p.name}${Number.isFinite(Number(p.price)) ? ` — ${money(p.price)}` : ''} | ${SHOP}`
+      shareTitle = `${p.name}${Number.isFinite(Number(p.price)) ? ` — ${money(p.price)}` : ''} | ${SHOP}`
+      title = fitTitle([shareTitle, `${p.name} | ${SHOP}`])
       description = clip(p.description || `View ${p.name} on ZaMarket from ${p.vendor_name || 'a local seller'}.`)
       // An affiliate's car link gets the same car preview as the car page.
-      if (p.offering_type === 'vehicle') { const car = vehicleSeo(p, `${SITE}/p/${p.slug}`); title = p.page?.seo?.title || car.title; description = clip(p.page?.seo?.description || car.description) } else if (p.page?.seo) { title = p.page.seo.title || title; description = clip(p.page.seo.description || description) }
+      if (p.offering_type === 'vehicle') { const car = vehicleSeo(p, `${SITE}/p/${p.slug}`); shareTitle = car.title; title = p.page?.seo?.title || car.searchTitle; description = clip(p.page?.seo?.description || car.description) } else if (p.page?.seo) { title = p.page.seo.title || title; description = clip(p.page.seo.description || description) }
       const first = (p.images || []).find(x => typeof x === 'string' && /^https:\/\//i.test(x))
       if (first) image = first
       canonical = `${SITE}/p/${encodeURIComponent(slug)}`
@@ -387,7 +408,8 @@ export default async function handler(request, context) {
       if (ok && !p) robots = 'noindex,follow'
       if (p) {
         canonical = p.vendor_slug ? `${SITE}/${p.vendor_slug}/${p.slug}` : `${SITE}/p/${p.slug}`
-        title = p.page?.seo?.title || `${p.name}${Number.isFinite(Number(p.price)) ? ` — ${money(p.price)}` : ''} | ${SHOP}`
+        shareTitle = `${p.name}${Number.isFinite(Number(p.price)) ? ` — ${money(p.price)}` : ''} | ${SHOP}`
+        title = p.page?.seo?.title || fitTitle([shareTitle, `${p.name} | ${SHOP}`])
         description = clip(p.page?.seo?.description || p.description || `${p.name} on ZaMarket, Lusaka, Zambia.`)
         if (typeof p.images?.[0] === 'string' && /^https:\/\//i.test(p.images[0])) image = p.images[0]
         schema = {
@@ -414,7 +436,8 @@ export default async function handler(request, context) {
         initialContent = fallback(p.name, p.description || `${p.name} available from ${p.vendor_name || 'a local seller'} on ZaMarket.`, canonical)
         if (p.offering_type === 'vehicle') {
           const car = vehicleSeo(p, canonical)
-          title = p.page?.seo?.title || car.title
+          shareTitle = car.title
+          title = p.page?.seo?.title || car.searchTitle
           description = clip(p.page?.seo?.description || car.description)
           schema = car.schema
           initialContent = fallback(car.heading, car.description, canonical)
@@ -469,13 +492,13 @@ export default async function handler(request, context) {
     <link rel="canonical" href="${esc(canonical)}" />
     <meta property="og:type" content="${ogType}" />
     <meta property="og:site_name" content="${SHOP}" />
-    <meta property="og:title" content="${esc(title)}" />
+    <meta property="og:title" content="${esc(shareTitle || title)}" />
     <meta property="og:description" content="${esc(description)}" />
     <meta property="og:image" content="${esc(image)}" />
     <meta property="og:url" content="${esc(parts[0] === 'r' ? `${SITE}${current.pathname}` : canonical)}" />
     <meta property="og:locale" content="en_ZM" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="${esc(title)}" />
+    <meta name="twitter:title" content="${esc(shareTitle || title)}" />
     <meta name="twitter:description" content="${esc(description)}" />
     <meta name="twitter:image" content="${esc(image)}" />
     ${schema ? `<script type="application/ld+json" data-zm-edge-jsonld="true" data-zm-edge-path="${esc(current.pathname)}">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>` : ''}`
