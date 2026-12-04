@@ -21,3 +21,4 @@
 .sf-tag.ai { background: var(--brass-soft); color: var(--brass-text); }
 .sf-tag.dev { background: var(--warn-soft); color: var(--warn); }
 @media (max-width: 720px) { .sf-ba { grid-template-columns: 1fr; } }
+.sf-drafted { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--ok-soft); color: var(--ink); }

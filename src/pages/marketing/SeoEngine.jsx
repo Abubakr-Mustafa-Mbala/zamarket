@@ -93,6 +93,12 @@ export default function SeoEngine() {
     } catch (e) { toast(e.message, true) }
     setBusy(''); reload()
   }
+  // The introduction is written for you from the listings on the page (plain facts); you check it and publish.
+  const openPage = async (p) => {
+    if (String(p.intro || '').trim().length >= 120) return setEdit({ ...p })
+    const { data: draft } = await supabase.rpc('landing_intro_draft', { p_id: p.id })
+    setEdit({ ...p, intro: draft || p.intro || '', drafted: !!draft })
+  }
   const savePage = async (publish) => {
     if (await rpc('save_landing_page', { payload: { id: edit.id, title: edit.title, h1: edit.h1, description: edit.description, intro: edit.intro, faq: edit.faq, status: publish ? 'published' : null } }, publish ? 'Published. It joins the sitemap and the Motors page links.' : 'Saved.')) setEdit(null)
   }
@@ -149,7 +155,7 @@ export default function SeoEngine() {
             <p className="small muted">/{p.kind === 'cars' ? 'cars' : 'buy'}/{p.slug} · {p.why}{p.demand ? ' · buyers are asking' : ''}</p>
             {(data.fixes || []).some((f) => f.target_id === p.id) && <p className="small"><span className="sf-tag ai">AI draft waiting</span> <button type="button" className="btn ghost small" onClick={() => setTab('check')}>Review the introduction</button></p>}
             <div className="fm-actions">
-              <button type="button" className="btn small primary" onClick={() => setEdit({ ...p })}>{p.status === 'published' ? 'Edit' : 'Review and publish'}</button>
+              <button type="button" className="btn small primary" onClick={() => openPage(p)}>{p.status === 'published' ? 'Edit' : 'Review and publish'}</button>
               {p.status === 'published' && <Link className="btn small" to={`/${p.kind === 'cars' ? 'cars' : 'buy'}/${p.slug}`} target="_blank">Open</Link>}
               {p.status === 'published' && <button type="button" className="btn ghost small" onClick={() => rpc('save_landing_page', { payload: { id: p.id, status: 'paused' } }, 'Paused: out of the sitemap.')}>Pause</button>}
               {p.status === 'suggested' && <button type="button" className="btn ghost small" onClick={() => rpc('save_landing_page', { payload: { id: p.id, status: 'rejected' } }, 'Removed.')}>Not wanted</button>}
@@ -332,7 +338,8 @@ export default function SeoEngine() {
             <label><span>Search title ({(edit.title || '').length}/70)</span><input className="input" maxLength={70} value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></label>
             <label><span>Heading</span><input className="input" maxLength={90} value={edit.h1} onChange={(e) => setEdit({ ...edit, h1: e.target.value })} /></label>
             <label><span>Search description ({(edit.description || '').length}/160)</span><textarea className="input" rows={2} maxLength={160} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></label>
-            <label><span>Introduction, in your words (at least two sentences; only what is true)</span><textarea className="input" rows={5} maxLength={1500} value={edit.intro || ''} onChange={(e) => setEdit({ ...edit, intro: e.target.value })} placeholder="What buyers should know about these cars, and how buying through ZaMarket works." /></label>
+            {edit.drafted && <p className="small sf-drafted">The introduction below was written for you from the listings on this page. Check it, change anything you like, then publish.</p>}
+            <label><span>Introduction (at least two sentences; only what is true)</span><textarea className="input" rows={5} maxLength={1500} value={edit.intro || ''} onChange={(e) => setEdit({ ...edit, intro: e.target.value })} placeholder="What buyers should know about these cars, and how buying through ZaMarket works." /></label>
             <p className="small muted">The listings on the page are always the live ones; when too few are left, it leaves the sitemap by itself.</p>
             <div className="fm-actions">
               {edit.status !== 'published' && <button type="button" className="btn primary" onClick={() => savePage(true)}>Publish</button>}
