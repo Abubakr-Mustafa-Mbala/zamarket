@@ -63,8 +63,13 @@ export function flip([r, g, b], prop = 'background') {
   }
   if (vivid) {
     // Accents (purple, green, red, amber): keep the hue, darken so they read on white.
+    // Light mode is black and white like the big clothing stores: the purple
+    // accent becomes near-black (buttons, links, prices). Purple stays only in
+    // the logo and the cart count. Other accents (green, red, amber) keep
+    // their hue so their meaning stays.
     const isPurple = h > 0.66 && h < 0.84
-    return hslToRgb(h, clamp(s, 0, isPurple ? 0.62 : 0.7), isPurple ? 0.48 : clamp(1 - l, 0.3, 0.42))
+    if (isPurple) return [20, 20, 22]
+    return hslToRgb(h, clamp(s, 0, 0.7), clamp(1 - l, 0.3, 0.42))
   }
   // Neutrals: mirror the lightness. Dark surfaces become white and soft greys,
   // light text becomes near-black. Purple tint is mostly dropped.

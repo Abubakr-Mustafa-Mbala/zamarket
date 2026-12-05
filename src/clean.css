@@ -66,3 +66,6 @@ body, .shop { font-family: var(--font); letter-spacing: 0; }
 /* Light/dark switch in the shop header */
 .theme-toggle { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; flex: 0 0 40px; }
 .theme-toggle:hover, .theme-toggle:focus-visible { border-color: var(--line-strong); }
+
+/* Sign-in and other standalone cards: same calm font as the shop */
+.auth-card :where(h1, h2, h3), .auth-card .brand { font-family: var(--font); font-weight: 600; letter-spacing: -0.01em; }

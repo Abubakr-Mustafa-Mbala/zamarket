@@ -6,3 +6,33 @@ html[data-theme="light"] .theme-toggle { color: #1a1a1a; }
 html[data-theme="light"] .wordmark-text b { color: #1a1a1a; }
 /* The logo's white stroke would vanish on white: draw it near-black instead. */
 html[data-theme="light"] .brand-mark path[fill="#FAF9F6"] { fill: #141418; }
+
+/* Gap-style light mode: pure white page, black type, thin grey lines, square buttons */
+html[data-theme="light"] {
+  --black: #ffffff; --coal: #f6f6f6; --coal-2: #f3f3f3; --coal-3: #ececec; --paper: #ffffff; --surface: #ffffff; --surface-2: #f6f6f6;
+  --charcoal: #ffffff; --mint: #f6f6f6; --line: #e5e5e5; --line-strong: #cfcfcf;
+  --ink: #111111; --ink-2: #333333; --muted: #6b6b6b;
+  --brass: #111111; --brass-deep: #000000; --brass-text: #111111; --brass-soft: #f3f3f3; --brass-on: #ffffff;
+  --pine: #111111; --marigold: #111111; --green: #111111; --copper: #111111; --copper-soft: #f3f3f3; --green-soft: #f6f6f6;
+}
+html[data-theme="light"] body, html[data-theme="light"] .shop, html[data-theme="light"] .shop-header, html[data-theme="light"] .shop-bar,
+html[data-theme="light"] .shop .dept-strip, html[data-theme="light"] .shop .bottom-bar, html[data-theme="light"] .shop-footer,
+html[data-theme="light"] .shop .card, html[data-theme="light"] .shop .buybox, html[data-theme="light"] .auth-card { background: #ffffff !important; }
+html[data-theme="light"] .shop-header, html[data-theme="light"] .shop .dept-strip { border-bottom: 1px solid #e5e5e5 !important; box-shadow: none !important; }
+html[data-theme="light"] .shop-utility { background: #111111 !important; }
+html[data-theme="light"] .shop-utility, html[data-theme="light"] .shop-utility a, html[data-theme="light"] .shop-utility span, html[data-theme="light"] .shop-utility svg { color: #ffffff !important; }
+html[data-theme="light"] .shop .card, html[data-theme="light"] .shop .buybox, html[data-theme="light"] .auth-card { border-color: #e5e5e5 !important; box-shadow: none !important; }
+html[data-theme="light"] .shop .shop-search { background: #ffffff !important; border: 1px solid #cfcfcf !important; }
+html[data-theme="light"] .shop .shop-search input, html[data-theme="light"] .shop .shop-search select { background: #ffffff !important; color: #111111 !important; }
+html[data-theme="light"] .shop .shop-search button { background: #ffffff !important; color: #111111 !important; border-left: 1px solid #e5e5e5 !important; }
+html[data-theme="light"] .btn.primary, html[data-theme="light"] .btn.buy, html[data-theme="light"] .shop .buybox .btn.buy, html[data-theme="light"] .shop .of-ctas .btn.primary {
+  background: #111111 !important; border-color: #111111 !important; color: #ffffff !important; border-radius: 4px !important; }
+html[data-theme="light"] .btn.primary:hover, html[data-theme="light"] .btn.buy:hover { background: #333333 !important; }
+html[data-theme="light"] .btn:not(.primary):not(.buy):not(.google) { background: #ffffff !important; border-color: #cfcfcf !important; color: #111111 !important; }
+html[data-theme="light"] .header-cart, html[data-theme="light"] .theme-toggle { background: #ffffff !important; border-color: #e5e5e5 !important; color: #111111 !important; }
+html[data-theme="light"] .cart-count { background: #6d3df2 !important; color: #ffffff !important; }
+html[data-theme="light"] .shop .bottom-bar { border-top: 1px solid #e5e5e5 !important; }
+html[data-theme="light"] .shop .bottom-bar a { color: #6b6b6b !important; }
+html[data-theme="light"] .shop .bottom-bar a.on, html[data-theme="light"] .shop .bottom-bar a.on .bb-icon { color: #111111 !important; background: transparent !important; }
+html[data-theme="light"] .shop .bottom-bar a.on::before { background: #111111 !important; }
+html[data-theme="light"] .shop a:not(.btn) { text-decoration-color: currentColor; }
