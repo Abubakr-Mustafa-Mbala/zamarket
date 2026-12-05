@@ -9,6 +9,7 @@ import { inqLabel } from '../../lib/inquiries'
 import { whenText } from '../../lib/notifications'
 import { flowStages, channelShares, jobState, greeting, niceMax } from '../../lib/command'
 import GIcon from '../../components/GrowthIcons'
+import DailyHundred from './DailyHundred'
 import '../../command.css'
 
 // Marketing & Growth: the command centre.
@@ -83,6 +84,9 @@ export default function Command() {
           )}
         </div>
       </header>
+
+      {/* 0. What to do today */}
+      <DailyHundred />
 
       {/* 1. How we are doing */}
       <section className="cc-kpis" aria-label="Today at a glance">
