@@ -96,7 +96,7 @@ export function Cart() {
 
   const downsellCard = downsell && (
     <div className="offer-card">
-      <div className="offer-name">Wait — {downsell.offer.name}</div>
+      <div className="offer-name">One more option: {downsell.offer.name}</div>
       <div className="small">{offerCopy(downsell.offer, downsell.product.name).get}</div>
       <div className="offer-price"><span className="price">{money(downsell.offer.deal_price)}</span><span className="was">{money(downsell.offer.normal_value)}</span></div>
       <div className="btn-row"><button className="btn copper" onClick={takeDownsell}>Add it back at this price</button><button className="btn ghost" onClick={() => setDownsell(null)}>No thanks</button></div>
@@ -405,7 +405,7 @@ export function Checkout() {
         {deposit && <div className="tiny muted mt">Deposit plan: you'll pay a deposit when we confirm, the rest on delivery.</div>}
       </div>
       {needsDelivery && !shop.deliveryIncluded && f.district_id && !local && (
-        <div className="card flat small">You're outside our standard Lusaka delivery area. Place the order anyway — we'll call to confirm whether we can deliver and what it will cost before you pay anything.</div>
+        <div className="card flat small">You're outside our standard Lusaka delivery area. Place the order anyway. We'll call to confirm whether we can deliver and what it will cost before you pay anything.</div>
       )}
       <p className="small muted">No payment is taken now. This is a checkout estimate; the order confirmation will show the server-calculated total. We'll contact you to confirm payment and delivery.</p>
       <button className="btn primary block" disabled={busy || (rules && rules.allowed.length === 0)}>{busy ? 'Placing order…' : 'Place order'}</button>
@@ -441,7 +441,7 @@ export function OrderConfirmed() {
       <h1>Order #{number} received</h1>
       {total && <div className="strong">Order total {money(total)}{local ? '' : ' + delivery'}</div>}
       <p>We'll contact you shortly to confirm your order and payment. {local ? "Once everything is confirmed, we'll arrange delivery to you." : "Since you're outside Lusaka District, we'll also confirm the delivery cost with you first."}</p>
-      <p className="small muted">Keep your phone nearby — we usually call within a few hours.</p>
+      <p className="small muted">Keep your phone nearby. We usually call within a few hours.</p>
       <Link className="btn primary" to="/">Back to the store</Link>
       <InviteCard orderNumber={number} />
     </div>

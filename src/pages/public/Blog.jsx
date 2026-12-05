@@ -158,7 +158,7 @@ function BuyBlock({ offerings, onProductClick }) {
 
 export function BlogIndex() {
   useSeo({
-    title: 'ZaMarket Journal — Local stories, guides and discoveries',
+    title: 'ZaMarket Journal: local stories, guides and discoveries',
     description: 'Discover local Zambian businesses, practical buying guides, and products worth exploring through the ZaMarket Journal.',
   })
   const [posts, setPosts] = useState(null)
@@ -249,7 +249,7 @@ function ShareArticle({ post, onShare }) {
   const copy = async () => {
     onShare?.()
     try { await navigator.clipboard.writeText(caption); setNote('Copied. Paste it anywhere.') }
-    catch { setNote('Copying is blocked here — select the link above instead.') }
+    catch { setNote('Copying is blocked here. Select the link above instead.') }
   }
 
   return (

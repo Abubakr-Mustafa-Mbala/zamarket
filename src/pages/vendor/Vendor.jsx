@@ -76,7 +76,7 @@ export function VendorHome() {
           value: open > 0 ? money(open) : null,
         },
         {
-          to: '/vendor/products', icon: <Icon.sparkles />,
+          to: '/vendor/products', icon: <Icon.box />,
           label: 'Add something to sell', note: 'More on your shelf means more chances to sell',
         },
         {

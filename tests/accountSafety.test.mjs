@@ -16,7 +16,7 @@ test('a new account can only be created through Google', () => {
 test('people who already have a password can still sign in', () => {
   // Removing password sign-in would lock out every existing account,
   // including the founder's own.
-  assert.match(auth, /signInWithPassword\(\{ email: f\.email, password: f\.password \}\)/)
+  assert.match(auth, /signInWithPassword\(\{ email, password: f\.password \}\)/)
   assert.match(auth, /autoComplete="current-password"/)
   assert.doesNotMatch(auth, /autoComplete=\{mode === 'in' \? 'current-password' : 'new-password'\}/)
 })
@@ -41,7 +41,8 @@ test('an application never mints a password account', () => {
 
 test('ZaMarket never handles a Google password', () => {
   assert.match(auth, /Your Google password is never seen or stored by ZaMarket/)
-  // The only password field left belongs to ZaMarket's own sign-in.
-  // Sign-in, and the two fields on the reset-password page. Nothing else.
-  assert.equal((auth.match(/type="password"/g) || []).length, 3)
+  // The only password fields belong to ZaMarket's own sign-in and the
+  // reset-password page, both through the one PasswordField. Nothing else.
+  assert.equal((auth.match(/type="password"/g) || []).length, 0)
+  assert.equal((auth.match(/<PasswordField /g) || []).length, 2)
 })

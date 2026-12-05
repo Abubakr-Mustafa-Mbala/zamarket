@@ -263,7 +263,7 @@ export default function Shell({ kind }) {
 
       <div className="main">
         <header className="topbar">
-          <div className="workspace-current"><span className="workspace-top-kicker">ZAMARKET / {roleName.toUpperCase()}</span><strong>{navTitle}</strong></div>
+          <div className="workspace-current"><span className="workspace-top-kicker">ZaMarket / {roleName}</span><strong>{navTitle}</strong></div>
           {kind === 'staff' && <AdminSearch nav={(marketer ? MARKETING_NAV : STAFF_NAV).filter((n) => !n.founder || isFounder)} />}
           <div className="workspace-top-actions"><Link className="workspace-store-link" to="/"><Icon.house /> <span>View store</span></Link><ActionBell /><AccountMenu kind={kind} profile={profile} roleName={roleName} isFounder={isFounder} signOut={signOut} /></div>
           {kind === 'staff' && !marketer && (
@@ -319,7 +319,7 @@ function marketerRole(role) {
   return ({ founder: 'Founder', ops: 'Operations', finance: 'Finance', delivery: 'Delivery', marketing: 'Marketing manager', vendor: 'Vendor', reseller: 'Affiliate' })[role] || 'Business'
 }
 function navIcon(label) {
-  if (/marketing|campaign|advert|studio|creative/i.test(label)) return <Icon.sparkles />
+  if (/marketing|campaign|advert|studio|creative/i.test(label)) return <Icon.target />
   if (/product|inventory|stock|supplie|purchases/i.test(label)) return <Icon.box />
   if (/orders|sale|checkout|deliver/i.test(label)) return <Icon.cart />
   if (/earnings|finance|payout|commission|money/i.test(label)) return <Icon.tag />

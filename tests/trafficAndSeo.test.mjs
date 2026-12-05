@@ -8,7 +8,7 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 test('vehicle pages get a search-friendly title, real facts and Car structured data', () => {
   const r = vehicleSeo({ name: 'x', price: 385000, status: 'published', images: [],
     page: { vehicle: { make: 'Toyota', model: 'Hilux', year: 2016, mileage_km: '148000', transmission: 'Manual', fuel: 'Diesel', location: 'Lusaka', price_note: '', features: ['Tow bar', 'Air conditioning'] } } }, 'https://zamarket.shop/p/hilux')
-  assert.match(r.title, /^2016 Toyota Hilux for sale in Lusaka — K385,000 \| ZaMarket Motors$/)
+  assert.match(r.title, /^2016 Toyota Hilux for sale in Lusaka, K385,000 \| ZaMarket Motors$/)
   assert.ok(!/negotiable/i.test(r.description), 'no price wording when the seller gave none')
   assert.match(r.description, /148,000 km, manual, diesel/)
   assert.deepEqual(r.schema['@type'], ['Product', 'Car'])

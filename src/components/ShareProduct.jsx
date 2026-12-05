@@ -170,7 +170,7 @@ export default function ShareProduct({
                 {Object.values(PRODUCT_DESIGNS).map((d) => (
                   <button key={d.key} type="button"
                     className={`ss-chip ${chosen === d.key ? 'on' : ''} ${why[d.key] ? 'off' : ''}`}
-                    title={why[d.key] ? `${d.note} — ${why[d.key]}` : d.note}
+                    title={why[d.key] ? `${d.note}: ${why[d.key]}` : d.note}
                     disabled={!!why[d.key]}
                     onClick={() => setDesign(d.key)}>
                     {d.label}{d.key === recommended && !why[d.key] ? ' ★' : ''}
@@ -232,7 +232,7 @@ export default function ShareProduct({
             </details>}
 
             {isSeller && <p className="tiny muted">
-              Everything here comes from the product itself — its name, its price,
+              Everything here comes from the product itself: its name, its price,
               its photographs, your own words. No review, no discount and no
               &ldquo;only a few left&rdquo; is ever added.
               {saving && ' The crossed-out price is the normal price you entered.'}

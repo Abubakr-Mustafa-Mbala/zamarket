@@ -50,7 +50,7 @@ export default function AffiliateMonthlyGoal({ resellerId }) {
 
   return <section className="aff-goal-card" aria-label="Monthly affiliate earnings goal">
     <div className="aff-goal-header">
-      <div><span className="aff-home-eyebrow">YOUR MONTHLY GOAL · {monthLabel.toUpperCase()}</span><h2>Make this month count</h2></div>
+      <div><span className="aff-home-eyebrow">Your monthly goal · {monthLabel}</span><h2>Make this month count</h2></div>
       <button type="button" className="aff-goal-edit" onClick={() => { setEditing(v => !v); setSaveError(''); setNotice('') }}>
         <Icon.edit /> {data?.goal ? 'Edit goal' : 'Set goal'}
       </button>

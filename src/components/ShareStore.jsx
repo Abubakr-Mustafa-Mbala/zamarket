@@ -200,7 +200,7 @@ export default function ShareStore({
             </details>
 
             <p className="tiny muted">
-              Everything on the poster comes from your shopfront — your name, your photos,
+              Everything on the poster comes from your shopfront: your name, your photos,
               your own words. Nothing is invented. The QR code goes to your real shop page.
             </p>
           </div>

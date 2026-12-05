@@ -27,7 +27,7 @@ export default function ShareThis({ product, store, products, link, sellerName, 
   }
 
   const text = caption || (product
-    ? `${product.name} — ${money(product.price)}. Delivered in Lusaka. We call to confirm before any money moves.\n${link}`
+    ? `${product.name}, ${money(product.price)}. Delivered in Lusaka. We call to confirm before any money moves.\n${link}`
     : `${store?.business_name} on ZaMarket. Order online and we call you to confirm.\n${link}`)
 
   const make = async () => {

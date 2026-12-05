@@ -17,7 +17,7 @@ const NOT_COVERED = [
   ['You changed your mind', 'Tell us before it goes out and we will cancel it. Once it is delivered, a change of mind is between you and the seller.'],
   ['Normal wear, or a fault appearing much later', 'Any warranty is the seller’s or the manufacturer’s, and the page says so where one exists.'],
   ['You paid the seller directly, outside ZaMarket', 'We can only stand behind orders that went through us. This is the main reason to order here rather than by direct message.'],
-  ['Services and bookings already carried out', 'If a service was done badly, tell us — we will get both sides and help resolve it, but it is not the same as an undelivered parcel.'],
+  ['Services and bookings already carried out', 'If a service was done badly, tell us. We will get both sides and help resolve it, but it is not the same as an undelivered parcel.'],
   ['Vehicles and negotiated sales', 'We introduce buyer and seller and keep the record. The sale itself is between the two of you, and we say so plainly before you enquire.'],
 ]
 
@@ -30,7 +30,7 @@ const STEPS = [
 
 export default function Protection() {
   useSeo({
-    title: 'What happens if something goes wrong — ZaMarket buyer protection',
+    title: 'Buyer protection: what happens if something goes wrong | ZaMarket',
     description: 'ZaMarket keeps the record of every order. Here is exactly what is covered if an order goes wrong, what is not, and how we resolve it.',
   })
   return (

@@ -79,7 +79,7 @@ export default function Dashboard() {
       <div className="quick premium-quick">
         <Link to="/admin/orders?status=pending" className="main"><span className="qi"><Icon.cart /></span><span>Review new orders</span>{s.pending_orders > 0 && <span className="count">{s.pending_orders}</span>}<Icon.arrow /></Link>
         <Link to="/admin/add-stock"><span className="qi"><Icon.box /></span>Record stock purchase <Icon.arrow /></Link>
-        <Link to="/admin/studio"><span className="qi"><Icon.sparkles /></span>Make a promotion <Icon.arrow /></Link>
+        <Link to="/admin/studio"><span className="qi"><Icon.camera /></span>Make a promotion <Icon.arrow /></Link>
       </div>
 
 

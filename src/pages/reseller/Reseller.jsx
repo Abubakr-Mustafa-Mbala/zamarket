@@ -111,7 +111,7 @@ export function ResellerHome() {
     <div className="aff-dash-action-block">
       <Link className="aff-dash-main-action" to="/sell/products"><Icon.camera /> <span>Promote a product</span><Icon.arrow /></Link>
       <div className="aff-dash-shortcuts">
-        <Link to="/sell/find-customers"><Icon.sparkles /> Create a promotion</Link>
+        <Link to="/sell/find-customers"><Icon.message /> Create a promotion</Link>
         <Link to="/sell/earnings"><Icon.coins /> My earnings</Link>
         <CopyMyLink link={link} />
       </div>

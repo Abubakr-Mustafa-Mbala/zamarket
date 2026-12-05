@@ -70,7 +70,7 @@ export function buildHooks(facts) {
 
   add('discovery', `New on ZaMarket: ${facts.name}`, facts.isNew ? 'listed in the last three weeks' : null)
   add('discovery', `Meet ${lower(facts.name)}`, 'the offering name')
-  add('value', `${money(facts.price)} — here is what you get`, 'the price')
+  add('value', `${money(facts.price)}. Here is what you get`, 'the price')
   add('local', 'Available in Lusaka', 'where you deliver')
   if (facts.freeDelivery) add('local', 'Free delivery in Lusaka', 'your delivery setting')
   add('trust', 'Ordered online, confirmed by phone', 'how ZaMarket works')
@@ -85,7 +85,7 @@ export function buildHooks(facts) {
     if (!Number.isNaN(d.getTime())) add('urgency', `Offer ends ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`, 'the offer end date')
   }
 
-  add('action', 'Ready to get yours?', 'nothing — a plain ask')
+  add('action', 'Ready to get yours?', 'nothing, a plain ask')
   // no duplicates, hooks that fit on a poster only
   const seen = new Set()
   return h.filter((x) => {

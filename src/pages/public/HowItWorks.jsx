@@ -43,7 +43,7 @@ function RealWords() {
 
 export default function HowItWorks() {
   useSeo({
-    title: 'How ZaMarket works — buying safely online in Lusaka',
+    title: 'How ZaMarket works: buying safely online in Lusaka',
     description: 'How an order works on ZaMarket: you order, we call to confirm, we collect from the seller and deliver, and you rate it afterwards.',
   })
   return (

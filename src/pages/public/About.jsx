@@ -10,7 +10,7 @@ import { withRef } from '../../lib/waRef'
 export default function About() {
   const [s, setS] = useState(null)
   const sentBy = useSentBy()
-  useSeo({ title: 'About ZaMarket — who we are and how to reach us', description: 'ZaMarket is a Lusaka marketplace. Here is who runs it, how to contact a real person, and what we promise buyers and sellers.' })
+  useSeo({ title: 'About ZaMarket: who we are and how to reach us', description: 'ZaMarket is a Lusaka marketplace. Here is who runs it, how to contact a real person, and what we promise buyers and sellers.' })
   useEffect(() => {
     supabase.from('settings').select('key,value').then(({ data }) => {
       setS(Object.fromEntries((data || []).map((r) => [r.key, typeof r.value === 'string' ? r.value : r.value])))

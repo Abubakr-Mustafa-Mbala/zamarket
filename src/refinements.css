@@ -166,7 +166,7 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .sheet-sections { display: grid; gap: 17px; }
 .sheet-section { border: 1px solid var(--line); background: var(--coal); border-radius: 13px; padding: 12px; }
 .sheet-section h4 {
-  font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em;
+  font-size: 0.72rem; font-weight: 800; letter-spacing:0;
   color: var(--brass-text); margin: 2px 3px 12px;
 }
 .sheet-section .sheet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -300,7 +300,7 @@ button.workspace-avatar:hover { filter: brightness(1.15); }
   width: 100%; aspect-ratio: 4/3; object-fit: cover;
   border-radius: 14px; background: var(--coal-2);
 }
-.gw-photo-none { background: linear-gradient(150deg, var(--brass-soft), var(--coal-2)); }
+.gw-photo-none { background:var(--coal-2); }
 .gw-head h1 { margin: 10px 0 6px; }
 .gw-prize { color: var(--ink-2); line-height: 1.6; }
 .gw-prize a { color: var(--brass-text); font-weight: 650; }
@@ -437,8 +437,8 @@ button.workspace-avatar:hover { filter: brightness(1.15); }
   gap: 8px; flex: 1; }
 .home-journal-meta { display: flex; gap: 9px; align-items: center; flex-wrap: wrap;
   font-size: .7rem; color: var(--ink-2); }
-.home-journal-meta span { color: var(--brass-text); font-weight: 750; text-transform: uppercase;
-  letter-spacing: .06em; }
+.home-journal-meta span { color: var(--brass-text); font-weight: 750;
+  letter-spacing:0; }
 .home-journal-info strong { font-size: 1.05rem; line-height: 1.32; color: var(--ink); }
 .home-journal-excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   overflow: hidden; font-size: .84rem; line-height: 1.5; color: var(--ink-2); }
@@ -620,7 +620,7 @@ html, body, #root { width: 100%; max-width: 100%; overflow-x: clip; }
 .pp-tabs button { min-height: 38px; padding: 0 16px; border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; opacity: .75; }
 .pp-tabs button.on { background: rgb(169, 139, 255); color: rgb(22, 15, 42); opacity: 1; }
 .pp-stage { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: rgb(18, 17, 29); min-width: 0; }
-.pp-label { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; opacity: .7; }
+.pp-label { font-size: .75rem; letter-spacing:0; font-weight: 700; opacity: .7; }
 .pp-card { max-width: 260px; pointer-events: none; }
 .pp-page { margin: 0; padding: 0; }
 .pp-page .pdp-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -648,12 +648,29 @@ html, body, #root { width: 100%; max-width: 100%; overflow-x: clip; }
 
 /* Lunch plan banner (shop page, Today's deals) */
 .lunch-promo-list { display: grid; gap: 12px; margin: 12px 0; }
-.lunch-promo { position: relative; display: flex; align-items: flex-end; min-height: 190px; border-radius: 18px; overflow: hidden; text-decoration: none; color: white; background: radial-gradient(120% 140% at 100% 0%, rgb(107, 58, 23), rgb(42, 28, 18) 60%, rgb(21, 18, 15)); }
+.lunch-promo { position: relative; display: flex; align-items: flex-end; min-height: 190px; border-radius: 18px; overflow: hidden; text-decoration: none; color: white; background:rgb(21, 18, 15); }
 .lunch-promo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .lunch-promo-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10, 8, 6, .9) 0%, rgba(10, 8, 6, .55) 55%, rgba(10, 8, 6, .1) 100%); }
 .lunch-promo-copy { position: relative; padding: 18px; display: flex; flex-direction: column; gap: 4px; max-width: 560px; }
-.lunch-promo-copy small { text-transform: uppercase; letter-spacing: .14em; font-weight: 800; font-size: .72rem; color: rgb(242, 166, 90); }
+.lunch-promo-copy small { letter-spacing:0; font-weight: 800; font-size: .72rem; color: rgb(242, 166, 90); }
 .lunch-promo-copy strong { font-size: 1.35rem; line-height: 1.15; }
 .lunch-promo-copy span { font-size: .92rem; opacity: .9; }
 .lunch-promo-copy em { font-style: normal; font-weight: 800; color: rgb(242, 166, 90); margin-top: 4px; }
 
+
+/* Password field: eye toggle inside the box */
+.pw-wrap { position: relative; }
+.pw-wrap .input { padding-right: 48px; width: 100%; }
+.pw-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); border-radius: 8px; cursor: pointer; }
+.pw-eye:hover, .pw-eye:focus-visible { color: var(--ink); }
+.field .hint.bad { color: var(--bad); min-height: 0; }
+.field .hint:empty { display: none; }
+.auth-error:empty { display: none; }
+.auth-error { margin: 0; }
+.btn:disabled, .btn[disabled] { opacity: .45; cursor: not-allowed; box-shadow: none; filter: saturate(.4); }
+.btn-spin { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: btnspin .7s linear infinite; vertical-align: -2px; margin-right: 6px; }
+@keyframes btnspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .btn-spin { animation: none; } }
+.two-step-qr { background: white; padding: 8px; border-radius: 8px; width: 180px; height: 180px; }
+.two-step-secret { display: block; word-break: break-all; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: .95rem; letter-spacing: .05em; }
+.mfa-code { font-size: 1.4rem; letter-spacing: .3em; text-align: center; }

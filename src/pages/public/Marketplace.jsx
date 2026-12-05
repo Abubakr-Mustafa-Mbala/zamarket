@@ -357,7 +357,7 @@ export function HelpStrip({ compact = false }) {
       {!compact && (
         <p className="hs-lead">
           <strong>Something wrong with an order?</strong>
-          <span>Talk to a person at ZaMarket — not to the seller.</span>
+          <span>Talk to a person at ZaMarket, not to the seller.</span>
         </p>
       )}
       <div className="hs-links">
@@ -601,7 +601,7 @@ export function PublicShell() {
   return (
     <div className="shop" style={showBar ? { paddingBottom: 88 } : undefined}>
       <a className="skip-link" href="#market-main">Skip to products</a>
-      <div className="shop-utility"><div className="shop-utility-inner"><span><Icon.pin /> Discover products from businesses in Zambia</span><span><Link to="/how-it-works">How ordering works <Icon.arrow /></Link><Link to="/protection">Customer support</Link></span></div></div>
+      <div className="shop-utility"><div className="shop-utility-inner"><span><Icon.pin /> We deliver across Lusaka</span><span><Link to="/how-it-works">How ordering works <Icon.arrow /></Link><Link to="/protection">Customer support</Link></span></div></div>
       <header className="shop-header">
         <div className="shop-bar">
           <Link to="/" className="wordmark" aria-label="ZaMarket home"><BrandMark size={32} /><span className="wordmark-text"><b>ZaMarket</b><i>zamarket.shop</i></span></Link>
@@ -620,8 +620,7 @@ export function PublicShell() {
             </button>
           </form>
           <Link to={user ? home : '/login'} className="header-link">
-            <span className="dt-small">{user ? `Hello, ${(profile?.full_name || 'there').split(' ')[0]}` : 'Hello, sign in'}</span>
-            <span className="dt-big header-account-label"><Icon.user /> {user && home !== '/account' ? 'Dashboard' : 'Account'}</span>
+            <span className="dt-big header-account-label"><Icon.user /> {!user ? 'Sign in' : home !== '/account' ? 'Dashboard' : 'Account'}</span>
           </Link>
           <Link to="/cart" className="header-cart" aria-label={`Cart, ${count} items`}>
             <Icon.cart />
@@ -712,7 +711,7 @@ function Row({ title, sub, link, weighted, children }) {
 // ---------- home ----------
 export function Storefront() {
   const stocked = useStockedDepartments(useDepartments())
-  useSeo({ title: 'ZaMarket — buy online in Lusaka, Zambia', description: 'Shop phones, home goods, fashion, cakes made to order and local services in Lusaka. Order online and we call you to confirm the price and delivery.' })
+  useSeo({ title: 'ZaMarket | Buy online in Lusaka, Zambia', description: 'Shop phones, home goods, fashion, cakes made to order and local services in Lusaka. Order online and we call you to confirm the price and delivery.' })
   const DEPARTMENTS = useDepartments()
   const { data, error, errorRef, retry } = useCatalogue()
   const { ref } = useCart()
@@ -755,10 +754,10 @@ export function Storefront() {
 
   return (
     <div className="home">
-      <section className="home-market-head" aria-label="Shop ZaMarket">
+      <section className="home-market-head" aria-label="ZaMarket">
         <div>
-          <h1>Shop ZaMarket</h1>
-          <p>Explore products from local sellers.</p>
+          <h1>Lusaka's local marketplace</h1>
+          <p>Cars, office lunch and goods from local businesses. Order online and we call you to confirm before any money moves.</p>
         </div>
         <Link to="/search" className="home-see-all">All products <Icon.arrow /></Link>
       </section>
@@ -830,7 +829,7 @@ export function Storefront() {
           <span className="tl-icon" aria-hidden><Icon.shield /></span>
           <span>
             <strong>Confirmed by phone before you pay, delivered by us</strong>
-            <em>If something goes wrong you come to ZaMarket, not to the seller — here&rsquo;s how that works</em>
+            <em>If something goes wrong you come to ZaMarket, not to the seller. Here&rsquo;s how that works</em>
           </span>
           <Icon.arrow />
         </Link>
@@ -878,7 +877,7 @@ function OpeningSoon() {
 
 function useSeoStore(store) {
   useSeo(store ? {
-    title: `${store.business_name} — ${store.category || 'Seller'} in ${store.town || 'Lusaka'} | ZaMarket`,
+    title: `${store.business_name}, ${store.category || 'Seller'} in ${store.town || 'Lusaka'} | ZaMarket`,
     description: (store.description || `Shop ${store.business_name} on ZaMarket. Order online and we call you to confirm.`).slice(0, 160),
   } : {})
 }
@@ -935,7 +934,7 @@ function SellerCard({ v, shelf = [] }) {
 }
 
 export function SellersPage() {
-  useSeo({ title: 'Sellers on ZaMarket — local businesses in Lusaka', description: 'Browse the shops, bakers, tailors and services selling on ZaMarket in Lusaka, Zambia.' })
+  useSeo({ title: 'Sellers on ZaMarket: local businesses in Lusaka', description: 'Browse the shops, bakers, tailors and services selling on ZaMarket in Lusaka, Zambia.' })
   const { data, error, errorRef, retry } = useCatalogue()
   const shelves = useMemo(() => byVendor(data?.products || []), [data])
   if (!data) return <CatalogueUnavailable error={error} errorRef={errorRef} retry={retry} />

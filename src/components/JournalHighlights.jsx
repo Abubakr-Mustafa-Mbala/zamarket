@@ -35,7 +35,7 @@ export default function JournalHighlights() {
     <section className="home-journal" aria-labelledby="home-journal-heading">
       <div className="home-journal-heading">
         <div>
-          <span className="home-journal-eyebrow"><Icon.book /> THE ZAMARKET JOURNAL</span>
+          <span className="home-journal-eyebrow"><Icon.book /> The ZaMarket Journal</span>
           <h2 id="home-journal-heading">Stories worth discovering</h2>
           <p>Local businesses, helpful guides and products worth a closer look.</p>
         </div>

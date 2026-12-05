@@ -57,7 +57,7 @@ export default class ErrorBoundary extends Component {
         <div className="boundary">
           <div className="card stack-sm boundary-card">
             <h2>Updating ZaMarket</h2>
-            <p className="small">A newer version of the site is ready. Loading it now — this takes a moment.</p>
+            <p className="small">A newer version of the site is ready. Loading it now. This takes a moment.</p>
           </div>
         </div>
       )
@@ -70,7 +70,7 @@ export default class ErrorBoundary extends Component {
           <p className="small">
             {stale
               ? 'Your phone is holding an old copy of ZaMarket and the page it is asking for is no longer there. Clearing it and loading again fixes this.'
-              : 'Nothing was lost and nothing was saved incorrectly — this screen simply failed to draw. Try it again, and if it keeps happening, send this message on and it will point straight at the cause.'}
+              : 'Nothing was lost and nothing was saved incorrectly. This screen simply failed to draw. Try it again, and if it keeps happening, send this message on and it will point straight at the cause.'}
           </p>
           <pre className="boundary-detail">
             {String(error?.message || error)}

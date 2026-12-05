@@ -168,7 +168,7 @@ export function RatePage() {
         <span className="rate-label">Add a photo of what you received <span className="muted">(optional)</span></span>
         <div className="row">
           {r.photo && <img src={r.photo} alt="" className="rate-shot" />}
-          <PhotoUpload label={r.photo ? 'Change photo' : '📷 Add a photo'} onDone={(url) => setR({ ...r, photo: url })} />
+          <PhotoUpload label={r.photo ? 'Change photo' : 'Add a photo'} onDone={(url) => setR({ ...r, photo: url })} />
         </div>
       </div>
 

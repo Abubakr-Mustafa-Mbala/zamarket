@@ -29,7 +29,7 @@
 .gw-campaign p, .gw-index p { line-height: 1.62; color: var(--gw-muted); }
 .gw-campaign a { color: inherit; }
 
-.gw-eyebrow { display: block; font-size: .66rem; letter-spacing: .22em; text-transform: uppercase;
+.gw-eyebrow { display: block; font-size: .66rem; letter-spacing:0;
   font-weight: 800; color: var(--gw-violet); }
 
 .gw-breadcrumb { display: flex; gap: 9px; font-size: .78rem; color: var(--gw-muted); }
@@ -38,8 +38,7 @@
 
 /* ---------- the hero ---------- */
 .gw-hero { position: relative; overflow: hidden; border: 1px solid #654c83; border-radius: 23px;
-  background: radial-gradient(ellipse 520px 380px at 77% 53%, #69316e 0%, transparent 80%),
-              linear-gradient(125deg, #251533, #24142f 50%, #321338);
+  background:#24142f;
   box-shadow: 0 22px 70px rgba(0,0,0,.19);
   display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: 10px; }
 .gw-hero:after { content: ''; position: absolute; top: 30px; right: 30%; height: 350px;
@@ -49,26 +48,26 @@
   margin: 20px 0 14px; max-width: 16ch; font-weight: 830; }
 .gw-hero h1 .gw-gold { color: var(--gw-gold); }
 .gw-badge { display: inline-flex; align-items: center; gap: 7px; font-size: .62rem; font-weight: 800;
-  letter-spacing: .15em; text-transform: uppercase; color: #e2c5fa; border: 1px solid #75518f;
+  letter-spacing:0; color: #e2c5fa; border: 1px solid #75518f;
   border-radius: 99px; padding: 7px 13px; background: #8b57b326; }
 .gw-badge svg { width: 13px; height: 13px; }
 .gw-hero-vendor { font-size: .82rem; color: #d8c6ea; margin: 0 0 2px; }
 .gw-hero-summary { max-width: 46ch; font-size: clamp(.9rem, 1.1vw, 1rem); }
 .gw-hero-disclaimer { font-size: .68rem; color: #a99bbd; margin-top: 14px; max-width: 52ch; }
 
-.gw-timer-label { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase;
+.gw-timer-label { font-size: .7rem; letter-spacing:0;
   color: #d4bfe4; margin: 18px 0 0; font-weight: 700; }
 .gw-count { display: flex; gap: 7px; flex-wrap: wrap; margin: 10px 0 22px; }
 .gw-count span { background: #ffffff12; border: 1px solid #ffffff20; border-radius: 9px;
   min-width: 63px; padding: 8px 9px; text-align: center; }
 .gw-count strong { font-size: 1.42rem; display: block; line-height: 1.1; color: #fff; }
-.gw-count small { font-size: .55rem; color: #d4bfe4; text-transform: uppercase; letter-spacing: .1em; }
+.gw-count small { font-size: .55rem; color: #d4bfe4; letter-spacing:0; }
 
 .gw-hero-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
 .gw-primary-action, .gw-secondary-action { display: inline-flex; align-items: center; gap: 8px;
   font-size: .86rem; font-weight: 800; padding: 12px 20px; border-radius: 11px; cursor: pointer;
   text-decoration: none; border: 1px solid transparent; }
-.gw-primary-action { background: linear-gradient(120deg, #bd85fc, #9a5ae8); color: #190f28; }
+.gw-primary-action { background:#9a5ae8; color: #190f28; }
 .gw-primary-action:hover { filter: brightness(1.08); }
 .gw-primary-action[disabled] { opacity: .6; cursor: default; }
 .gw-secondary-action { background: #ffffff0f; border-color: #6b5485; color: var(--gw-fg); }
@@ -82,8 +81,8 @@
 .gw-photo-none svg { width: 44px; height: 44px; }
 .gw-rosette { position: absolute; top: clamp(10px, 1.6vw, 22px); right: clamp(10px, 1.6vw, 22px);
   display: grid; place-items: center; text-align: center; width: 78px; height: 78px; border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #ffe3ab, #e0ac56); color: #4a3310;
-  font-weight: 900; font-size: .6rem; line-height: 1.15; letter-spacing: .04em; text-transform: uppercase;
+  background:#e0ac56; color: #4a3310;
+  font-weight: 900; font-size: .6rem; line-height: 1.15; letter-spacing:0;
   box-shadow: 0 8px 22px rgba(0,0,0,.4); border: 2px solid #fff3d8; }
 .gw-prize-plaque { position: absolute; left: clamp(18px, 2.4vw, 34px); right: clamp(18px, 2.4vw, 34px);
   bottom: clamp(26px, 3.2vw, 46px); background: #170f22e8; border: 1px solid #553f6c;
@@ -113,7 +112,7 @@
 /* ---------- numbered steps ---------- */
 .gw-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; list-style: none; padding: 0; margin: 0; }
 .gw-steps li { padding: 22px; border-radius: 16px; border: 1px solid #3b2f50;
-  background: linear-gradient(135deg, #211a31, #191526); }
+  background:#191526; }
 .gw-steps li > span { width: 31px; height: 31px; border-radius: 10px; background: #af84ec22;
   border: 1px solid #956ac4; color: #e5c5ff; display: grid; place-items: center;
   font-weight: 800; font-size: .72rem; margin-bottom: 17px; }
@@ -156,7 +155,7 @@
 .gw-product-image-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: #7a6c90; }
 .gw-product-image-fallback svg { width: 34px; height: 34px; }
 .gw-product-offer { position: absolute; top: 10px; left: 10px; font-size: .62rem; font-weight: 800;
-  letter-spacing: .06em; text-transform: uppercase; padding: 5px 10px; border-radius: 99px;
+  letter-spacing:0; padding: 5px 10px; border-radius: 99px;
   background: var(--gw-gold); color: #3d2a08; }
 .gw-product-details { padding: 13px 14px 15px; display: grid; gap: 5px; align-content: start; }
 .gw-product-details h3 { font-size: .86rem; line-height: 1.35; margin: 0; }
@@ -209,7 +208,7 @@
 
 /* The one comparison that stops every argument: a flat fee, not a percentage. */
 .gw-fixed { display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  background: linear-gradient(120deg, #40236b, #2d1b47); border: 1px solid #6b4a9a;
+  background:#2d1b47; border: 1px solid #6b4a9a;
   border-radius: 14px; padding: 16px 18px; }
 .gw-fixed b { display: block; font-size: 2rem; line-height: 1; color: #fff; font-weight: 850; }
 .gw-fixed small { font-size: .7rem; color: #cdb6e8; }
@@ -252,7 +251,7 @@
 
 /* ---------- the ended state ---------- */
 .gw-ended { text-align: center; border: 1px solid #553f6c; border-radius: 23px;
-  background: radial-gradient(ellipse 600px 320px at 50% 0%, #3a2252 0%, transparent 75%), var(--gw-base);
+  background:var(--gw-base);
   padding: clamp(36px, 6vw, 72px) clamp(20px, 4vw, 48px); display: grid; gap: 14px; justify-items: center; }
 .gw-ended h1 { font-size: clamp(1.8rem, 4vw, 3rem); letter-spacing: -.045em; margin: 6px 0 0; }
 .gw-ended p { max-width: 48ch; }
@@ -298,8 +297,7 @@
   width: 26%; aspect-ratio: 1; border-radius: 50%; background: #170f22; border: 3px solid #5a4379;
   display: grid; place-items: center; align-content: center; z-index: 2; line-height: 1.1; }
 .gw-wheel-hub b { font-size: clamp(1rem, 2.8vw, 1.7rem); font-weight: 850; color: var(--gw-gold); }
-.gw-wheel-hub span { font-size: clamp(.5rem, 1.1vw, .62rem); letter-spacing: .1em;
-  text-transform: uppercase; color: #a596bd; }
+.gw-wheel-hub span { font-size: clamp(.5rem, 1.1vw, .62rem); letter-spacing:0; color: #a596bd; }
 @media (prefers-reduced-motion: reduce) { .gw-wheel.spin { transition: none; } }
 
 .gw-spin { font-size: 1rem; padding: 15px 32px; }
@@ -312,7 +310,7 @@
 /* Everything else gets out of the way so a phone recording is postable as it
    is. Portrait first, because that is what a story needs. */
 .gw-stage { position: fixed; inset: 0; z-index: 90; overflow-y: auto;
-  background: radial-gradient(ellipse 900px 620px at 50% -10%, #3c2259 0%, transparent 70%), #0e0b19; }
+  background:#0e0b19; }
 .gw-stage-inner { min-height: 100%; display: grid; align-content: center; justify-items: center;
   gap: clamp(12px, 2vh, 22px); padding: clamp(50px, 7vh, 80px) 18px clamp(120px, 15vh, 160px);
   text-align: center; }
@@ -339,7 +337,7 @@
 .gw-stage-item strong { font-size: clamp(.8rem, 2.1vw, 1rem); color: #fff; line-height: 1.3; }
 .gw-stage-item span { font-size: clamp(.95rem, 2.6vw, 1.25rem); font-weight: 850; color: var(--gw-gold); }
 .gw-stage-offer em { position: absolute; top: 16px; left: 16px; font-style: normal; font-size: .64rem;
-  font-weight: 900; letter-spacing: .08em; text-transform: uppercase; padding: 5px 10px;
+  font-weight: 900; letter-spacing:0; padding: 5px 10px;
   border-radius: 99px; background: var(--gw-gold); color: #3d2a08; }
 
 /* Small, quiet controls — they are in shot, so they must not dominate it. */
@@ -389,7 +387,7 @@
 .gw-prize-row { display: flex; align-items: center; gap: 14px; padding: 12px 15px;
   background: var(--gw-card); border: 1px solid var(--gw-line); border-radius: 14px; }
 .gw-prize-rank { flex: none; min-width: 74px; font-size: .64rem; font-weight: 900;
-  letter-spacing: .13em; text-transform: uppercase; color: var(--gw-gold); }
+  letter-spacing:0; color: var(--gw-gold); }
 .gw-prize-row img { width: 54px; height: 54px; object-fit: cover; border-radius: 10px; flex: none; }
 .gw-prize-row > div { display: grid; gap: 2px; min-width: 0; }
 .gw-prize-row strong { font-size: .92rem; color: #fff; }

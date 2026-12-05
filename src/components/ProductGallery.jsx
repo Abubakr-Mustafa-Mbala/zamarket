@@ -20,7 +20,7 @@ export default function ProductGallery({ images = [], name = 'Product', fallback
   const current = valid[Math.min(selected, valid.length - 1)]
   return <div className="of-gallery">
     <button type="button" className="of-gallery-main" onClick={() => setZoom(true)} aria-label={`Enlarge image ${selected + 1} of ${valid.length} for ${name}`}>
-      <img src={current} alt={`${name} — image ${selected + 1} of ${valid.length}`} fetchPriority="high" />
+      <img src={current} alt={`${name}, image ${selected + 1} of ${valid.length}`} fetchPriority="high" />
       <span className="of-gallery-hint">View larger · {selected + 1}/{valid.length}</span>
     </button>
     {valid.length > 1 && <div className="of-gallery-thumbs" aria-label="Product photos">

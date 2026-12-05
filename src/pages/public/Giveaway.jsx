@@ -217,7 +217,7 @@ export default function GiveawayPage() {
   const vendorName = product?.vendor_name
   const prizeTitle = product?.name || data.prize_text || data.title
   const landingUrl = `${window.location.origin}/giveaways/${encodeURIComponent(slug)}`
-  const shareText = `${data.title} — a free-to-enter prize draw on ZaMarket. No purchase necessary.\n${landingUrl}?src=whatsapp`
+  const shareText = `${data.title}: a free-to-enter prize draw on ZaMarket. No purchase necessary.\n${landingUrl}?src=whatsapp`
 
   // The headline reads better with its last couple of words picked out in
   // gold, which is what the approved design does. Splitting on the title
@@ -351,7 +351,7 @@ export default function GiveawayPage() {
             : 'Entries have closed. The draw result will appear here.'}</p>
         )}
         {open && <div className="gw-hero-buttons">
-          <a className="gw-primary-action" href="#giveaway-entry">Enter giveaway — it&rsquo;s free <Icon.arrow /></a>
+          <a className="gw-primary-action" href="#giveaway-entry">Enter the giveaway for free <Icon.arrow /></a>
           <a className="gw-secondary-action" href="#giveaway-details">See how to enter</a>
         </div>}
         <p className="gw-hero-disclaimer">No purchase necessary. Sharing does not increase your chance of winning.</p>
@@ -734,7 +734,7 @@ function Draw({ names = [], result, big = false, onRevealed }) {
       <p className="gw-wheel-proof">
         {shown
           ? `Drawn ${new Date(result.drawn_at).toLocaleString('en-ZM')} from ${total} ${total === 1 ? 'entry' : 'entries'}. ${winners.length > 1 ? 'The winners are' : 'The winner is'} contacted privately.`
-          : 'The result was decided and recorded when entries closed. Spinning reveals it — it cannot change who won.'}
+          : 'The result was decided and recorded when entries closed. Spinning only reveals it. It cannot change who won.'}
       </p>
       {partial && (
         <p className="gw-wheel-proof">
@@ -973,12 +973,12 @@ function DidntWin({ slug, prizeValue = 0, prizeName = '', prizePhoto = null }) {
     <>
       <section className="gw-hero" aria-label="Earn from referrals">
         <div className="gw-head">
-          <span className="gw-badge"><Icon.sparkles /> Your second opportunity begins</span>
+          <span className="gw-badge"><Icon.gift /> Your second opportunity begins</span>
           <h1>Didn&rsquo;t win? <span className="gw-gold">You can still earn.</span></h1>
           <p className="gw-hero-summary">
             Share a ZaMarket product with someone who actually wants it. When a{' '}
             <strong>new customer</strong> completes a purchase through your link, you earn a fixed
-            reward — the same money an affiliate earns, paid the same way.
+            reward: the same money an affiliate earns, paid the same way.
           </p>
           <p className="gw-hero-disclaimer">
             For verified entrants who did not win. No previous purchase is required during this
@@ -1029,7 +1029,7 @@ function DidntWin({ slug, prizeValue = 0, prizeName = '', prizePhoto = null }) {
           <p>
             It pays on a first order from somebody new.
             {Number(data.cap) > 0 && ` The most you can earn from this campaign is ${money(data.cap, { whole: true })}.`}
-            {pending > 0 && ' Money still clearing is from orders that have not finished yet — a refund would take that part back, so it is counted separately.'}
+            {pending > 0 && ' Money still clearing is from orders that have not finished yet. A refund would take that part back, so it is counted separately.'}
           </p>
         </div>
 
@@ -1048,7 +1048,7 @@ function DidntWin({ slug, prizeValue = 0, prizeName = '', prizePhoto = null }) {
               {salesToGoal > 0
                 ? `${salesToGoal} more qualifying ${salesToGoal === 1 ? 'sale covers' : 'sales cover'} it.`
                 : 'You have earned enough to cover it.'}{' '}
-              This is money you earned, not a prize — spend it on this or on anything else.
+              This is money you earned, not a prize. Spend it on this or on anything else.
             </p>
           </div>
         )}
@@ -1086,8 +1086,8 @@ function DidntWin({ slug, prizeValue = 0, prizeName = '', prizePhoto = null }) {
                   <div className="gw-product-price"><strong>{money(p.price, { whole: true })}</strong></div>
                   <span className="gw-share-reward">You earn {money(p.reward, { whole: true })}</span>
                   <div className="gw-share-row">
-                    <button onClick={() => copy(link(p), 'Link copied — share it with someone who wants this')}>Copy link</button>
-                    <a href={`https://wa.me/?text=${encodeURIComponent(`${p.name} on ZaMarket — ${money(p.price, { whole: true })}\n${link(p)}`)}`}
+                    <button onClick={() => copy(link(p), 'Link copied. Share it with someone who wants this')}>Copy link</button>
+                    <a href={`https://wa.me/?text=${encodeURIComponent(`${p.name} on ZaMarket: ${money(p.price, { whole: true })}\n${link(p)}`)}`}
                        target="_blank" rel="noreferrer">WhatsApp</a>
                   </div>
                 </div>

@@ -169,11 +169,11 @@ export function vehicleSeo(p, url) {
   const lead = sold ? 'Sold: ' : ''
   return {
     heading: `${name} for sale${where}`,
-    title: `${lead}${name} for sale${where}${price ? ` — ${price}` : ''} | ZaMarket Motors`,
+    title: `${lead}${name} for sale${where}${price ? `, ${price}` : ''} | ZaMarket Motors`,
     searchTitle: fitTitle([
-      `${lead}${name} for sale${where}${price ? ` — ${price}` : ''} | ZaMarket`,
+      `${lead}${name} for sale${where}${price ? `, ${price}` : ''} | ZaMarket`,
       `${lead}${name} for sale${where} | ZaMarket`,
-      `${lead}${short} for sale${where}${price ? ` — ${price}` : ''} | ZaMarket`,
+      `${lead}${short} for sale${where}${price ? `, ${price}` : ''} | ZaMarket`,
       `${lead}${short} for sale${where} | ZaMarket`,
       `${lead}${short} | ZaMarket`,
     ]),
@@ -193,7 +193,7 @@ export default async function handler(request, context) {
   const base = env('VITE_SUPABASE_URL') || env('SUPABASE_URL') || PUBLIC_SUPABASE_URL
   const key = env('VITE_SUPABASE_ANON_KEY') || env('SUPABASE_ANON_KEY') || PUBLIC_SUPABASE_ANON_KEY
   let canonical = SITE + (current.pathname === '/' ? '/' : current.pathname.replace(/\/$/, ''))
-  let title = `${SHOP} — Shop online in Lusaka, Zambia`
+  let title = `${SHOP} | Shop online in Lusaka, Zambia`
   let shareTitle = ''
   let description = 'Browse products from local sellers in Lusaka, Zambia. Compare prices and order phones, fashion, home essentials, food and more on ZaMarket.'
   let image = `${SITE}/social.png`
@@ -209,7 +209,7 @@ export default async function handler(request, context) {
     initialContent = fallback('Shop products from local sellers in Lusaka', description, `${SITE}/sellers`)
   } else if (parts[0] === 'blog') {
     if (parts.length === 1) {
-      title = `ZaMarket Journal — Local stories, guides and discoveries | ${SHOP}`
+      title = `ZaMarket Journal: local stories, guides and discoveries | ${SHOP}`
       description = 'Discover local Zambian businesses, practical buying guides, and products worth exploring in the ZaMarket Journal.'
       canonical = `${SITE}/blog`
       initialContent = fallback('Stories, guides and discoveries worth exploring', description, `${SITE}/blog`)
@@ -246,7 +246,7 @@ export default async function handler(request, context) {
     const slug = parts[2]
     const { item: p } = await getOne(`public_products?slug=eq.${encodeURIComponent(slug)}&select=name,description,price,images,slug,vendor_name,offering_type,page`, base, key)
     if (p) {
-      shareTitle = `${p.name}${Number.isFinite(Number(p.price)) ? ` — ${money(p.price)}` : ''} | ${SHOP}`
+      shareTitle = `${p.name}${Number.isFinite(Number(p.price)) ? `, ${money(p.price)}` : ''} | ${SHOP}`
       title = fitTitle([shareTitle, `${p.name} | ${SHOP}`])
       description = clip(p.description || `View ${p.name} on ZaMarket from ${p.vendor_name || 'a local seller'}.`)
       // An affiliate's car link gets the same car preview as the car page.
@@ -354,7 +354,7 @@ export default async function handler(request, context) {
       'We collect from the seller and bring it to you. After delivery you can rate the order. Reviews only come from completed orders, so nobody can invent them.',
     ], linksBut('/how-it-works'))
   } else if (parts[0] === 'about') {
-    title = `About ZaMarket — Local marketplace in Zambia`
+    title = `About ZaMarket: local marketplace in Zambia`
     description = 'ZaMarket is a Lusaka marketplace. Here is who runs it, how to contact a real person, and what we promise buyers and sellers.'
     canonical = `${SITE}/about`
     initialContent = infoPage('About ZaMarket', [
@@ -408,7 +408,7 @@ export default async function handler(request, context) {
       if (ok && !p) robots = 'noindex,follow'
       if (p) {
         canonical = p.vendor_slug ? `${SITE}/${p.vendor_slug}/${p.slug}` : `${SITE}/p/${p.slug}`
-        shareTitle = `${p.name}${Number.isFinite(Number(p.price)) ? ` — ${money(p.price)}` : ''} | ${SHOP}`
+        shareTitle = `${p.name}${Number.isFinite(Number(p.price)) ? `, ${money(p.price)}` : ''} | ${SHOP}`
         title = p.page?.seo?.title || fitTitle([shareTitle, `${p.name} | ${SHOP}`])
         description = clip(p.page?.seo?.description || p.description || `${p.name} on ZaMarket, Lusaka, Zambia.`)
         if (typeof p.images?.[0] === 'string' && /^https:\/\//i.test(p.images[0])) image = p.images[0]
@@ -449,7 +449,7 @@ export default async function handler(request, context) {
       if (ok && !v) robots = 'noindex,follow'
       if (v) {
         canonical = `${SITE}/${v.slug}`
-        title = `${v.business_name}${v.town ? ` — ${v.town}` : ''} | ${SHOP}`
+        title = `${v.business_name}${v.town ? `, ${v.town}` : ''} | ${SHOP}`
         const own = String(v.description || v.tagline || v.about || '').trim()
         const facts = `${v.business_name}${v.category ? `, ${String(v.category).toLowerCase()}` : ''} in ${v.town || 'Lusaka'}, Zambia. See their products and order on ZaMarket.`
         description = clip(own.length >= 60 ? own : `${facts}${own ? ` ${own}` : ''}`)

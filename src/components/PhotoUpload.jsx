@@ -6,7 +6,7 @@ import { checklistFor } from '../lib/photoChecklists'
 import { Modal, useToast } from './ui'
 
 // Choose a photo, see it both ways, pick the one that looks best, upload it.
-export default function PhotoUpload({ onDone, label = '📷 Add photo', className = 'btn sm', multiple = false, about }) {
+export default function PhotoUpload({ onDone, label = 'Add photo', className = 'btn sm', multiple = false, about }) {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const [shots, setShots] = useState(null)
@@ -73,19 +73,19 @@ export default function PhotoUpload({ onDone, label = '📷 Add photo', classNam
             <div className="shot-choices">
               <button type="button" className={`shot ${pick === 'studio' ? 'on' : ''}`} onClick={() => setPick('studio')} disabled={!shots.studio.cut}>
                 <img src={shots.studio.url} alt="" />
-                <span className="shot-label">Cut out<span className="tiny muted">{shots.studio.cut ? 'Optional — background removed, white, with a shadow' : 'Not possible on this photo'}</span></span>
+                <span className="shot-label">Cut out<span className="tiny muted">{shots.studio.cut ? 'Optional: background removed, white, with a shadow' : 'Not possible on this photo'}</span></span>
               </button>
               <button type="button" className={`shot ${pick === 'original' ? 'on' : ''}`} onClick={() => setPick('original')}>
                 <img src={shots.original.url} alt="" />
                 <span className="shot-label">Your photo<span className="tiny muted">Squared, centred and brightened. Recommended.</span></span>
               </button>
             </div>
-            <p className="tiny muted">Most photos look best as you took them. The cut-out suits a single item on a plain surface — try it and compare.</p>
+            <p className="tiny muted">Most photos look best as you took them. The cut-out suits a single item on a plain surface. Try it and compare.</p>
             {!shots.studio.cut && (
-              <p className="small muted">The background here is too busy to remove cleanly. Shoot the item on a plain surface — a white wall, a bedsheet, a clean table — and the catalogue option will work.</p>
+              <p className="small muted">The background here is too busy to remove cleanly. Shoot the item on a plain surface (a white wall, a bedsheet, a clean table) and the catalogue option will work.</p>
             )}
             <details className="explain small">
-              <summary>What to photograph{list ? ` — ${list.label.toLowerCase()}` : ''}</summary>
+              <summary>What to photograph{list ? `: ${list.label.toLowerCase()}` : ''}</summary>
               {list ? (
                 <>
                   <ul className="fc-rules">{list.shots.map((t) => <li key={t}>{t}</li>)}</ul>

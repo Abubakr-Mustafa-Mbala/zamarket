@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, Navigate, useSearchParams } from 'react-r
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { Field, Input, Select, useToast, Loading } from '../../components/ui'
+import PasswordField from '../../components/PasswordField'
 import { useDepartments } from '../../lib/departments'
 import { recruitmentAttribution } from '../../lib/affiliateRecruitment'
 import { trackApplication } from '../../lib/analytics'
@@ -46,7 +47,23 @@ export function Login() {
   const [f, setF] = useState({ email: '', password: '', full_name: '', phone: '' })
   const [busy, setBusy] = useState(false)
   const [recovery, setRecovery] = useState(false)
+  const [err, setErr] = useState('')
+  const [emailErr, setEmailErr] = useState('')
+  const [wait, setWait] = useState(0)
+  const pwRef = useRef(null)
   const set = (k) => (v) => setF((c) => ({ ...c, [k]: v }))
+  useEffect(() => {
+    if (wait <= 0) return undefined
+    const t = setTimeout(() => setWait((w) => w - 1), 1000)
+    return () => clearTimeout(t)
+  }, [wait])
+  const checkEmail = () => {
+    const e = f.email.trim()
+    if (!e) return setEmailErr('')
+    if (!e.includes('@')) return setEmailErr('This email is missing an @.')
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return setEmailErr('Check the part after the @, for example name@gmail.com.')
+    setEmailErr('')
+  }
 
   // Where to go after signing in.
   //
@@ -78,18 +95,33 @@ export function Login() {
 
   const submit = async (e) => {
     e.preventDefault()
+    if (busy) return
+    const email = f.email.trim()
+    if (!email || !f.password) return
+    setErr('')
     setBusy(true)
     // Sign in only. New accounts are created through Google, so there is no
     // signUp call behind this form to reach even if the mode were wrong.
-    const res = await supabase.auth.signInWithPassword({ email: f.email, password: f.password })
+    let res
+    try {
+      res = await supabase.auth.signInWithPassword({ email, password: f.password })
+    } catch {
+      res = { error: { status: 0, message: 'network' } }
+    }
     setBusy(false)
-    if (res.error) return toast(res.error.message, true)
+    if (res.error) {
+      setErr(signInError(res.error))
+      setF((c) => ({ ...c, email, password: '' }))
+      setTimeout(() => pwRef.current?.focus(), 0)
+      return
+    }
 
   }
 
   const requestReset = async (event) => {
     event.preventDefault()
     if (!f.email.trim()) return toast('Enter your account email first', true)
+    if (wait > 0) return
     setBusy(true)
     const { error } = await supabase.auth.resetPasswordForEmail(f.email.trim(), {
       redirectTo: `${window.location.origin}/reset-password`,
@@ -97,7 +129,7 @@ export function Login() {
     setBusy(false)
     if (error) return toast('Could not request a recovery link. Please check your details or contact ZaMarket support.', true)
     setRecovery(true)
-    toast('If the address is registered, you will receive a password recovery email.')
+    setWait(60)
   }
 
   return (
@@ -105,8 +137,8 @@ export function Login() {
       <div className="card auth-card stack">
         <Link to="/" className="brand" style={{ color: 'var(--ink)', padding: 0 }}>Za<span style={{ color: 'var(--copper)' }}>Market</span></Link>
         <div>
-          <h1>Welcome back</h1>
-          <p className="small muted">Sign in to continue to ZaMarket.</p>
+          <h1>Sign in to your account</h1>
+          <p className="small muted">Customers, sellers and affiliates all sign in here.</p>
         </div>
 
         <button type="button" className="btn google block" onClick={google} disabled={busy}>
@@ -130,10 +162,20 @@ export function Login() {
         ) : (
           <>
             <div className="auth-or"><span>or</span></div>
-            <form onSubmit={submit} className="stack-sm">
-              <Field label="Email"><Input value={f.email} onChange={set('email')} type="email" required autoComplete="email" /></Field>
-              <Field label="Password"><Input value={f.password} onChange={set('password')} type="password" required minLength={6} autoComplete="current-password" /></Field>
-              <button className="btn primary block" disabled={busy}>{busy ? 'Please wait…' : 'Sign in'}</button>
+            <form onSubmit={submit} className="stack-sm" noValidate>
+              <div className="field">
+                <label htmlFor="signin-email">Email</label>
+                <input id="signin-email" className="input" type="email" inputMode="email" autoComplete="username"
+                  autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="name@example.com"
+                  value={f.email} onChange={(e) => { set('email')(e.target.value); if (emailErr) setEmailErr('') }} onBlur={checkEmail}
+                  aria-invalid={!!emailErr} aria-describedby="signin-email-err" />
+                <div id="signin-email-err" className="hint bad" aria-live="polite">{emailErr}</div>
+              </div>
+              <PasswordField ref={pwRef} id="signin-password" label="Password" value={f.password} onChange={set('password')} autoComplete="current-password" />
+              <p className="small bad auth-error" role="alert" aria-live="assertive">{err}</p>
+              <button className="btn primary block" disabled={busy || !f.email.trim() || !f.password}>
+                {busy ? <><span className="btn-spin" aria-hidden="true" /> Signing in…</> : 'Sign in'}
+              </button>
               <p className="tiny muted">
                 Once you are in, attach Google from your account page. After that
                 a forgotten password is something Google can put right for you.
@@ -141,8 +183,8 @@ export function Login() {
             </form>
             <form onSubmit={requestReset} className="stack-sm">
               <p className="small muted">Forgot your password? Enter your email above and request a secure recovery link.</p>
-              <button className="btn block" disabled={busy}>Send password recovery link</button>
-              {recovery && <p className="small">Check your inbox and spam folder. For security, we do not confirm whether an email address has an account.</p>}
+              <button className="btn block" disabled={busy || wait > 0}>{wait > 0 ? `Send again in ${wait}s` : recovery ? 'Send the link again' : 'Send password recovery link'}</button>
+              {recovery && <p className="small" aria-live="polite">If an account exists for {f.email.trim()}, we've sent a recovery link. Check your inbox and your spam folder. The link works once.</p>}
             </form>
           </>
         )}
@@ -169,7 +211,6 @@ function GoogleMark() {
 export function ResetPassword() {
   const toast = useToast()
   const [password, setPassword] = useState('')
-  const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
   const [ready, setReady] = useState(false)
   const [done, setDone] = useState(false)
@@ -188,14 +229,13 @@ export function ResetPassword() {
   const save = async (event) => {
     event.preventDefault()
     if (password.length < 12) return toast('Use at least 12 characters', true)
-    if (password !== confirm) return toast('Passwords do not match', true)
     if (!ready) return toast('Open the latest recovery link in your email first', true)
     setBusy(true)
     const { error } = await supabase.auth.updateUser({ password })
     setBusy(false)
-    if (error) return toast(error.message, true)
+    if (error) return toast(/same|different/i.test(error.message || '') ? 'Choose a password you have not used before.' : 'We could not save the new password. Open the latest recovery link and try again.', true)
     setDone(true)
-    toast('Password changed successfully')
+    toast('Password changed')
   }
 
   return <div className="auth-wrap"><div className="card auth-card stack">
@@ -204,8 +244,8 @@ export function ResetPassword() {
       <><p className="small muted">Open the secure link from your email, then choose a new password. Never share a recovery link with anyone.</p>
       {!ready && <p className="small">No recovery session yet. Please open the email recovery link or request a new one from the login page.</p>}
       <form className="stack-sm" onSubmit={save}>
-        <Field label="New password"><Input type="password" value={password} onChange={setPassword} autoComplete="new-password" minLength={12} required /></Field>
-        <Field label="Confirm new password"><Input type="password" value={confirm} onChange={setConfirm} autoComplete="new-password" minLength={12} required /></Field>
+        <PasswordField id="reset-password" label="New password" value={password} onChange={setPassword} autoComplete="new-password"
+          hint={password.length >= 12 ? '✓ Long enough' : `At least 12 characters (${password.length} so far). Use the eye to check what you typed.`} />
         <button className="btn primary block" disabled={!ready || busy}>{busy ? 'Saving…' : 'Update password'}</button>
       </form></>}
   </div></div>
@@ -325,7 +365,7 @@ export function Apply() {
   if (existing) return (
     <div className="wizard">
       <div className="done-card">
-        <div className="done-tick">{existing.status === 'approved' ? '✓' : '⏳'}</div>
+        <div className="done-tick">{existing.status === 'approved' ? '✓' : '…'}</div>
         <div className="strong">{existing.status === 'pending' ? 'Application received' : existing.status === 'approved' ? "You're approved" : 'Application not active'}</div>
         <div className="small">{existing.status === 'pending' ? "We have it. Our team reviews every application and calls the phone number you gave. Come back to this page any time to see the result." : existing.status === 'approved' ? 'Your dashboard is ready.' : 'Please contact us if you think this is a mistake.'}</div>
       </div>
@@ -360,7 +400,7 @@ export function Apply() {
   if (waitingEmail) return (
     <div className="wizard">
       <div className="done-card">
-        <div className="done-tick">✉️</div>
+        <div className="done-tick">@</div>
         <div className="strong">Check your email</div>
         <div className="small">Tap the link we sent to {f.email}. Then sign in, and your application sends by itself.</div>
       </div>
@@ -511,4 +551,15 @@ export function Apply() {
       )}
     </form>
   )
+}
+
+// Plain words for what went wrong. The same message whether or not the email
+// has an account, so the form never reveals who is registered.
+export function signInError(error) {
+  const msg = String(error?.message || '')
+  const status = Number(error?.status || 0)
+  if (status === 429 || /rate|too many/i.test(msg)) return 'Too many attempts. Wait a minute, then try again.'
+  if (/not confirmed/i.test(msg)) return 'This email is not confirmed yet. Open the link we emailed you, then sign in.'
+  if (status === 0 || /fetch|network|failed to/i.test(msg) || status >= 500) return "We couldn't reach the server. Check your connection and try again."
+  return 'Email or password is incorrect.'
 }

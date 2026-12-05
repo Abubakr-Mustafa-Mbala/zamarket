@@ -5,6 +5,7 @@ import { useAuth } from '../../lib/auth'
 import { DEFAULT_DEPARTMENTS, ICON_KEYS, iconByKey } from '../../lib/categories'
 import { money, pct, date, datetime, n, title } from '../../lib/format'
 import { Badge, Table, Loading, Field, Input, Select, Textarea, Segmented, useToast, Stat, Tabs, CopyLine } from '../../components/ui'
+import TwoStep from '../../components/TwoStep'
 
 // ---------------- Reports ----------------
 export function Reports() {
@@ -365,6 +366,8 @@ export function Settings() {
         <div><h1>Settings</h1><p>Every rule the system follows. Each one explains what it does.</p></div>
         <button className="btn primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button>
       </div>
+
+      <TwoStep />
 
       {GROUPS.map((g) => (
         <section key={g.title} className="card stack-sm">

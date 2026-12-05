@@ -96,7 +96,7 @@ function Gallery({ products, vendor, onPick }) {
   return (
     <section className="gallery studio-gallery">
       <div className="gallery-head">
-        <span className="eyebrow"><Icon.sparkles /> ZAMARKET CREATIVE SUITE</span>
+        <span className="eyebrow"><Icon.camera /> Creative suite</span>
         <div className="between"><div><h2>Bring your products into the spotlight.</h2>
         <p>Design ready-to-share adverts, collections and price lists from your published catalogue.</p></div>
         <span className="gallery-counter">{products.length} live product{products.length === 1 ? '' : 's'}</span></div>
@@ -106,7 +106,7 @@ function Gallery({ products, vendor, onPick }) {
         {tiles.map((t) => (
           <button key={t.key} type="button" className="gtile" onClick={() => onPick(t.key)}>
             <span className="gtile-shot">
-              {shots[t.key] ? <img src={shots[t.key]} alt="" /> : <span className="gtile-placeholder"><Icon.sparkles /><span>Choose to generate</span></span>}
+              {shots[t.key] ? <img src={shots[t.key]} alt="" /> : <span className="gtile-placeholder"><Icon.camera /><span>Choose to generate</span></span>}
             </span>
             <span className="gtile-text">
               <strong>{t.title}</strong>

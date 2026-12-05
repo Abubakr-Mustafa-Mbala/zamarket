@@ -126,7 +126,7 @@ function About({ store }) {
       </div>
       {(highlights.length > 0 || hours.length > 0) && (
         <ul className="zsv-points">
-          {highlights.map((h, i) => <li key={`h${i}`}><span aria-hidden>✦</span>{h}</li>)}
+          {highlights.map((h, i) => <li key={`h${i}`}><span aria-hidden>•</span>{h}</li>)}
           {hours.map((o, i) => <li key={`o${i}`}><span aria-hidden>◷</span>{o.label}: {o.hours}</li>)}
         </ul>
       )}
@@ -220,7 +220,7 @@ export default function VendorStorefront({
       )}
 
       <footer className="zsv-footer">
-        <strong>Discover more local sellers on ZaMarket</strong>
+        <strong>More local sellers on ZaMarket</strong>
         <Link className="zsv-btn secondary" to="/sellers">Explore stores →</Link>
       </footer>
     </div>

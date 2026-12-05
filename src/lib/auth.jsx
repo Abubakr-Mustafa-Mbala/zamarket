@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import { supabase } from './supabase'
+import { CodeScreen } from '../components/TwoStep'
 
 const Ctx = createContext(null)
 
@@ -15,6 +16,9 @@ export function AuthProvider({ children }) {
   const [advanced, setAdvancedState] = useState(() => localStorage.getItem('zm-advanced') === '1')
 
   const [expired, setExpired] = useState(false)
+  // Two-step sign-in: this account has an authenticator app set up, but this
+  // session has not entered a code yet. The site waits on the code screen.
+  const [needsCode, setNeedsCode] = useState(false)
 
   // When a computer sleeps, the sign-in token can expire. Try to renew it quietly
   // before deciding anything is wrong with the account.
@@ -98,6 +102,22 @@ export function AuthProvider({ children }) {
   const isMarketer = role === 'marketing'
   const seesMoney = ['founder', 'ops', 'finance'].includes(role)
 
+  useEffect(() => {
+    let alive = true
+    if (!session) { setNeedsCode(false); return undefined }
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) => {
+      if (alive) setNeedsCode(!!data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2')
+    }).catch(() => {})
+    return () => { alive = false }
+  }, [session])
+
+  const codeDone = async () => {
+    const { data } = await supabase.auth.refreshSession()
+    if (data?.session) setSession(data.session)
+    setNeedsCode(false)
+    await loadProfile(data?.session?.user?.id || session?.user?.id)
+  }
+
   // Coming back to a sleeping tab: check the session is still good.
   useEffect(() => {
     const onWake = async () => {
@@ -116,7 +136,7 @@ export function AuthProvider({ children }) {
 
   return (
     <Ctx.Provider value={{ session, user: session?.user || null, profile, role, isStaff, isFounder, isMarketer, seesMoney, settings, loading, advanced, setAdvanced, signOut, refresh, expired }}>
-      {children}
+      {needsCode ? <CodeScreen onDone={codeDone} onSignOut={signOut} /> : children}
     </Ctx.Provider>
   )
 }
