@@ -69,3 +69,16 @@ body, .shop { font-family: var(--font); letter-spacing: 0; }
 
 /* Sign-in and other standalone cards: same calm font as the shop */
 .auth-card :where(h1, h2, h3), .auth-card .brand { font-family: var(--font); font-weight: 600; letter-spacing: -0.01em; }
+
+/* Prices on one line, same size: "K200", "K1,250.50" */
+.oc-price, .shop .oc-price { display: inline-flex !important; align-items: baseline !important; gap: 0 !important; line-height: 1.2; }
+.oc-price .oc-k, .shop .oc-price .oc-k { position: static !important; top: auto !important; font-size: inherit !important; font-weight: inherit !important; margin: 0 !important; color: inherit !important; }
+.shop .oc-price b { font-size: inherit !important; font-weight: inherit !important; letter-spacing: 0 !important; }
+.shop .oc-price { color: var(--ink) !important; font-size: .95rem !important; font-weight: 500 !important; }
+.price-tag { align-items: baseline !important; }
+.price-tag .pt-cur { font-size: inherit !important; margin: 0 !important; }
+.price-tag .pt-whole { font-size: inherit !important; letter-spacing: -0.01em; }
+.price-tag.lg { font-size: 1.6rem; }
+
+/* Product photos: square, like the photos themselves, in a thin frame */
+.shop .oc-media { aspect-ratio: 1 / 1 !important; border: 1px solid var(--line) !important; }

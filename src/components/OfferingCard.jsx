@@ -13,8 +13,7 @@ function Price({ value, was }) {
   return (
     <span className="oc-price">
       <span className="oc-k">K</span>
-      <b>{Number(whole).toLocaleString('en-ZM')}</b>
-      <sup>{part}</sup>
+      <b>{Number(whole).toLocaleString('en-ZM')}{part !== '00' && `.${part}`}</b>
       {was ? <s>{money(was)}</s> : null}
     </span>
   )

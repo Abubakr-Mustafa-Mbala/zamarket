@@ -163,7 +163,7 @@ function Price({ value, size }) {
   const [whole, dec] = v.toFixed(2).split('.')
   return (
     <span className={`price-tag ${size || ''}`} aria-label={money(v)}>
-      <span className="pt-cur">K</span><span className="pt-whole">{Number(whole).toLocaleString('en-ZM')}</span><span className="pt-dec">{dec}</span>
+      <span className="pt-cur">K</span><span className="pt-whole">{Number(whole).toLocaleString('en-ZM')}{dec !== '00' && `.${dec}`}</span>
     </span>
   )
 }

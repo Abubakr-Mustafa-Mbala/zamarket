@@ -36,3 +36,8 @@ html[data-theme="light"] .shop .bottom-bar a { color: #6b6b6b !important; }
 html[data-theme="light"] .shop .bottom-bar a.on, html[data-theme="light"] .shop .bottom-bar a.on .bb-icon { color: #111111 !important; background: transparent !important; }
 html[data-theme="light"] .shop .bottom-bar a.on::before { background: #111111 !important; }
 html[data-theme="light"] .shop a:not(.btn) { text-decoration-color: currentColor; }
+/* Light grey frame around each product photo, white inside like the photos */
+html[data-theme="light"] .shop .oc-media { background: #ffffff !important; border: 1px solid #e5e5e5 !important; }
+html[data-theme="light"] .shop .vx-card-photo { border: 1px solid #e5e5e5 !important; }
+html[data-theme="light"] .shop .pdp-gallery, html[data-theme="light"] .shop .gallery, html[data-theme="light"] .shop .product-page .gallery {
+  background: #ffffff !important; border: 1px solid #e5e5e5 !important; box-shadow: none !important; }
