@@ -76,7 +76,7 @@ export default function Motors() {
       <section className="vx-banner" aria-label="ZaMarket Motors">
         <div className="vx-banner-copy">
           <h1>ZaMarket Motors</h1>
-          <p>Quality vehicles in Zambia</p>
+          <p>Cars, SUVs and pickups for sale in Zambia</p>
         </div>
         <div className="vx-banner-car" aria-hidden="true">
           {bannerPhoto ? <img src={bannerPhoto} alt="" /> : BANNER_CAR}

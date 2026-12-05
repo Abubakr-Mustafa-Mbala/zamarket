@@ -125,7 +125,7 @@ function BuyBlock({ offerings, onProductClick }) {
   if (!offerings?.length) return null
   return (
     <section className="post-buy">
-      <p className="post-section-kicker">DISCOVER THE PRODUCTS</p>
+      <p className="post-section-kicker">Products in this story</p>
       <h2>Shop the story</h2>
       <p className="post-section-description">Explore the real ZaMarket listings featured in this article.</p>
       <div className="post-buy-grid">
@@ -158,14 +158,14 @@ function BuyBlock({ offerings, onProductClick }) {
 
 export function BlogIndex() {
   useSeo({
-    title: 'ZaMarket Journal: local stories, guides and discoveries',
-    description: 'Discover local Zambian businesses, practical buying guides, and products worth exploring through the ZaMarket Journal.',
+    title: 'ZaMarket Journal: buying guides and Lusaka sellers',
+    description: 'Buying guides, stories about Lusaka sellers and what is new on ZaMarket.',
   })
   const [posts, setPosts] = useState(null)
   const [category, setCategory] = useState('all')
   useEffect(() => {
     supabase.rpc('blog_index', { p_limit: 200, p_offset: 0 })
-      .then(({ data, error }) => setPosts(error ? [] : (data || [])))
+      .then(({ data, error }) => setPosts(error || !Array.isArray(data) ? [] : data))
       .catch(() => setPosts([]))
   }, [])
   if (!posts) return <Loading shape="cards" />
@@ -176,9 +176,9 @@ export function BlogIndex() {
     <div className="stack journal-index journal-index-2">
       <div className="crumbs"><Link to="/">Home</Link><span>Journal</span></div>
       <header className="blog-head">
-        <span className="journal-eyebrow">THE JOURNAL <span aria-hidden="true">·</span> ZAMARKET</span>
+        
         <h1>The ZaMarket Journal</h1>
-        <p>Stories, guides and discoveries worth exploring. Get helpful buying advice, meet local businesses and find products you’ll love.</p>
+        <p>Buying guides, stories about the people who sell here, and what is new in Lusaka.</p>
       </header>
 
       {posts.length > 0 && <nav className="journal-category-nav" aria-label="Explore published Journal categories">

@@ -47,7 +47,7 @@ export default function GrowWithUs() {
     <section className="affiliate-hero">
       <div className="affiliate-glow" aria-hidden="true" />
       <div className="affiliate-hero-inner">
-        <p className="affiliate-eyebrow"><span /> ZAMARKET · FOR BUSINESSES IN LUSAKA</p>
+        <p className="affiliate-eyebrow">For businesses in Lusaka</p>
         <h1>We bring you customers. <em>We only earn when you sell.</em></h1>
         <p className="affiliate-intro">Marketing agencies charge every month, whether you sell or not. ZaMarket works the other way: we make the videos, share your products, contact customers and deliver, and you pay no joining fee and no monthly fee. You set the amount you receive for each item, and you get it in full every time it sells.</p>
         <div className="affiliate-actions"><Link to="/apply/vendor" className="affiliate-button affiliate-button-primary">Apply to sell <span aria-hidden="true">↗</span></Link><a href="#what-we-do" className="affiliate-button affiliate-button-outline">What we do for you</a></div>
@@ -57,7 +57,7 @@ export default function GrowWithUs() {
     </section>
 
     <section className="affiliate-section" id="what-we-do">
-      <div className="affiliate-heading"><span>EVERY WEEK</span><h2>What we do for your business.</h2><p>The work an agency would charge you for, done for the sellers on ZaMarket.</p></div>
+      <div className="affiliate-heading"><span>Every week</span><h2>What we do for your business.</h2><p>The work an agency would charge you for, done for the sellers on ZaMarket.</p></div>
       <div className="affiliate-feature-grid">{week.map(([i, t, d]) => <div className="affiliate-feature" key={i}><span>{i}</span><h3>{t}</h3><p>{d}</p></div>)}</div>
     </section>
 
@@ -86,6 +86,6 @@ export default function GrowWithUs() {
     </section>
 
     <section className="affiliate-section affiliate-faq"><div className="affiliate-heading"><span>GOOD TO KNOW</span><h2>Questions sellers ask us</h2></div><div>{faq.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div></section>
-    <section className="affiliate-final"><span className="affiliate-eyebrow">ZAMARKET · LUSAKA</span><h2>Let us bring you customers.</h2><p>No joining fee, no monthly fee, and every number shown to you. Apply, and we will be in touch to review your business.</p><Link to="/apply/vendor" className="affiliate-button affiliate-button-primary">Apply to sell <span aria-hidden="true">↗</span></Link></section>
+    <section className="affiliate-final"><h2>Let us bring you customers.</h2><p>No joining fee, no monthly fee, and every number shown to you. Apply, and we will be in touch to review your business.</p><Link to="/apply/vendor" className="affiliate-button affiliate-button-primary">Apply to sell <span aria-hidden="true">↗</span></Link></section>
   </div>
 }

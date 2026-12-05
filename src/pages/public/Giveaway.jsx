@@ -60,7 +60,7 @@ export function GiveawayList() {
   const past = (data || []).filter((g) => !live.includes(g))
   return <div className="gw-index">
     <header className="gw-index-hero">
-      <span className="gw-eyebrow"><Icon.gift /> ZAMARKET GIVEAWAYS</span>
+      <span className="gw-eyebrow">Giveaways</span>
       <h1>Something worth winning.</h1>
       <p>Real prizes from real businesses. Free to enter, with a draw recorded by the system.</p>
     </header>
@@ -267,7 +267,7 @@ export default function GiveawayPage() {
       <header className="gw-shelf-head">
         <div>
           <span className="gw-eyebrow">Browse while you&rsquo;re here</span>
-          <h2>{vendorOnly ? `From ${vendorName}` : 'More to discover on ZaMarket'}</h2>
+          <h2>{vendorOnly ? `From ${vendorName}` : 'More on ZaMarket'}</h2>
           <p>Live catalogue listings, at the price they are selling for today.</p>
         </div>
         <Link to={vendorOnly ? `/${encodeURIComponent(vendorSlug)}` : '/search'}>
@@ -1068,7 +1068,7 @@ function DidntWin({ slug, prizeValue = 0, prizeName = '', prizePhoto = null }) {
         <section className="gw-section" aria-label="Products you can share">
           <header className="gw-shelf-head">
             <div>
-              <span className="gw-eyebrow">Curated, not crowded</span>
+              <span className="gw-eyebrow">Chosen by us</span>
               <h2>Choose a product to share</h2>
               <p>Real listings at live prices, with the reward each one pays.</p>
             </div>

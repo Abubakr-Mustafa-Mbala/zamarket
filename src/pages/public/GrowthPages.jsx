@@ -263,22 +263,27 @@ export function CategoriesPage() {
     { to: '/search?type=vehicle', label: 'Vehicles', icon: <Icon.car />, n: counts._vehicle },
     { to: '/search?type=event', label: 'Events', icon: <Icon.ticket />, n: counts._event },
   ].filter((k) => k.n > 0)
+  // Only departments with something in them: a page of "Coming soon" tiles looks unfinished.
+  const liveDepartments = departments.filter((d) => counts[d.name])
 
   return (
     <div className="stack">
-      <div className="page-head"><div><h1>Explore ZaMarket</h1><p>Everything on the marketplace, by kind.</p></div></div>
-      <section className="stack-sm">
-        <h2>Shop</h2>
-        <div className="cat-grid">
-          {departments.map((d) => (
-            <Link key={d.name} to={`/search?cat=${encodeURIComponent(d.name)}`} className={`cat-tile ${counts[d.name] ? '' : 'empty'}`}>
-              <span className="cat-tile-icon">{d.icon}</span>
-              <span>{d.name}</span>
-              <em>{counts[d.name] ? `${counts[d.name]} item${counts[d.name] > 1 ? 's' : ''}` : 'Coming soon'}</em>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <div className="page-head"><div><h1>All categories</h1></div></div>
+      {liveDepartments.length > 0 && (
+        <section className="stack-sm">
+          <h2>Shop</h2>
+          <div className="cat-grid">
+            {liveDepartments.map((d) => (
+              <Link key={d.name} to={`/search?cat=${encodeURIComponent(d.name)}`} className="cat-tile">
+                <span className="cat-tile-icon">{d.icon}</span>
+                <span>{d.name}</span>
+                <em>{`${counts[d.name]} item${counts[d.name] > 1 ? 's' : ''}`}</em>
+              </Link>
+            ))}
+          </div>
+          <p className="small muted">More departments open as sellers join.</p>
+        </section>
+      )}
       {kinds.length > 0 && (
         <section className="stack-sm">
           <h2>Book and learn</h2>

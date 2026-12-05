@@ -7,7 +7,6 @@ const read = (path) => fs.readFileSync(new URL(path, import.meta.url), 'utf8')
 test('public Journal and articles expose editorial hierarchy without changing published article data', () => {
   const page = read('../src/pages/public/Blog.jsx')
   assert.match(page, /className="stack journal-index journal-index-2"/)
-  assert.match(page, /className="journal-eyebrow"/)
   assert.match(page, /className="post-overline"/)
   assert.match(page, /className="article"/)
   assert.match(page, /Shop the story/)

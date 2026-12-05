@@ -3257,6 +3257,15 @@ html[data-theme="light"] .zsv-grid .oc-action-btn {
 html[data-theme="light"] .zsv-category-photo {
     background: #ffffff
 }
+html[data-theme="light"] .shop .btn.primary, html[data-theme="light"] .shop .btn.buy, html[data-theme="light"] .shop .affiliate-button-primary {
+    background: #141416 !important;
+    border-color: #141416 !important;
+    color: #ffffff !important
+}
+html[data-theme="light"] .shop .btn.primary:hover, html[data-theme="light"] .shop .btn.buy:hover, html[data-theme="light"] .shop .affiliate-button-primary:hover {
+    background: #141416 !important;
+    border-color: #141416 !important
+}
 
 /* Hand-tuned light-mode details */
 html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { color-scheme: light; color: var(--ink); }

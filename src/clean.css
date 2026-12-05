@@ -82,3 +82,59 @@ body, .shop { font-family: var(--font); letter-spacing: 0; }
 
 /* Product photos: square, like the photos themselves, in a thin frame */
 .shop .oc-media { aspect-ratio: 1 / 1 !important; border: 1px solid var(--line) !important; }
+
+/* ---- Less "template", more shop ------------------------------------------
+   One deep violet, only on the main buttons. No pale lilac washes, glows or
+   pill highlights: active items are shown with a plain underline. */
+.shop .btn.primary, .shop .btn.buy, .shop .affiliate-button-primary {
+  background: #6d3df2 !important; border-color: #6d3df2 !important; color: #ffffff !important; box-shadow: none !important; background-image: none !important; }
+.shop .btn.primary:hover, .shop .btn.buy:hover, .shop .affiliate-button-primary:hover { background: #5b2fe0 !important; border-color: #5b2fe0 !important; }
+.shop .shop-search button { background: transparent !important; color: var(--ink) !important; border-left: 1px solid var(--line) !important; box-shadow: none !important; }
+
+/* Prices in the plain text colour, never lilac */
+.shop .vx-card-price, .shop .price-tag, .shop .listing-price, .shop .vx-price, .shop .oc-price, .shop .vx-row-price { color: var(--ink) !important; }
+
+/* Department links and bottom menu: underline, no coloured boxes */
+.shop .dept-strip a.on { background: transparent !important; box-shadow: none !important; color: var(--ink) !important; }
+.shop .dept-strip a.on::after { background: var(--ink) !important; height: 2px; border-radius: 0; }
+.shop .dept-strip a:active { background: transparent !important; }
+.shop .bottom-bar a.on { color: var(--ink) !important; }
+.shop .bottom-bar a.on .bb-icon, .shop .bottom-bar a:active .bb-icon { background: transparent !important; color: var(--ink) !important; padding: 0; }
+.shop .bottom-bar a.on::before { background: var(--ink) !important; border-radius: 0; }
+
+/* Motors: a plain page title instead of a coloured banner */
+.shop .vx-banner { background: none !important; border: 0 !important; box-shadow: none !important; min-height: 0 !important; padding: 8px 0 0 !important; display: block !important; }
+.shop .vx-banner::before, .shop .vx-banner::after { display: none !important; }
+.shop .vx-banner-car { display: none !important; }
+.shop .vx-banner h1 { font-size: 1.75rem; font-weight: 500; color: var(--ink); margin: 0; }
+.shop .vx-banner p { color: var(--muted); margin: 4px 0 0; }
+
+/* Information pages: sections separated by a thin line, not stacked boxes */
+.shop .about .card, .shop .about-cols > *, .shop .about-contact > *, .shop .about-cta > *, .shop .how-page .card, .shop .how-page section.card,
+.shop .how-steps > li, .shop .hp-grid > * {
+  background: transparent !important; border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important; box-shadow: none !important; padding: 24px 0 !important; }
+
+/* Affiliate and seller pages: one-colour headlines, quiet labels, plain step numbers */
+.shop .affiliate-eyebrow, .shop .affiliate-heading > span, .shop .affiliate-preview-label, .shop .journal-eyebrow, .shop .gw-eyebrow {
+  color: var(--muted) !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; font-size: .9rem !important; background: none !important; }
+.shop .affiliate-eyebrow > span:empty { display: none !important; }
+.shop .affiliate-hero h1 em, .shop .affiliate-hero-inner h1 em, .shop h1 em { color: inherit !important; font-style: normal !important; background: none !important; -webkit-text-fill-color: currentColor !important; }
+.shop .affiliate-hero h1, .shop .affiliate-hero-inner h1 { font-weight: 600 !important; letter-spacing: -0.02em !important; }
+.shop .affiliate-howto b { background: transparent !important; color: var(--ink) !important; border: 1px solid var(--line-strong) !important; box-shadow: none !important; }
+.shop .affiliate-metrics strong, .shop .affiliate-feature > span, .shop .affiliate-course-preview span, .shop .grow-numbers strong { color: var(--ink) !important; background: none !important; -webkit-text-fill-color: currentColor !important; }
+.shop .affiliate-button:not(.affiliate-button-primary) { background: transparent !important; border: 1px solid var(--line-strong) !important; color: var(--ink) !important; box-shadow: none !important; }
+
+/* Cards on the categories page: no icon tiles in coloured squares */
+.shop .cat-tile-icon { background: transparent !important; box-shadow: none !important; color: var(--ink) !important; }
+
+.shop .how-steps > li { padding: 20px 0 !important; }
+.shop .hs-icon { background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--muted) !important; }
+.shop .hs-num { background: transparent !important; color: var(--muted) !important; box-shadow: none !important; }
+.shop .vx-card-price, .shop .vx-card-price * { color: var(--ink) !important; }
+.shop .vx-viewall { color: var(--ink) !important; text-decoration: underline; text-underline-offset: 4px; }
+.shop .vx-viewall svg { display: none; }
+.shop .vx-btn.outline { border-color: var(--line-strong) !important; color: var(--ink) !important; background: transparent !important; }
+.shop .vx-banner { padding: 8px 16px 0 !important; }
+@media (min-width: 900px) { .shop .vx-banner { padding: 16px 0 0 !important; } }
+.shop .page-head h1, .shop .page-head h2 { font-family: var(--font) !important; font-weight: 500 !important; letter-spacing: -0.01em; }
+.shop .header-account svg, .shop .header-account-label svg { color: var(--ink) !important; }

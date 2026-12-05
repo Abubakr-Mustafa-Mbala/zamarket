@@ -21,7 +21,7 @@ test('giveaway page uses real public product photos and contains the entry journ
   assert.match(page, /Return for the result/)
   assert.match(page, /No purchase or social sharing is necessary/)
   assert.match(page, /public_products/)
-  assert.match(page, /More to discover on ZaMarket/)
+  assert.match(page, /More on ZaMarket/)
   assert.match(page, /offers\.map/)
   assert.match(page, /normal_price/)
 })

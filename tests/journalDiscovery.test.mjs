@@ -15,7 +15,8 @@ test('public article renderer supports both normal and mobile-pasted compact hea
 
 test('public Journal index has the new brand introduction', () => {
   const blog = read('../src/pages/public/Blog.jsx')
-  assert.match(blog, /Stories, guides and discoveries worth exploring/)
+  assert.match(blog, /Buying guides, stories about the people who sell here/)
+  assert.doesNotMatch(blog, /THE JOURNAL/)
   assert.doesNotMatch(blog, /What things cost in Lusaka, who actually sells them/)
   assert.match(blog, /const h = parseArticleHeading\(l\)/)
 })

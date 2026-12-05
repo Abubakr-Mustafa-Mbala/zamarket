@@ -210,7 +210,7 @@ export default async function handler(request, context) {
   } else if (parts[0] === 'blog') {
     if (parts.length === 1) {
       title = `ZaMarket Journal: local stories, guides and discoveries | ${SHOP}`
-      description = 'Discover local Zambian businesses, practical buying guides, and products worth exploring in the ZaMarket Journal.'
+      description = 'Buying guides, stories about Lusaka sellers and what is new on ZaMarket.'
       canonical = `${SITE}/blog`
       initialContent = fallback('Stories, guides and discoveries worth exploring', description, `${SITE}/blog`)
     } else if (parts.length === 2 && base && key) {
