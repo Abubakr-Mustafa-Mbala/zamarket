@@ -8,10 +8,10 @@ import '../../daily-hundred.css'
 // then make 100 reach-outs yourself. Customer Finder logs count by themselves.
 const POSTS = [['post_status', 'WhatsApp Status'], ['post_facebook', 'Facebook'], ['post_instagram', 'Instagram'], ['post_tiktok', 'TikTok'], ['post_youtube', 'YouTube Shorts']]
 const REACH = [
-  ['warm', 'People you know', 'A personal message: ask them to try the lunch, or to pass the menu to their office.'],
   ['calls', 'Calls to offices', 'Start with Business accounts → To do today.'],
   ['visits', 'Office visits', 'Walk in with the printed menu. Ask for whoever arranges staff lunch.'],
   ['dms', 'Messages to businesses', 'WhatsApp, Facebook or Instagram messages to offices and shops.'],
+  ['warm', 'Comments and replies', 'Reply to every comment and DM, and leave useful comments on Lusaka pages and groups.'],
 ]
 export const GOAL = 100
 
