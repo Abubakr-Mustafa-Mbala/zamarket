@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
+import { ThemeSync } from './lib/theme'
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { trackVisit } from './lib/traffic'
 import { PENDING, resumeTarget } from './lib/pendingApplication'
@@ -168,6 +169,8 @@ export default function App() {
     )
   }
   return (
+    <>
+    <ThemeSync />
     <Routes>
       <Route element={<PublicShell />}>
         <Route path="/" element={<Storefront />} />
@@ -292,5 +295,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }

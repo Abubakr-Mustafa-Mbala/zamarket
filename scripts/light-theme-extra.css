@@ -1,0 +1,6 @@
+
+/* Hand-tuned light-mode details */
+html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { color-scheme: light; color: var(--ink); }
+html[data-theme="light"] body { background: #ffffff; color: #1a1a1a; }
+html[data-theme="light"] .theme-toggle { color: #1a1a1a; }
+html[data-theme="light"] .wordmark-text b { color: #1a1a1a; }

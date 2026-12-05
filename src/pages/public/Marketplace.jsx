@@ -1,4 +1,5 @@
 import { OfferingPage } from './Offering'
+import { useTheme } from '../../lib/theme'
 import PageLinks from '../../components/PageLinks'
 import VendorStorefront, { anchorFor } from '../../components/storefront/VendorStorefront'
 import { Fragment, Suspense, useEffect, useMemo, useState, useRef } from 'react'
@@ -542,6 +543,21 @@ function BottomBar() {
   )
 }
 
+function ThemeToggle() {
+  const [theme, setTheme] = useTheme()
+  const light = theme === 'light'
+  return (
+    <button type="button" className="theme-toggle" onClick={() => setTheme(light ? 'dark' : 'light')}
+      aria-label={light ? 'Switch to dark mode' : 'Switch to light mode'} title={light ? 'Dark mode' : 'Light mode'}>
+      {light ? (
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
+      ) : (
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+      )}
+    </button>
+  )
+}
+
 export function PublicShell() {
   const DEPARTMENTS = useDepartments()
   const stocked = useStockedDepartments(DEPARTMENTS)
@@ -622,6 +638,7 @@ export function PublicShell() {
           <Link to={user ? home : '/login'} className="header-link">
             <span className="dt-big header-account-label"><Icon.user /> {!user ? 'Sign in' : home !== '/account' ? 'Dashboard' : 'Account'}</span>
           </Link>
+          <ThemeToggle />
           <Link to="/cart" className="header-cart" aria-label={`Cart, ${count} items`}>
             <Icon.cart />
             <span className="cart-count">{count}</span>

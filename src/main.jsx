@@ -15,6 +15,8 @@ import './studio-premium.css'
 import './ai-blog.css'
 import './journal-editorial.css'
 import './journal-v2.css'
+import './clean.css'
+import './light-theme.css'
 
 // Clear out anything an older version of the site left behind in this browser.
 // We cache nothing ourselves, so whatever is in there is wreckage.

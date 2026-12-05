@@ -1,0 +1,68 @@
+/* Clean shop layout, in the spirit of the big clothing stores: one calm font,
+   no boxes around products, photo then name then price, even spacing.
+   Applies in both dark and light mode. */
+:root { --font: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+body, .shop { font-family: var(--font); letter-spacing: 0; }
+.shop :where(h1, h2, h3) { font-family: var(--font); font-weight: 500; letter-spacing: -0.01em; }
+.shop .shelf-head h2 { font-family: var(--font); font-weight: 500; }
+.shop .home-market-head h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 500; }
+.shop .home-market-head p { color: var(--muted); max-width: 46ch; }
+
+/* Section heads: plain text, thin rule, no coloured bar */
+.shop .shelf-head { border-bottom: 0; padding-bottom: 0; margin-bottom: 16px; align-items: baseline; }
+.shop .shelf-head h2 { font-size: 1.25rem; padding-left: 0; border-left: 0; }
+.shop .shelf-head h2::before, .shop .shelf-head::before { display: none !important; content: none !important; }
+.shop .shelf-head a, .shop .home-see-all { color: var(--ink) !important; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; font-size: .9rem; }
+.shop .shelf-head a svg, .shop .home-see-all svg { display: none; }
+
+/* Product tiles: photo, name, price. Nothing else. */
+.shop .home-product-grid, .shop .product-grid { gap: 32px 16px !important; }
+.shop .oc, .shop .oc:hover { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; transform: none !important; padding: 0 !important; }
+.shop .oc-media { aspect-ratio: 4 / 5; border-radius: 2px !important; background: var(--coal) !important; overflow: hidden; }
+.shop .oc-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease; }
+.shop .oc:hover .oc-media img { transform: scale(1.03); }
+.shop .oc-body { padding: 12px 0 0 !important; gap: 4px !important; }
+.shop .oc-name { font-size: .95rem !important; font-weight: 400 !important; line-height: 1.35; color: var(--ink); }
+.shop .oc-row { gap: 8px; }
+.shop .oc-chip, .shop .oc-desc, .shop .oc-action-btn, .shop .oc-seller, .shop .oc-body > .tiny, .shop .oc-by { display: none !important; }
+.shop .oc-price, .shop .oc-price b, .shop .oc .price, .shop .oc-body .money { color: var(--ink) !important; font-size: .95rem !important; font-weight: 500 !important; }
+.shop .oc-price sup, .shop .oc-price small { font-size: .95rem !important; vertical-align: baseline; }
+.shop .oc-save { background: transparent !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; }
+
+/* Category rail: quiet text links */
+.shop .cat-rail .cat-icon { display: none; }
+.shop .cat-rail .cat, .shop .cat-rail a { min-width: 0; padding: 8px 0; margin-right: 24px; font-weight: 500; }
+
+/* Header: lighter, less crowded */
+.shop .shop-search { border-radius: 4px !important; }
+.shop .shop-search button { border-radius: 0 4px 4px 0 !important; }
+.shop .deliver-to, .shop .header-deliver, .shop .delivering { display: none !important; }
+
+/* Buttons: squarer, calmer */
+.btn { border-radius: 4px !important; font-weight: 600 !important; box-shadow: none !important; }
+.shop .trust-line, .shop .home-trust { border-radius: 4px !important; }
+
+/* Price: plain "K 200", no raised decimals */
+.shop .oc-price sup { display: none !important; }
+.shop .oc-price .oc-k { font-size: inherit !important; font-weight: 500 !important; margin-right: 2px; color: var(--ink) !important; }
+
+/* Save heart: small white circle, readable on any photo */
+.shop .oc-save, .shop .vx-card-heart { background: rgba(255,255,255,.92) !important; color: #1a1a1a !important; border: 0 !important; width: 32px !important; height: 32px !important; box-shadow: none !important; }
+.shop .oc-save svg, .shop .vx-card-heart svg { color: #1a1a1a !important; stroke: #1a1a1a; }
+
+/* Car tiles: same calm treatment as products */
+.shop .vx-card { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+.shop .vx-card-photo { border-radius: 2px !important; overflow: hidden; }
+.shop .vx-card-main { padding: 12px 0 0 !important; background: transparent !important; }
+.shop .vx-card-title { font-size: .95rem !important; font-weight: 400 !important; color: var(--ink) !important; }
+.shop .vx-card-price { color: var(--ink) !important; font-size: .95rem !important; font-weight: 500 !important; }
+.shop .vx-card-facts { color: var(--muted) !important; font-size: .82rem !important; }
+.shop .vx-card-facts svg { display: none; }
+.shop .vx-card-loc { display: none !important; }
+.shop .vx-card .chip, .shop .vx-card [class*="badge"] { background: transparent !important; border: 0 !important; color: var(--muted) !important; padding: 0 !important; font-weight: 400 !important; }
+
+.shop .oc-media { background: var(--coal-2) !important; }
+
+/* Light/dark switch in the shop header */
+.theme-toggle { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; flex: 0 0 40px; }
+.theme-toggle:hover, .theme-toggle:focus-visible { border-color: var(--line-strong); }
