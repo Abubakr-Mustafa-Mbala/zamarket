@@ -208,3 +208,17 @@
   .abm-sent-when { grid-column: 1; }
 }
 .abm-sent .abm-badge, .abm-sent .abm-stage { grid-area: auto; justify-self: start; }
+
+/* Emails sent: scheduler status */
+.abm-pool { display: grid; gap: 12px; border-left: 3px solid var(--ok, #58c79a); }
+.abm-pool.warn { border-left-color: var(--warn, #e0a94a); }
+.abm-pool.bad { border-left-color: var(--bad, #e8736b); }
+.abm-pool-head { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; }
+.abm-pool-head p { margin: 4px 0 0; }
+.abm-pool-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; background: var(--ok, #58c79a); }
+.abm-pool-dot.warn { background: var(--warn, #e0a94a); }
+.abm-pool-dot.bad { background: var(--bad, #e8736b); }
+.abm-pool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.abm-pool-grid > div { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
+.abm-pool-grid b { font-size: 1.3rem; }
+.abm-pool-grid span { font-size: .8rem; color: var(--muted); }

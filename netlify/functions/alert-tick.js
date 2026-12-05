@@ -131,6 +131,11 @@ export default async function alertTick() {
     try {
       // automatic first emails to offices (at most one per run, weekdays in office hours)
       try { out.outreach = await rest(base, service, 'rpc/abm_auto_email', { method: 'POST', body: '{}' }) } catch (e) { out.outreach = { error: String(e.message || e).slice(0, 200) } }
+      // a note on every run, so the Emails sent tab can show the scheduler is alive and why nothing went out
+      await rest(base, service, 'job_heartbeats?on_conflict=key', {
+        method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ key: 'office_emails', at: new Date().toISOString(), result: out.outreach }),
+      }).catch(() => {})
       const queue = await rest(base, service, 'email_outbox?select=*&sent_at=is.null&attempts=lt.5&order=id&limit=25')
       let sent = 0
       for (const m of queue || []) {

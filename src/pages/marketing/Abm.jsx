@@ -76,7 +76,7 @@ export default function Abm() {
   const [busy, setBusy] = useState('')
   const [add, setAdd] = useState({ name: '', website: '', phone: '', email: '', area: 'Lusaka', industry: '' })
   const { data, error, loading, reload } = useData(async () => {
-    const [a, p, acts, people, map, campaigns, team, sent] = await Promise.all([
+    const [a, p, acts, people, map, campaigns, team, sent, pool] = await Promise.all([
       supabase.from('business_accounts').select('*').order('score', { ascending: false }).limit(500),
       supabase.rpc('mk_abm_profiles'),
       supabase.from('account_activities').select('*').order('created_at', { ascending: false }).limit(300),
@@ -85,9 +85,10 @@ export default function Abm() {
       supabase.from('campaigns').select('id,name').eq('status', 'active').eq('goal', 'customers').order('name'),
       canAssign ? supabase.from('profiles').select('id,full_name').in('role', ['founder', 'ops', 'marketing']).order('full_name') : { data: [] },
       supabase.rpc('mk_outreach_emails', { p_days: 60 }),
+      supabase.rpc('mk_email_pool'),
     ])
     for (const x of [a, p, acts, campaigns, team]) if (x.error) throw new Error(/relation .* does not exist|schema cache/i.test(x.error.message) ? 'The acquisition database update is missing. Ask your administrator to apply SQL 57.' : x.error.message)
-    return { team: team.data || [], campaigns: campaigns.data || [], accounts: a.data || [], profiles: p.data || [], acts: acts.data || [], people: people.error ? [] : people.data || [], map: map.error ? null : map.data, sent: sent.error ? null : (Array.isArray(sent.data) ? sent.data : []) }
+    return { team: team.data || [], campaigns: campaigns.data || [], accounts: a.data || [], profiles: p.data || [], acts: acts.data || [], people: people.error ? [] : people.data || [], map: map.error ? null : map.data, sent: sent.error ? null : (Array.isArray(sent.data) ? sent.data : []), pool: pool.error ? null : pool.data }
   }, [canAssign])
   // a notification's link: open that business
   useOpenParam(!!data, (id) => { setTab('accounts'); setOpen(id) })
@@ -163,7 +164,7 @@ export default function Abm() {
         </>
       )}
 
-      {tab === 'emails' && <EmailsSent rows={data.sent} onOpen={(id) => { setTab('accounts'); setFilter('all'); setOpen(id) }} />}
+      {tab === 'emails' && <EmailsSent rows={data.sent} pool={data.pool} onOpen={(id) => { setTab('accounts'); setFilter('all'); setOpen(id) }} />}
 
       {tab === 'profiles' && (
         <div className="stack">
@@ -285,7 +286,58 @@ export default function Abm() {
 
 // Every email sent to an office: who, when, whether it went, and what happened next.
 const REPLY = { sent: 'No reply yet', follow_up: 'No reply yet', replied: 'Replied', meeting: 'Meeting', proposal: 'Proposal sent', won: 'Customer', lost: 'Lost', disqualified: 'Not a fit' }
-function EmailsSent({ rows, onOpen }) {
+// Is the scheduler running, and why is nothing going out? In plain words.
+export function emailStatus(pool, nowMs = Date.now()) {
+  if (!pool) return null
+  const last = pool.last_run ? new Date(pool.last_run).getTime() : null
+  const mins = last ? Math.round((nowMs - last) / 60000) : null
+  const alive = mins !== null && mins <= 15
+  const r = pool.last_result || {}
+  const prof = (pool.profiles || []).find((x) => x.on) || (pool.profiles || [])[0] || null
+  let tone = 'ok', head, why
+  if (mins === null) { tone = 'warn'; head = 'No check recorded yet'; why = 'The scheduler leaves a note every 2 minutes. If this stays empty for more than 15 minutes after the update, the scheduler is not running: check Netlify (billing, and Functions → alert-tick).' }
+  else if (!alive) { tone = 'bad'; head = `The scheduler last ran ${mins >= 120 ? `${Math.round(mins / 60)} hours` : `${mins} minutes`} ago`; why = 'It should run every 2 minutes, so it has stopped. Check Netlify: an unpaid invoice or a failed deploy stops scheduled functions. Open Netlify → Logs → Functions → alert-tick.' }
+  else if (r.error) { tone = 'bad'; head = 'The scheduler runs, but the email step fails'; why = `Error: ${r.error}` }
+  else if (!prof || !prof.on) { tone = 'warn'; head = 'Automatic emails are switched off'; why = 'Turn them on in the Profiles tab → Automatic emails.' }
+  else if (!pool.sending_hours) { head = 'Waiting for office hours'; why = 'Emails go out Monday to Friday, 08:00 to 16:00 Lusaka time, so they land when offices read them.' }
+  else if (prof.sent_today >= prof.per_day) { head = `Today's limit of ${prof.per_day} is reached`; why = 'More go out tomorrow from 08:00.' }
+  else if (!prof.ready) { tone = 'warn'; head = 'No new offices to email'; why = 'Every office that qualifies has already had its email. New ones are emailed as soon as one qualifies.' }
+  else { head = `Sending: ${prof.ready} office${prof.ready === 1 ? '' : 's'} waiting`; why = 'One email goes out every 2 minutes during office hours, up to the daily limit.' }
+  return { tone, head, why, mins, prof }
+}
+
+function EmailPool({ pool }) {
+  const st = emailStatus(pool)
+  if (!st) return <div className="card small muted">Run SQL 67 in Supabase to see whether the scheduler is running and why emails are or aren't going out.</div>
+  const p = st.prof
+  return (
+    <section className={`card abm-pool ${st.tone}`} aria-live="polite">
+      <div className="abm-pool-head">
+        <span className={`abm-pool-dot ${st.tone}`} aria-hidden="true" />
+        <div><b>{st.head}</b><p className="small muted">{st.why}</p></div>
+        <small className="muted">{st.mins === null ? '' : st.mins <= 1 ? 'Checked just now' : `Checked ${st.mins} min ago`}</small>
+      </div>
+      {p && (
+        <div className="abm-pool-grid">
+          <div><b>{p.ready}</b><span>ready to email now</span></div>
+          <div><b>{p.sent_today}</b><span>sent today of {p.per_day}</span></div>
+          <div><b>{p.emailed}</b><span>already emailed</span></div>
+          <div><b>{p.no_email}</b><span>right tier, no email address yet</span></div>
+          <div><b>{p.lower_tier}</b><span>have an email, but below tier {p.min_tier}</span></div>
+          <div><b>{p.unsubscribed}</b><span>unsubscribed</span></div>
+        </div>
+      )}
+      {p && !p.ready && p.ready_if_tier_3 > 0 && (
+        <p className="small">{p.ready_if_tier_3} more office{p.ready_if_tier_3 === 1 ? '' : 's'} would qualify if you also email tier 3: Profiles tab → Automatic emails → Change → Which offices: "All tiers".</p>
+      )}
+      {p && !p.ready && p.no_email > 0 && (
+        <p className="small">{p.no_email} good offices have no email address. Call them instead: they are in the Businesses tab, filter "Tier 1".</p>
+      )}
+    </section>
+  )
+}
+
+function EmailsSent({ rows, pool, onOpen }) {
   const [show, setShow] = useState('all')
   if (rows === null) return <div className="card small muted">Run SQL 61 in Supabase to see the emails sent to offices here.</div>
   const state = (r) => r.sent_at ? 'sent' : r.attempts >= 5 ? 'failed' : r.error ? 'retrying' : 'waiting'
@@ -301,6 +353,7 @@ function EmailsSent({ rows, onOpen }) {
   const list = rows.filter((r) => show === 'all' || (show === 'replied' ? replied(r) : show === 'call' ? (['sent', 'follow_up'].includes(r.stage) && r.follow_up_on && r.follow_up_on <= day) : show === 'problems' ? ['failed', 'retrying'].includes(state(r)) || r.opted_out : true))
   return (
     <div className="stack">
+      <EmailPool pool={pool} />
       <div className="abm-kpis">
         <div><span>Sent today</span><b>{counts.today}</b><small>of the daily limit</small></div>
         <div><span>Emails sent</span><b>{counts.sent}</b><small>last 60 days</small></div>
