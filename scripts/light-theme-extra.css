@@ -4,3 +4,5 @@ html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"
 html[data-theme="light"] body { background: #ffffff; color: #1a1a1a; }
 html[data-theme="light"] .theme-toggle { color: #1a1a1a; }
 html[data-theme="light"] .wordmark-text b { color: #1a1a1a; }
+/* The logo's white stroke would vanish on white: draw it near-black instead. */
+html[data-theme="light"] .brand-mark path[fill="#FAF9F6"] { fill: #141418; }
