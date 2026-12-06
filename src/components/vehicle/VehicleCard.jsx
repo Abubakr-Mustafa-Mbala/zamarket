@@ -63,7 +63,7 @@ export default function VehicleCard({ p, onAsk, compact = false }) {
       {!compact && !sold && (
         <div className="vx-card-actions">
           <Link to={to} className="vx-btn outline">View details</Link>
-          <a href={`${to}?ask=1`} className="vx-btn wa" onClick={ask}>{VI.whatsapp}{contact.whatsapp ? 'Ask on WhatsApp' : 'Ask about it'}</a>
+          <a href={`${to}?ask=1`} className="vx-btn wa" onClick={ask}>{VI.whatsapp}{contact.whatsapp ? 'WhatsApp' : 'Enquire'}</a>
         </div>
       )}
     </article>

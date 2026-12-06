@@ -30,9 +30,8 @@ test('the page leaves room so the last content is not hidden under two bars', ()
   assert.match(css, /\.pdp \{ padding-bottom: 150px; \}/)
 })
 
-test('only the homepage displays the category rail', () => {
-  // It pushed the price off the first screen of a phone.
-  assert.match(page, /pathname === '\/' && <CategoryRail \/>/)
+test('no category rail on any page (it pushed the price off a phone screen)', () => {
+  assert.doesNotMatch(page, /<CategoryRail \/>/)
 })
 
 test('the product photograph is shown at its own shape on a phone', () => {

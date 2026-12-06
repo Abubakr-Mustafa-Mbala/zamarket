@@ -25,6 +25,6 @@ test('top links are destinations, product departments appear only once on home',
   assert.match(nav, /'\/blog', 'Journal'/)
   assert.match(nav, /'\/sellers', 'Stores'/)
   assert.match(nav, /'\/search\?deals=1', "Today's deals"/)
-  assert.doesNotMatch(nav, /stocked\.map|search\?cat=/)
-  assert.match(src, /\{pathname === '\/' && <CategoryRail \/>\}/)
+  assert.match(nav, /stocked\.slice\(0, 4\)/)
+  assert.doesNotMatch(src, /<CategoryRail \/>/)
 })

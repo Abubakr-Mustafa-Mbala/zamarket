@@ -461,30 +461,6 @@ function fallbackSections(products) {
   return out
 }
 
-function CategoryRail() {
-  const DEPARTMENTS = useDepartments()
-  const stocked = useStockedDepartments(DEPARTMENTS)
-  const [sp] = useSearchParams()
-  const active = sp.get('cat')
-  return (
-    <nav className="cat-rail" aria-label="Categories">
-      <Link to="/search?deals=1" className={`cat ${sp.get('deals') ? 'on' : ''}`}>
-        <span className="cat-icon deals"><Icon.tag /></span>
-        <span>Today's deals</span>
-      </Link>
-      {stocked.slice(0, 5).map((d) => (
-        <Link key={d.name} to={`/search?cat=${encodeURIComponent(d.name)}`} className={`cat ${active === d.name ? 'on' : ''}`}>
-          <span className="cat-icon">{d.icon}</span>
-          <span>{d.name}</span>
-        </Link>
-      ))}
-      <Link to="/categories" className="cat">
-        <span className="cat-icon"><Icon.more /></span>
-        <span>More categories</span>
-      </Link>
-    </nav>
-  )
-}
 
 // The old footer was four full columns of links, which on a phone filled almost
 // the whole screen. Now it is one compact bar — the links sit in groups that are
@@ -673,7 +649,9 @@ export function PublicShell() {
         </div>
         <nav className="dept-strip" aria-label="Shopping departments">
           {[
+            ['/', 'Home', pathname === '/'],
             ['/search?deals=1', "Today's deals", pathname === '/search' && sp.get('deals') === '1'],
+            ...stocked.slice(0, 4).map((d) => [`/search?cat=${encodeURIComponent(d.name)}`, d.name, pathname === '/search' && sp.get('cat') === d.name]),
             ['/motors', 'Motors', pathname.startsWith('/motors')],
             ['/blog', 'Journal', pathname.startsWith('/blog')],
             ['/sellers', 'Stores', pathname.startsWith('/sellers')],
@@ -686,7 +664,6 @@ export function PublicShell() {
           pushed the price and the buy button off the first screen of a phone,
           so someone who tapped a product saw a photo and had to hunt for how
           to buy it. */}
-      {pathname === '/' && <CategoryRail />}
       <main className={pathname === '/affiliates' ? 'shop-main affiliate-shop-main' : 'shop-main'} id="market-main">
         {/* Only the page swaps; the header, search and nav stay put. */}
         {/* The boundary matters most here: without it a single failed page

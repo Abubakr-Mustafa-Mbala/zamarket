@@ -57,7 +57,6 @@ body, .shop { font-family: var(--font); letter-spacing: 0; }
 .shop .vx-card-title { font-size: .95rem !important; font-weight: 400 !important; color: var(--ink) !important; }
 .shop .vx-card-price { color: var(--ink) !important; font-size: .95rem !important; font-weight: 500 !important; }
 .shop .vx-card-facts { color: var(--muted) !important; font-size: .82rem !important; }
-.shop .vx-card-facts svg { display: none; }
 .shop .vx-card-loc { display: none !important; }
 .shop .vx-card .chip, .shop .vx-card [class*="badge"] { background: transparent !important; border: 0 !important; color: var(--muted) !important; padding: 0 !important; font-weight: 400 !important; }
 
@@ -227,3 +226,18 @@ a.mosaic-tile:hover img { transform: scale(1.03); }
 .cart-line-top { display: grid; grid-template-columns: 72px 1fr auto; gap: 14px; align-items: start; }
 .cart-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); background: #fff; display: block; }
 .cart-line-total { color: var(--price) !important; font-weight: 700; }
+
+/* ---- Showroom: car tiles laid out like a proper dealer site ------------- */
+.shop .vx-card-photo { aspect-ratio: 4 / 3 !important; border-radius: 12px !important; }
+.shop .vx-card-photo img { width: 100%; height: 100%; object-fit: cover; }
+.shop .vx-card-main { display: grid !important; gap: 8px !important; padding: 14px 4px 4px !important; }
+.shop .vx-card-title { font-size: 1rem !important; font-weight: 600 !important; line-height: 1.3 !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
+.shop .vx-card-price { display: flex !important; align-items: baseline !important; gap: 10px !important; flex-wrap: wrap; }
+.shop .vx-card-price b { font-size: 1.2rem !important; font-weight: 700 !important; letter-spacing: -0.01em; }
+.shop .vx-card-price em { background: none !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; font-size: .82rem !important; font-weight: 500 !important; color: var(--muted) !important; }
+.shop .vx-card-facts { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px 12px !important; padding-top: 10px; border-top: 1px solid var(--line); }
+.shop .vx-card-facts > span { display: flex !important; align-items: center; gap: 8px; font-size: .86rem !important; color: var(--ink-2) !important; min-width: 0; }
+.shop .vx-card-facts svg { display: inline-block !important; width: 17px !important; height: 17px !important; color: var(--muted) !important; flex: none; }
+.shop .vx-card-actions { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; padding: 12px 4px 4px !important; }
+.shop .vx-card-actions .vx-btn { min-width: 0; min-height: 42px !important; padding: 0 8px !important; font-size: .9rem !important; font-weight: 600 !important; white-space: nowrap; border-radius: 10px !important; }
+.shop .vx-card-actions .vx-btn svg { width: 18px; height: 18px; flex: none; }

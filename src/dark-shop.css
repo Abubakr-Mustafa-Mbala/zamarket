@@ -18,7 +18,7 @@ html:not([data-theme="light"]) .shop .oc, html:not([data-theme="light"]) .shop .
 html:not([data-theme="light"]) .shop .oc-media, html:not([data-theme="light"]) .shop .vx-card-photo { border:0 !important; border-radius:12px !important; overflow:hidden; background:#2C2C2E !important; }
 html:not([data-theme="light"]) .shop .oc-name, html:not([data-theme="light"]) .shop .vx-card-title { color:#fff !important; font-weight:600 !important; }
 html:not([data-theme="light"]) .shop :is(.oc-price,.vx-card-price,.price-tag,.listing-price,.vx-price) { color:#A78BFA !important; font-weight:700 !important; font-size:1.15rem !important; letter-spacing:-0.01em; }
-html:not([data-theme="light"]) .shop :is(h1,h2,h3,.shelf-head h2) { font-weight:700 !important; letter-spacing:-0.025em !important; color:#fff !important; }
+html:not([data-theme="light"]) .shop :is(h1,h2,h3,.shelf-head h2):not(.article *):not(.journal-reading-layout *):not(.journal-reading-sheet *) { font-weight:700 !important; letter-spacing:-0.025em !important; color:#fff !important; }
 html:not([data-theme="light"]) .home-hero { background:#1C1C1E; border:0 !important; border-radius:22px; padding:28px !important; }
 html:not([data-theme="light"]) .home-hero-copy h1 { font-size:clamp(2rem,3.4vw,2.8rem) !important; }
 html:not([data-theme="light"]) .mosaic-tile { border:0 !important; border-radius:14px !important; }
@@ -31,3 +31,29 @@ html:not([data-theme="light"]) .shop footer, html:not([data-theme="light"]) .sho
 html:not([data-theme="light"]) .shop .vx-card .chip { color:#30D158 !important; }
 html:not([data-theme="light"]) .shop .main-img { background:#1C1C1E !important; border:0 !important; border-radius:20px !important; box-shadow:none !important; }
 html:not([data-theme="light"]) .shop .thumbs button, html:not([data-theme="light"]) .shop .thumbs img { border-radius:10px !important; }
+/* Showroom */
+html:not([data-theme="light"]) .shop .vx-card-actions .vx-btn.outline { background:#2C2C2E !important; border:0 !important; color:#fff !important; }
+html:not([data-theme="light"]) .shop .vx-card-actions .vx-btn.wa { background:#1f3a2a !important; color:#4ADE80 !important; border:0 !important; }
+html:not([data-theme="light"]) .shop .vx-card-count { background:rgba(0,0,0,.6) !important; border-radius:8px !important; }
+
+/* Work areas (admin, seller, marketing): the same black and grey, violet
+   only on the main buttons. */
+.shell {
+  --black:#000; --coal:#1C1C1E; --coal-2:#2C2C2E; --coal-3:#3A3A3C; --paper:#1C1C1E; --surface:#000; --surface-2:#1C1C1E;
+  --ink:#FFFFFF; --ink-2:#EBEBF5; --muted:#8E8E93; --line:#2C2C2E; --line-strong:#3A3A3C;
+  --brass-soft:#2C2C2E; --copper-soft:#2C2C2E; --mint:#2C2C2E; --green-soft:#2C2C2E;
+  background:#000 !important;
+}
+body:has(.shell) { background:#000 !important; }
+.shell :is(.sidenav, .topbar, .main, .content) { background:#000 !important; }
+.shell .sidenav { border-right:1px solid #1C1C1E !important; }
+.shell .topbar { border-bottom:1px solid #1C1C1E !important; box-shadow:none !important; }
+.shell .workspace-mark { background:#2C2C2E !important; color:#fff !important; box-shadow:none !important; border-radius:12px !important; }
+.shell .sidenav-links a.active, .shell .sidenav a.active { background:#1C1C1E !important; border-color:transparent !important; color:#fff !important; box-shadow:none !important; }
+.shell .sidenav-links a.active .nav-icon { color:#fff !important; }
+.shell .card { background:#1C1C1E !important; border:0 !important; border-radius:18px !important; box-shadow:none !important; }
+.shell :is(input, select, textarea) { background:#2C2C2E !important; border:0 !important; border-radius:10px !important; color:#fff !important; }
+.shell .segmented button.on, .shell .segmented .on, .shell .mode-switch .on { background:#3A3A3C !important; color:#fff !important; box-shadow:none !important; }
+.shell .btn:not(.primary) { background:#2C2C2E !important; border-color:transparent !important; color:#fff !important; }
+.shell .btn.primary { background:#7c5cff !important; border-color:#7c5cff !important; color:#fff !important; box-shadow:none !important; }
+.shell :is(.chip, .pill, .tag, .badge) { background:#2C2C2E !important; border-color:transparent !important; color:#EBEBF5 !important; }

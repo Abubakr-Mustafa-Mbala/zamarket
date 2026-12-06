@@ -74,8 +74,9 @@ test('the application page keeps its honest statements', () => {
   assert.doesNotMatch(apply, /within \d+ (hours|days)|same day|instantly approved/i)
 })
 
-test('the category rail stays only on the homepage', () => {
-  assert.match(read('src/pages/public/Marketplace.jsx'), /pathname === '\/' && <CategoryRail \/>/)
+test('one menu row: no second category rail, Home is in the menu', () => {
+  assert.doesNotMatch(read('src/pages/public/Marketplace.jsx'), /<CategoryRail \/>/)
+  assert.match(read('src/pages/public/Marketplace.jsx'), /\['\/', 'Home', pathname === '\/'\]/)
 })
 
 test('a new seller with no figures yet still gets a dashboard', () => {
