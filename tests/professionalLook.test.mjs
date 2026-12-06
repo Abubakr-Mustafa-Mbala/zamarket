@@ -81,23 +81,22 @@ test('home page speaks plainly', () => {
   assert.match(m + get('src/components/Showcase.jsx'), /Lusaka's local marketplace/)
 })
 
-test('the openings show the whole marketplace, never one seller', async () => {
+test('the openings show the whole marketplace, never one seller', () => {
   const s = get('src/components/Showcase.jsx')
-  assert.doesNotMatch(s, /meal_deals|lunch/i)
-  const { pickMosaic } = await import('../src/components/Showcase.jsx').catch(() => ({}))
-  if (!pickMosaic) return
+  assert.doesNotMatch(s, /meal_deals/)
 })
 
-test('the opening mixes sellers and kinds of things', () => {
+test('the opening: your chosen photos first, else mixed sellers and kinds, food last', () => {
   const src = get('src/components/Showcase.jsx')
-  const body = src.slice(src.indexOf('export function pickMosaic'), src.indexOf('// For pages that do not already have the catalogue'))
-  const pick = new Function(body.replace('export function pickMosaic', 'return function pickMosaic'))()
+  const body = src.slice(src.indexOf('const isFood'), src.indexOf('// For pages that do not already have the catalogue'))
+  const pick = new Function(`${body.replace('export function pickMosaic', 'function pickMosaic')}; return pickMosaic`)()
   const ps = [
-    { id: 1, vendor_id: 'a', offering_type: 'vehicle', images: ['1'] },
-    { id: 2, vendor_id: 'b', offering_type: 'vehicle', images: ['2'] },
-    { id: 3, vendor_id: 'c', category: 'Food & cakes', images: ['3'] },
-    { id: 4, vendor_id: 'd', category: 'Fashion', images: ['4'] },
-    { id: 5, vendor_id: 'a', category: 'Fashion', images: [] },
+    { id: 1, slug: 'hilux', vendor_id: 'a', offering_type: 'vehicle', images: ['1'] },
+    { id: 2, slug: 'rav4', vendor_id: 'b', offering_type: 'vehicle', images: ['2'] },
+    { id: 3, slug: 'pizza', vendor_id: 'c', category: 'Food & cakes', images: ['3'] },
+    { id: 4, slug: 'dress', vendor_id: 'd', category: 'Fashion', images: ['4'] },
+    { id: 5, slug: 'nophoto', vendor_id: 'e', category: 'Fashion', images: [] },
   ]
-  assert.deepEqual(pick(ps).map((p) => p.id), [1, 3, 4, 2])
+  assert.deepEqual(pick(ps, 4).map((p) => p.id), [1, 4, 2, 3])
+  assert.deepEqual(pick(ps, 3, ['pizza', 'rav4']).map((p) => p.id), [3, 2, 4])
 })

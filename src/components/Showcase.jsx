@@ -5,21 +5,40 @@ import { supabase } from '../lib/supabase'
 // Real product photos from the marketplace as a whole: one per seller where
 // possible, so the opening shows ZaMarket, never one shop. Nothing is made up;
 // with no photos yet, nothing is shown.
-export function pickMosaic(products = [], n = 4) {
-  const withPhoto = (Array.isArray(products) ? products : []).filter((p) => Array.isArray(p?.images) && p.images[0])
+// The slugs the founder chose in Settings → Home page (product links,
+// separated by commas or new lines).
+export function chosenSlugs(setting) {
+  return String(setting || '').split(/[\s,]+/).map((x) => {
+    const m = x.match(/\/p\/([^/?#\s]+)/)
+    return decodeURIComponent(m ? m[1] : x).trim()
+  }).filter(Boolean)
+}
+
+const isFood = (p) => /food|cake|lunch|meal|bak/i.test(`${p.category || ''} ${p.vendor_category || ''}`)
+
+export function pickMosaic(products = [], n = 3, chosen = []) {
+  const all = (Array.isArray(products) ? products : []).filter((p) => Array.isArray(p?.images) && p.images[0])
   const out = []
+  // 1. Exactly what the founder chose, in that order.
+  for (const slug of chosen) {
+    const p = all.find((x) => x.slug === slug)
+    if (p && !out.includes(p)) out.push(p)
+    if (out.length === n) return out
+  }
   const seller = (p) => p.vendor_id || p.vendor_name || p.id
   const kind = (p) => (p.offering_type === 'vehicle' ? 'vehicle' : p.category || p.offering_type || 'other')
-  // First pass: a different seller AND a different kind of thing each time,
-  // so the opening shows the range (a car, a cake, clothes…), not four cars.
-  // Then relax: different sellers, then anything left.
+  // 2. Otherwise the site chooses: a different seller and a different kind of
+  //    thing each time. Food photos only if nothing else is left: a phone
+  //    photo of food rarely looks as good at this size as a car or a product.
+  const nonFood = all.filter((p) => !isFood(p))
   const passes = [
-    (p) => !out.some((q) => seller(q) === seller(p) || kind(q) === kind(p)),
-    (p) => !out.some((q) => seller(q) === seller(p)),
-    (p) => !out.includes(p),
+    [nonFood, (p) => !out.some((q) => seller(q) === seller(p) || kind(q) === kind(p))],
+    [nonFood, (p) => !out.some((q) => seller(q) === seller(p))],
+    [nonFood, () => true],
+    [all, () => true],
   ]
-  for (const ok of passes) {
-    for (const p of withPhoto) {
+  for (const [list, ok] of passes) {
+    for (const p of list) {
       if (out.length === n) return out
       if (!out.includes(p) && ok(p)) out.push(p)
     }
@@ -28,16 +47,17 @@ export function pickMosaic(products = [], n = 4) {
 }
 
 // For pages that do not already have the catalogue (the sign-in page).
-export function useShowcase() {
+export function useShowcase(chosen = []) {
   const [photos, setPhotos] = useState([])
+  const key = chosen.join(',')
   useEffect(() => {
     let alive = true
-    supabase.from('public_products').select('id,slug,name,images,vendor_id,vendor_name')
-      .order('created_at', { ascending: false }).limit(40)
-      .then(({ data }) => { if (alive) setPhotos(pickMosaic(data)) })
+    supabase.from('public_products').select('id,slug,name,images,category,offering_type,vendor_id,vendor_name')
+      .order('created_at', { ascending: false }).limit(60)
+      .then(({ data }) => { if (alive) setPhotos(pickMosaic(data, 4, key ? key.split(',') : [])) })
       .catch(() => {})
     return () => { alive = false }
-  }, [])
+  }, [key])
   return photos
 }
 

@@ -6,7 +6,7 @@ import { useAuth } from '../../lib/auth'
 import { Field, Input, Select, useToast, Loading } from '../../components/ui'
 import PasswordField from '../../components/PasswordField'
 import BrandMark from '../../components/BrandMark'
-import { useShowcase, ShowcasePanel } from '../../components/Showcase'
+import { useShowcase, ShowcasePanel, chosenSlugs } from '../../components/Showcase'
 import { useDepartments } from '../../lib/departments'
 import { recruitmentAttribution } from '../../lib/affiliateRecruitment'
 import { trackApplication } from '../../lib/analytics'
@@ -190,7 +190,8 @@ export function Login() {
 // Full-screen sign-in: the form on the left, a real photo of what ZaMarket
 // sells on the right. On phones the photo steps aside and the form is the page.
 export function AuthLayout({ children }) {
-  const photos = useShowcase()
+  const { settings } = useAuth()
+  const photos = useShowcase(chosenSlugs(settings?.home_photos))
   return (
     <div className="auth-split">
       <main className="auth-side">

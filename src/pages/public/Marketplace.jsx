@@ -24,7 +24,7 @@ import { commissionLabel } from '../../lib/economics'
 import PromoKit from '../../components/PromoKit'
 import PhotoViewer from '../../components/PhotoViewer'
 import LunchPromo from '../../components/LunchPromo'
-import { pickMosaic, HomeHero } from '../../components/Showcase'
+import { pickMosaic, chosenSlugs, HomeHero } from '../../components/Showcase'
 import OfferHighlights from '../../components/OfferHighlights'
 import VehicleCard from '../../components/vehicle/VehicleCard'
 import TrustPanel from '../../components/TrustPanel'
@@ -733,6 +733,7 @@ export function Storefront() {
   const DEPARTMENTS = useDepartments()
   const { data, error, errorRef, retry } = useCatalogue()
   const { ref } = useCart()
+  const { settings: siteSettings } = useAuth()
   const counts = useMemo(() => {
     const m = {}
     for (const p of data?.products || []) m[p.category] = (m[p.category] || 0) + 1
@@ -772,7 +773,7 @@ export function Storefront() {
 
   return (
     <div className="home">
-      <HomeHero photos={pickMosaic([...picked, ...products])} />
+      <HomeHero photos={pickMosaic([...picked, ...products], 3, chosenSlugs(siteSettings?.home_photos))} />
       {ref && <p className="tiny hero-ref">You arrived through an affiliate link. Your purchase can credit the affiliate.</p>}
       {products.length === 0 ? <><OpeningSoon /><JournalHighlights /></> : (
         <>

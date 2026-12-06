@@ -214,6 +214,13 @@ const GROUPS = [
     ],
   },
   {
+    title: 'Home page',
+    note: 'The top of the home page and the sign-in page show three product photos from ZaMarket.',
+    fields: [
+      { key: 'home_photos', label: 'Products shown at the top', type: 'text', help: 'Paste up to 3 product links, separated by commas, e.g. zamarket.shop/p/2016-land-rover-discovery, zamarket.shop/p/…. Pick your best, brightest photos. Leave empty and the site picks cars and products from different sellers by itself.' },
+    ],
+  },
+  {
     title: 'Your business',
     note: 'Used on receipts and messages to customers.',
     fields: [

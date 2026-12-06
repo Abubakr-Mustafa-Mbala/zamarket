@@ -169,27 +169,26 @@ body, .shop { font-family: var(--font); letter-spacing: 0; }
   .auth-form { padding: 32px 0; margin: 0 auto auto; }
 }
 
-/* ---- Home: what ZaMarket is, beside real photos from different sellers ---- */
-.home-hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: center; padding: 32px 0 48px; border-bottom: 1px solid var(--line); margin-bottom: 40px; }
-.home-hero-copy { display: grid; gap: 16px; max-width: 480px; }
-.home-hero-copy h1 { font-family: var(--font); font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 600; letter-spacing: -0.025em; line-height: 1.05; margin: 0; color: var(--ink); }
-.home-hero-copy p { margin: 0; color: var(--muted); font-size: 1.05rem; line-height: 1.55; }
-.home-hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
-.home-hero-ctas .btn { min-height: 48px; padding: 0 24px; border-radius: 4px !important; }
-.mosaic { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.mosaic-tile { display: block; aspect-ratio: 1 / 1; overflow: hidden; border: 1px solid var(--line); border-radius: 2px; background: #ffffff; }
+/* ---- Home: what ZaMarket is, beside three real photos — compact ---- */
+.home-hero { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: 40px; align-items: center; padding: 24px 0 32px; border-bottom: 1px solid var(--line); margin-bottom: 32px; }
+.home-hero-copy { display: grid; gap: 12px; max-width: 440px; }
+.home-hero-copy h1 { font-family: var(--font); font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; margin: 0; color: var(--ink); }
+.home-hero-copy p { margin: 0; color: var(--muted); font-size: 1rem; line-height: 1.55; }
+.home-hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.home-hero-ctas .btn { min-height: 44px; padding: 0 20px; border-radius: 4px !important; }
+.mosaic { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.mosaic-tile { display: block; aspect-ratio: 4 / 5; overflow: hidden; border: 1px solid var(--line); border-radius: 2px; background: #ffffff; }
 .mosaic-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
 a.mosaic-tile:hover img { transform: scale(1.03); }
-.mosaic.n1 { grid-template-columns: 1fr; }
-.mosaic.n3 .mosaic-tile:first-child { grid-row: span 2; aspect-ratio: auto; }
+.mosaic.n1 { grid-template-columns: minmax(0, 1fr); max-width: 320px; margin-left: auto; }
+.mosaic.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.home-hero .mosaic { max-height: 340px; }
 @media (max-width: 760px) {
-  .home-hero { grid-template-columns: 1fr; gap: 24px; padding: 16px 0 32px; margin-bottom: 32px; }
+  .home-hero { grid-template-columns: 1fr; gap: 20px; padding: 12px 0 24px; margin-bottom: 24px; }
   .mosaic { gap: 8px; }
 }
-.home .home-market-head { display: none; }
 /* Sign-in: the same photos fill the right half */
-.auth-photo .mosaic { position: absolute; inset: 0; gap: 2px; grid-auto-rows: 1fr; background: var(--black); }
+.auth-photo .mosaic { position: absolute; inset: 0; gap: 2px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; background: var(--black); max-height: none; }
 .auth-photo .mosaic-tile { aspect-ratio: auto; border: 0; border-radius: 0; }
 .home-market-head h2 { font-family: var(--font); font-weight: 500; font-size: 1.4rem; margin: 0 0 4px; }
 .auth-side a:not(.btn):not(.auth-brand) { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 760px) { .home-hero .mosaic .mosaic-tile:nth-child(n+3) { display: none; } }
