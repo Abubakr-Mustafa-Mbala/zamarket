@@ -30,13 +30,8 @@ export function safeNext(value) {
   } catch { return '' }
 }
 
-export function homeFor(role) {
-  if (role === 'marketing') return '/admin/marketing/inquiries'
-  if (['founder', 'ops', 'finance', 'delivery'].includes(role)) return '/admin'
-  if (role === 'reseller') return '/sell'
-  if (role === 'vendor') return '/vendor'
-  return '/account'
-}
+import { homeFor } from '../../lib/homeFor'
+export { homeFor }
 
 export function Login() {
   const { user, role, loading } = useAuth()

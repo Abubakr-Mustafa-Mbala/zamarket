@@ -5,13 +5,24 @@ import { trackVisit } from './lib/traffic'
 import { PENDING, resumeTarget } from './lib/pendingApplication'
 import { useAuth } from './lib/auth'
 import { configured } from './lib/supabase'
-import Shell from './components/Shell'
 import ErrorBoundary from './components/ErrorBoundary'
 import { Loading } from './components/ui'
 import { PublicShell, Storefront, ProductPage, ReferralCapture, StorePage, SearchPage, SellersPage, GoLink } from './pages/public/Marketplace'
-import { Cart, Checkout, OrderConfirmed, ReviewPage } from './pages/public/Checkout'
-import { Login, Account, ResetPassword, Apply, homeFor } from './pages/public/Auth'
+import { homeFor } from './lib/homeFor'
 const named = (loader, name) => lazy(() => loader().then((m) => ({ default: m[name] })))
+// Checkout, sign-in and the work areas load when they are opened, so the
+// shop itself starts faster.
+const checkoutPages = () => import('./pages/public/Checkout')
+const authPages = () => import('./pages/public/Auth')
+const Cart = named(checkoutPages, 'Cart')
+const Checkout = named(checkoutPages, 'Checkout')
+const OrderConfirmed = named(checkoutPages, 'OrderConfirmed')
+const ReviewPage = named(checkoutPages, 'ReviewPage')
+const Login = named(authPages, 'Login')
+const Account = named(authPages, 'Account')
+const ResetPassword = named(authPages, 'ResetPassword')
+const Apply = named(authPages, 'Apply')
+const Shell = lazy(() => import('./components/Shell'))
 const adminOrders = () => import('./pages/admin/Orders')
 const adminStock = () => import('./pages/admin/Stock')
 const adminPeople = () => import('./pages/admin/Customers')
@@ -171,6 +182,7 @@ export default function App() {
   return (
     <>
     <ThemeSync />
+    <Suspense fallback={<Loading />}>
     <Routes>
       <Route element={<PublicShell />}>
         <Route path="/" element={<Storefront />} />
@@ -295,6 +307,7 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
     </>
   )
 }

@@ -4,7 +4,7 @@ import { money } from '../../lib/format'
 import { Modal, useToast } from '../ui'
 import { vehicleOf, vehiclePostText } from '../../lib/vehicle'
 import { VI } from './icons'
-import ShareProduct from '../ShareProduct'
+import ShareProduct from '../ShareProductLazy'
 
 const photosOf = (p) => (Array.isArray(p?.images) ? p.images : []).filter((s) => typeof s === 'string' && /^https?:\/\//i.test(s))
 const fileName = (title, i) => `${String(title || 'vehicle').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}-${i + 1}.jpg`

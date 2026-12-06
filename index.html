@@ -3,9 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0E1013" />
+    <meta name="theme-color" content="#090b12" />
     <!-- Critical background prevents the browser's white paint between page and JS/CSS loads. -->
-    <style>html,body,#root{margin:0;min-height:100%;background:#0E1013;color:#EDEFF2;color-scheme:dark}html{background-color:#0E1013}#root{min-height:100vh}</style>
+    <style>html,body,#root{margin:0;min-height:100%;background:#090b12;color:#EDEFF2;color-scheme:dark}#root{min-height:100vh}
+html[data-theme=light],html[data-theme=light] body,html[data-theme=light] #root{background:#fff;color:#111;color-scheme:light}
+#boot{position:fixed;inset:0;z-index:9999;background:#090b12;font-family:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;transition:opacity .2s}
+html[data-theme=light] #boot{background:#fff}
+#boot .b-bar{height:64px;display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid #22263a;background:#10121c}
+html[data-theme=light] #boot .b-bar{background:#fff;border-color:#e5e5e5}
+html[data-theme=light] #boot .b-cream{fill:#141418}
+#boot .b-name{font-weight:700;font-size:20px;letter-spacing:-.01em;color:#EDEFF2}html[data-theme=light] #boot .b-name{color:#111}
+#boot .b-search{flex:1;max-width:760px;height:40px;border-radius:6px;background:#161927;margin-left:24px}html[data-theme=light] #boot .b-search{background:#f3f3f3}
+#boot .b-main{max-width:1240px;margin:0 auto;padding:32px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+#boot .b-tile{aspect-ratio:1;border-radius:2px;background:#151722;animation:bp 1.2s ease-in-out infinite alternate}html[data-theme=light] #boot .b-tile{background:#f2f2f2}
+@keyframes bp{to{opacity:.55}}@media(prefers-reduced-motion:reduce){#boot .b-tile{animation:none}}
+@media(max-width:640px){#boot .b-search{display:none}#boot .b-main{grid-template-columns:1fr 1fr}}
+#root>.seo-fallback{max-width:760px;margin:0 auto;padding:96px 24px;font-family:'DM Sans',system-ui,sans-serif}</style>
     <title>ZaMarket — Shop Online in Lusaka, Zambia</title>
     <meta name="description" content="Shop products and services from local sellers in Lusaka, Zambia. Phones, fashion, home essentials, food and more on ZaMarket." />
     <link rel="canonical" href="https://zamarket.shop/" />
@@ -22,11 +35,12 @@
     <meta name="apple-mobile-web-app-title" content="ZaMarket" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
+    <script>try{if(localStorage.getItem('zm-theme')==='light'&&!/^\/(admin|vendor|sell|marketing)(\/|$)/.test(location.pathname))document.documentElement.dataset.theme='light'}catch(e){}</script>
   </head>
   <body>
+    <div id="boot" aria-hidden="true"><div class="b-bar"><svg class="b-mark" width="30" height="30" viewBox="235.7 175.7 597.4 597.4"><g transform="translate(80.000 314.286) scale(0.879121)"><path class="b-cream" fill="#FAF9F6" fill-rule="evenodd" d="M68,376 73,376 101,366 157,351 197,344 221,335 255,325 318,311 369,303 418,298 469,295 515,295 555,245 564,238 571,239 579,247 653,335 660,340 668,342 684,342 741,347 793,354 853,366 888,376 896,376 856,357 806,337 748,318 722,312 611,181 599,169 581,161 551,161 541,164 528,172 453,266 445,273 435,277 420,279 384,281 369,280 578,25 582,18 328,18 318,21 310,26 268,79 251,103 277,94 327,84 435,83 439,85 258,300 218,310 166,328 126,345Z"/><path fill="#9432F4" fill-rule="evenodd" d="M637,341 615,315 555,311 461,311 426,313 340,323 274,337 227,352 207,360 175,376 185,376 223,364 268,354 319,346 378,340 457,336 530,336Z M714,18 619,18 612,21 527,125 613,126 621,125 632,120 639,114Z"/></g></svg><span class="b-name">ZaMarket</span><span class="b-search"></span></div><div class="b-main"><i class="b-tile"></i><i class="b-tile"></i><i class="b-tile"></i><i class="b-tile"></i><i class="b-tile"></i><i class="b-tile"></i></div></div>
     <div id="root"></div>
-    <script>try{if(localStorage.getItem('zm-theme')==='light'&&!/^\/(admin|vendor|sell|marketing)(\/|$)/.test(location.pathname))document.documentElement.dataset.theme='light'}catch(e){}</script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { DEAL_COLS } from '../pages/public/Lunch'
+import { DEAL_COLS } from '../lib/dealCols'
 import { StoreRequestForm } from './StoreRequest'
 
 // A seller's special offers as round highlights on their store, like on an

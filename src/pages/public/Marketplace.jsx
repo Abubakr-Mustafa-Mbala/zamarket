@@ -2,7 +2,7 @@ import { OfferingPage } from './Offering'
 import { useTheme } from '../../lib/theme'
 import PageLinks from '../../components/PageLinks'
 import VendorStorefront, { anchorFor } from '../../components/storefront/VendorStorefront'
-import { Fragment, Suspense, useEffect, useMemo, useState, useRef } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useMemo, useState, useRef } from 'react'
 import { Link, useParams, useNavigate, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { track } from '../../lib/traffic'
@@ -21,7 +21,6 @@ import { iconFor } from '../../lib/categories'
 import { useDepartments, useShopInfo, isFood } from '../../lib/departments'
 import { payLine } from '../../lib/paymentWords'
 import { commissionLabel } from '../../lib/economics'
-import PromoKit from '../../components/PromoKit'
 import PhotoViewer from '../../components/PhotoViewer'
 import LunchPromo from '../../components/LunchPromo'
 import { pickMosaic, chosenSlugs, HomeHero } from '../../components/Showcase'
@@ -34,17 +33,41 @@ import { detectChannel, rememberChannel } from '../../lib/channel'
 import { frontPageOrder, departmentShelves, justAdded, pickedForFront } from '../../lib/frontPage'
 import { startTracking, trackPage, trackViewItem, trackAddToCart } from '../../lib/analytics'
 import { useSeo, productSeo } from '../../lib/seo'
-import ShareProduct from '../../components/ShareProduct'
-import ShareStore from '../../components/ShareStore'
 import { productRelevance } from '../../lib/productDiscovery'
 import { productShareUrl } from '../../lib/affiliateLinks'
 import { fetchCataloguePages } from '../../lib/paginatedCatalogue'
+
+// Poster and sharing tools are heavy (QR codes, image drawing); they load the
+// moment someone opens them, not with every page.
+const PromoKit = lazy(() => import('../../components/PromoKit'))
+const ShareProduct = lazy(() => import('../../components/ShareProduct'))
+const ShareStore = lazy(() => import('../../components/ShareStore'))
 
 // ---------- shared catalogue loader ----------
 // Cache successful reads briefly; never cache a failed/partial response as an
 // empty marketplace. A shared in-flight promise avoids duplicate requests.
 const CATALOGUE_TTL_MS = 5 * 60 * 1000
-let catalogueCache = null
+// The last catalogue this browser saw is kept on the phone, so a returning
+// visitor sees the shop at once while a fresh copy loads quietly behind it.
+const SAVED_KEY = 'zm-catalogue-v1'
+const SAVED_MAX_AGE_MS = 12 * 60 * 60 * 1000
+function readSavedCatalogue() {
+  try {
+    const raw = localStorage.getItem(SAVED_KEY)
+    if (!raw) return null
+    const saved = JSON.parse(raw)
+    if (!saved?.data?.products || Date.now() - saved.at > SAVED_MAX_AGE_MS) return null
+    return saved.data
+  } catch { return null }
+}
+function saveCatalogue(data) {
+  try {
+    const raw = JSON.stringify({ at: Date.now(), data })
+    if (raw.length < 3_000_000) localStorage.setItem(SAVED_KEY, raw)
+  } catch { /* storage full or private mode: the shop still works */ }
+}
+let catalogueCache = readSavedCatalogue()
+// 0 = treat the saved copy as stale, so a fresh one is always fetched once
 let catalogueFetchedAt = 0
 let catalogueRequest = null
 const catalogueListeners = new Set()
@@ -104,6 +127,7 @@ async function loadCatalogue({ force = false } = {}) {
     }
     catalogueCache = { products, offersBy, vendors }
     catalogueFetchedAt = Date.now()
+    saveCatalogue(catalogueCache)
     publishCatalogue(catalogueCache)
     return catalogueCache
   })().finally(() => { catalogueRequest = null })
@@ -120,7 +144,8 @@ function useCatalogue() {
     const update = (value) => { if (active) { setData(value); setError('') } }
     catalogueListeners.add(update)
     loadCatalogue({ force: attempt > 0 }).then(update).catch((e) => {
-      if (active) {
+      // With a saved copy on the phone, a failed refresh keeps showing it.
+      if (active && !catalogueCache?.products) {
         console.error('Catalogue request failed:', e)
         // Customers never see the technical message, only a short reference
         // (a database code, or NET for a dropped connection) that tells the
@@ -1137,7 +1162,7 @@ function AffiliateBar({ p }) {
         <button className="btn sm" onClick={copy}>Copy link</button>
         <button className="btn sm primary" onClick={() => setOpen(true)}>Create promotion</button>
       </div>
-      {open && <PromoKit product={p} offer={null} code={code} settings={settings} onClose={() => setOpen(false)} />}
+      {open && <Suspense fallback={null}><PromoKit product={p} offer={null} code={code} settings={settings} onClose={() => setOpen(false)} /></Suspense>}
     </div>
   )
 }
@@ -1237,6 +1262,7 @@ export function ProductPage() {
       {/* The seller's own branding travels with the poster: their name, their
           mark and where they are, all of which are already public on their
           shop page. */}
+      <Suspense fallback={null}>
       <ShareProduct
         product={p}
         store={p.vendor_name ? {
@@ -1248,6 +1274,7 @@ export function ProductPage() {
         settings={shop.settings || {}}
         link={productShareUrl(window.location.origin, p, sharingRole, sharingProfile?.partner?.code)}
         className="btn block" label={sharingRole === 'reseller' ? 'Share with your affiliate link' : 'Share this'} />
+      </Suspense>
       {p.vendor_slug && <TrustPanel slug={p.vendor_slug} compact />}
       <div className="bb-meta">
         <div><span>Payment</span><span>After we confirm by phone</span></div>
@@ -1469,7 +1496,7 @@ export function StorePage() {
       groups={groups}
       groupOrder={groupOrder}
       verified={verified}
-      share={<ShareStore store={store} products={products} sections={sections} link={`${window.location.origin}/${store.slug}`} className="btn" label="Share this shop" />}
+      share={<Suspense fallback={null}><ShareStore store={store} products={products} sections={sections} link={`${window.location.origin}/${store.slug}`} className="btn" label="Share this shop" /></Suspense>}
       renderProduct={(p) => <OfferingCard p={p} deal={dealFor(offersBy, p.id)} inStore={store.slug} />}
       highlights={<OfferHighlights vendorId={store.id} store={store} />}
       special={<>{special.map(([kind, title]) => (

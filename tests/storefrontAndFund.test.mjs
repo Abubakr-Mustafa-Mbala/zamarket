@@ -16,7 +16,7 @@ test('the store page keeps its data loading and hands it to the new layout', () 
   assert.match(store, /<VendorStorefront\s/)
   // The existing card and share button do the buying and sharing.
   assert.match(store, /renderProduct=\{\(p\) => <OfferingCard p=\{p\} deal=\{dealFor\(offersBy, p\.id\)\} inStore=\{store\.slug\} \/>\}/)
-  assert.match(store, /share=\{<ShareStore store=\{store\}/)
+  assert.match(store, /share=\{<Suspense fallback=\{null\}><ShareStore store=\{store\}/)
   assert.match(store, /<VehicleCard key=\{p\.id\} p=\{\{ \.\.\.p, vendor_name: p\.vendor_name \|\| store\.business_name \}\} \/>/)
 })
 

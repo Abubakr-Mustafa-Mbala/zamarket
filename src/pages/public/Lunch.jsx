@@ -11,7 +11,7 @@ import PhotoViewer from '../../components/PhotoViewer'
 import { PhotoSaver } from '../../components/vehicle/AffiliateTools'
 import { upcomingMenu, planTotals, planPayloadDays, fromPrice, affiliateEarnings, lunchPostText, cleanTiers, workingWeeks, PACKAGES, packageDates, packagePrice, picksFromDates, matchPackage, dateRange, defaultDish } from '../../lib/lunch'
 import { loadDealDishes } from '../../lib/lunchData'
-import { shareAudience } from '../../components/ShareProduct'
+import { shareAudience } from '../../lib/shareAudience'
 import ShareLunch from '../../components/ShareLunch'
 import { StoreRequestForm } from '../../components/StoreRequest'
 import DishCollage, { collagePhotos } from '../../components/DishCollage'
@@ -19,7 +19,8 @@ import { whatsappLink } from '../../lib/vehicle'
 import { withRef } from '../../lib/waRef'
 import '../../lunch.css'
 
-export const DEAL_COLS = 'id,vendor_id,slug,title,tagline,about_cook,in_the_box,cover_url,proof_images,dishes,delivery_windows,delivery_area,cutoff_hour,guarantee,status,group_discounts,trial_first,day_discounts'
+import { DEAL_COLS } from '../../lib/dealCols'
+export { DEAL_COLS }
 export function useDeliveryIncluded() {
   const [inc, setInc] = useState(false)
   useEffect(() => {

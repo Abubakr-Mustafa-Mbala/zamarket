@@ -35,3 +35,12 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>
 )
+
+// The instant first screen in index.html (logo, header and grey tiles) shows
+// while the app loads. It fades out once the app has drawn its first frame.
+requestAnimationFrame(() => requestAnimationFrame(() => {
+  const boot = document.getElementById('boot')
+  if (!boot) return
+  boot.style.opacity = '0'
+  setTimeout(() => boot.remove(), 220)
+}))

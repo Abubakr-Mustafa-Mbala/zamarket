@@ -202,3 +202,4 @@ a.mosaic-tile:hover img { transform: scale(1.03); }
   color: var(--price) !important; font-weight: 700 !important; font-size: 1.05rem !important; letter-spacing: -0.01em !important; }
 .shop .price-tag, .shop .price-tag * { color: var(--price) !important; font-weight: 700 !important; }
 .shop .oc-was, .shop .oc-price s, .shop .oc-price del { color: var(--muted) !important; font-weight: 400 !important; font-size: .85rem !important; }
+.shop .affiliate-recruitment, .affiliate-recruitment { font-family: var(--font) !important; }

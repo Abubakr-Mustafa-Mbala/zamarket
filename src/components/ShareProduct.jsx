@@ -38,11 +38,8 @@ const POST_TO = [
 // about what the listing is missing. An affiliate also picks where they are
 // posting (so their sales can be traced to the platform). The seller and
 // ZaMarket staff see everything, including what would make the poster better.
-export function shareAudience(role) {
-  if (role === 'reseller') return 'affiliate'
-  if (role === 'vendor' || ['founder', 'ops', 'finance', 'delivery'].includes(role)) return 'seller'
-  return 'customer'
-}
+import { shareAudience } from '../lib/shareAudience'
+export { shareAudience }
 
 export default function ShareProduct({
   product, store = null, settings = {}, link,
