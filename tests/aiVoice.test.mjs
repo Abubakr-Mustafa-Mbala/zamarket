@@ -148,3 +148,12 @@ test('prices are always read in kwacha, even before a comma', async () => {
   assert.equal(spoken('ZMW 385,000'), 'three hundred and eighty-five thousand kwacha')
   assert.equal(spoken('4K TV'), '4K TV')
 })
+
+test('a long voice-over is sent in small groups that cover every line once', async () => {
+  const { voiceGroups } = await import('../src/lib/voiceGroups.js')
+  const lines = Array.from({ length: 20 }, (_, i) => 'word '.repeat(40 + i))
+  const g = voiceGroups(lines)
+  assert.equal(g[0][0], 0); assert.equal(g.at(-1)[1], 20)
+  for (let i = 1; i < g.length; i++) assert.equal(g[i][0], g[i - 1][1])
+  for (const [a, b] of g) assert.ok(b - a <= 6 && b > a)
+})

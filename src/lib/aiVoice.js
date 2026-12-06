@@ -1,4 +1,5 @@
 import { askAssist } from './aiAssist'
+import { voiceGroups } from './voiceGroups.js'
 import { layVoice, pcmToFloat, wav } from './aiVoiceLayout'
 
 // An AI voice reads the video's script: one clip per scene, then the video is
@@ -14,6 +15,8 @@ export const AI_VOICES = [
 export const AI_TONES = [['warm', 'Warm'], ['energetic', 'Energetic'], ['calm', 'Calm']]
 
 const cache = new Map()
+
+
 
 // How each line should feel: from the scene's own mood, or guessed from what
 // it says (a question, the price, a promise), so the voice is not flat.
@@ -35,7 +38,11 @@ export async function aiVoiceOver(script, voice, tone) {
   const moods = [...script.slides.map((x, i) => moodFor(x, i, false)), 'inviting']
   const key = JSON.stringify([voice, tone, lines, moods])
   if (cache.has(key)) return cache.get(key)
-  const r = await askAssist({ task: 'voice', voice, tone, lines, moods })
+  // Long scripts (a car with many photos) go in small groups, so no single
+  // request is too long for the server or too big to send back.
+  const groups = voiceGroups(lines)
+  const parts = await Promise.all(groups.map(([from, to]) => askAssist({ task: 'voice', voice, tone, lines: lines.slice(from, to), moods: moods.slice(from, to) })))
+  const r = { rate: parts[0].rate, clips: parts.flatMap((x) => x.clips) }
   const clips = r.clips.map((c) => pcmToFloat(c.pcm))
   const { samples, marks, duration } = layVoice(clips, r.rate, script.slides.length)
   const out = { audio: wav(samples, r.rate), marks, duration, unsure: r.clips.map((c, i) => (c.ok ? -1 : i)).filter((i) => i >= 0) }
