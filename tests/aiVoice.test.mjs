@@ -157,3 +157,15 @@ test('a long voice-over is sent in small groups that cover every line once', asy
   for (let i = 1; i < g.length; i++) assert.equal(g[i][0], g[i - 1][1])
   for (const [a, b] of g) assert.ok(b - a <= 6 && b > a)
 })
+
+test('cars have a Photo tour video: every photo whole, short labels, no explaining', () => {
+  const vm = read('src/pages/admin/VideoMaker.jsx')
+  const lib = read('src/lib/listingVideo.js')
+  assert.match(vm, /\['tour', 'Photo tour'\]/)
+  assert.match(vm, /'Features explained'/)
+  assert.match(vm, /touring \? tourScenes\(/)
+  assert.match(lib, /export function tourScenes\(/)
+  assert.match(lib, /if \(look === 'tour'\) return drawTour\(/)
+  // The tour draws the photo whole (scaled to fit, never cropped).
+  assert.match(lib, /function drawTour[\s\S]{0,600}Math\.min\(\(W - 40\) \/ img\.width/)
+})

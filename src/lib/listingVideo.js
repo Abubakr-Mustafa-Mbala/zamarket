@@ -347,6 +347,7 @@ function fit(ctx, img, x, y, w, h) {
 function lookOf(slides, i) {
   const s = slides[i]
   if (s.type === 'specs') return 'specs'
+  if (s.type === 'tour') return 'tour'
   if (s.type === 'collage') return 'collage'
   if (s.type === 'offer') return 'offer'
   if (['clock', 'menu', 'route', 'hookfood', 'hookbusy', 'mwall', 'mbig', 'mphone', 'mcats', 'msteps'].includes(s.type)) return s.type
@@ -380,6 +381,7 @@ function drawScene(ctx, slides, imgs, i, local) {
   if (look === 'msteps') return drawSteps(ctx, s, local)
   if (look === 'menu') return drawMenu(ctx, s, Array.isArray(imgs[i]) ? imgs[i] : [], local)
   if (look === 'route') return drawRoute(ctx, s, local)
+  if (look === 'tour') return drawTour(ctx, slides, img, i, local)
   if (look === 'specs') { if (img) { ctx.save(); ctx.globalAlpha = 0.55; fill(ctx, img, 0, 0, W, H, 1.08); ctx.restore() } drawSpecs(ctx, s, local); return }
   if (!img) { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#241E45'); g.addColorStop(1, '#0E1013'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
 
@@ -1309,6 +1311,68 @@ function drawWhole(ctx, img, s) {
   const dw = img.width * k; const dh = img.height * k
   const x = (W - dw) / 2; const y = top + (bottom - top - dh) / 2
   ctx.save(); roundRect(ctx, x, y, dw, dh, 28); ctx.clip(); ctx.drawImage(img, x, y, dw, dh); ctx.restore()
+}
+
+// Photo tour: the whole photo, nothing cut off, as large as the screen allows,
+// over a soft blur of itself; what to notice in a small label at the bottom.
+function drawTour(ctx, slides, img, i, local) {
+  const s = slides[i]
+  const p = Math.min(1, local / SLIDE)
+  if (!img) return
+  ctx.drawImage(backdrop(img), 0, 0, W, H)
+  ctx.fillStyle = 'rgba(14,16,19,.62)'; ctx.fillRect(0, 0, W, H)
+  const words = !!(s.line || s.kicker)
+  const top = 190; const bottom = words ? H - 400 : H - 170
+  const k = Math.min((W - 40) / img.width, (bottom - top) / img.height) * (1 + 0.035 * ease(p))
+  const dw = img.width * k; const dh = img.height * k
+  const x = (W - dw) / 2; const y = top + (bottom - top - dh) / 2
+  ctx.save(); roundRect(ctx, x, y, dw, dh, 18); ctx.clip(); ctx.drawImage(img, x, y, dw, dh); ctx.restore()
+  const tours = slides.filter((x2) => x2.type === 'tour')
+  const no = tours.indexOf(s) + 1
+  if (no && tours.length > 1) {
+    ctx.save(); ctx.globalAlpha = ease(local / 0.4); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'
+    ctx.font = '800 36px Inter, Arial, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.75)'
+    ctx.fillText(`${String(no).padStart(2, '0')} / ${String(tours.length).padStart(2, '0')}`, W - 72, 113)
+    ctx.restore()
+  }
+  if (!words) return
+  const a = ease((local - 0.2) / 0.45)
+  if (a <= 0) return
+  ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
+  let ty = Math.min(H - 300, y + dh + 120) + (1 - a) * 30
+  if (s.kicker) { ctx.font = '800 36px Inter, Arial, sans-serif'; ctx.fillStyle = '#A892FF'; ctx.fillText(s.kicker.toUpperCase(), W / 2, ty); ty += 78 }
+  if (s.line) {
+    const { lines, size } = fitText(ctx, s.line, W - 140, { from: 64, to: 42, lines: 2 })
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'
+    lines.forEach((l, j) => ctx.fillText(l, W / 2, ty + j * Math.round(size * 1.2)))
+  }
+  ctx.restore()
+}
+
+// "Photo tour" for a car: the title, then every photo, whole, walking round
+// the car as a buyer looks at it (front, side, back, wheels, then inside),
+// each with a short label of what to notice: no explaining, just showing.
+const VIEW = { exterior_front: 'Front', exterior_side: 'Side', exterior_rear: 'Rear', wheel: 'Wheels', close_up: 'Up close', interior_front: 'Inside', dashboard: 'Dashboard', seats: 'Seats', interior_rear: 'Back seats', boot: 'Boot', engine: 'Engine', detail: 'Detail' }
+export function tourScenes(title, match, images, { extra = [], most = 18 } = {}) {
+  const pics = (images || []).filter(Boolean)
+  const kindOf = new Map((match?.photos || []).map((x) => [x.index, x.kind]))
+  const capOf = new Map((match?.photos || []).filter((x) => x.caption).map((x) => [x.index, String(x.caption).replace(/[.!]+$/, '').trim()]))
+  const featsOf = new Map()
+  const add = (i, f) => { if (!Number.isInteger(i) || i < 0 || !pics[i] || !f) return; const l = featsOf.get(i) || []; if (!l.some((x) => x.toLowerCase() === f.toLowerCase())) l.push(f); featsOf.set(i, l) }
+  for (const f of match?.features || []) if (f.sure === 'yes') add(f.photo, f.feature)
+  for (const f of extra) add(f.photo, f.feature)
+  const rank = (i) => { const k = KIND_ORDER.indexOf(kindOf.get(i) || 'other'); return k < 0 ? 99 : k }
+  const cover = Number.isInteger(match?.cover) && pics[match.cover] ? match.cover : 0
+  const order = pics.map((u, i) => i).filter((i) => i !== cover && kindOf.get(i) !== 'document').sort((a, b) => rank(a) - rank(b) || a - b)
+  const head = title ? [{ ...title, id: sceneId(), photo: pics[cover] || title.photo || null }] : []
+  const walk = order.slice(0, Math.max(1, most - head.length)).map((i) => {
+    const feats = (featsOf.get(i) || []).slice(0, 2)
+    const cap = capOf.get(i) || ''
+    const line = feats.length ? feats.join(' · ') : cap.length <= 40 ? cap.replace(/^./, (c) => c.toUpperCase()) : ''
+    const say = feats.length ? `${andList(feats)}.`.replace(/^./, (c) => c.toUpperCase()) : ''
+    return { id: sceneId(), type: 'tour', kicker: VIEW[kindOf.get(i)] || '', line, sub: '', say, photo: pics[i], mood: feats.length ? 'excited' : '' }
+  })
+  return [...head, ...walk]
 }
 
 // A specifications card that grows into view, the rows arriving one by one.

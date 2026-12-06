@@ -9,7 +9,7 @@ import { playEffects, hasOpening } from '../../lib/videoFx'
 import { AI_VOICES, AI_TONES, aiVoiceOver } from '../../lib/aiVoice'
 import { placeVoice } from '../../lib/voiceAlign'
 import { hearTalk, editTalk, planSlides, shapeTalk, captionBites } from '../../lib/talkEdit'
-import { videoParts, sceneFrom, closingLine, voiceFor, loadPhotos, endCard, drawFrame, recordVideo, videoLength, heldTime, voiceController, setPace, pace, PACES, MOTIONS, defaultMotion, setMotion, MARKET_TOPICS, applyPhotoMatch, adCut, sceneImages, explainScenes, pitchScenes, sceneSeconds, W, H } from '../../lib/listingVideo'
+import { videoParts, sceneFrom, closingLine, voiceFor, loadPhotos, endCard, drawFrame, recordVideo, videoLength, heldTime, voiceController, setPace, pace, PACES, MOTIONS, defaultMotion, setMotion, MARKET_TOPICS, applyPhotoMatch, adCut, sceneImages, explainScenes, tourScenes, pitchScenes, sceneSeconds, W, H } from '../../lib/listingVideo'
 import { vehicleOf, vehicleTitle } from '../../lib/vehicle'
 import { loadDealDishes } from '../../lib/lunchData'
 import { fromPrice, upcomingMenu } from '../../lib/lunch'
@@ -201,6 +201,9 @@ export default function VideoMaker({ affiliate = false }) {
   const explaining = style === 'explain' && (kind === 'product' || kind === 'vehicle')
   // "Sell it": the AI writes a persuasive advert from the real facts.
   const pitching = style === 'pitch' && (kind === 'product' || kind === 'vehicle')
+  // "Photo tour" (cars): every photo, whole, with short labels; no explaining.
+  const touring = style === 'tour' && kind === 'vehicle'
+  const shownStyle = style === 'tour' && kind !== 'vehicle' ? 'ad' : style
   // How a lunch video opens (remembered on this phone).
   const [opening, setOpening] = useState(() => { try { return localStorage.getItem('zm-video-opening-v2') || 'busy' } catch { return 'busy' } })
   const chooseOpening = (v) => { setOpening(v); try { localStorage.setItem('zm-video-opening-v2', v) } catch { /* ignore */ } }
@@ -235,7 +238,7 @@ export default function VideoMaker({ affiliate = false }) {
     }
   }, [pick, showSeller, sellerName, kind, opening, cookPhoto, praise])
   const parts = useMemo(() => (subject ? videoParts(subject, kind, link) : null), [subject, kind, link])
-  const draftKey = pick ? `zm-video-v10-${kind}-${pick.id}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}${cookPhoto ? '-p' : ''}${praise ? '-a' : ''}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : ''}` : ''
+  const draftKey = pick ? `zm-video-v10-${kind}-${pick.id}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}${cookPhoto ? '-p' : ''}${praise ? '-a' : ''}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : touring ? '-tour' : ''}` : ''
   const [editing, setEditing] = useState(false)
   const [motion, setMotionState] = useState(() => defaultMotion(kind))
   // The full video, or the ~30-second ad cut of it.
@@ -313,7 +316,7 @@ export default function VideoMaker({ affiliate = false }) {
   // Spotted features the AI was sure of are in unless you take them out;
   // "maybe" ones are out unless you put them in.
   const kept = (m, off) => (m.spotted || []).filter((f) => (f.sure === 'yes' ? !off.has(f.feature) : off.has(`+${f.feature}`)))
-  const build = (m, off) => carLines(applyPhotoMatch(parts.starter, m, pick.images || [], { extra: kept(m, off), keepUnseen: kind !== 'vehicle' }))
+  const build = (m, off) => touring ? tourScenes(parts.starter[0], m, pick.images || [], { extra: kept(m, off) }) : carLines(applyPhotoMatch(parts.starter, m, pick.images || [], { extra: kept(m, off), keepUnseen: kind !== 'vehicle' }))
   // A car video's spoken lines, written by the AI with excitement, one per
   // photo scene, naming exactly what that photo shows (kept for this car on
   // this phone). Until they arrive, the video's own lines are used.
@@ -407,14 +410,14 @@ export default function VideoMaker({ affiliate = false }) {
     let saved = null
     try { saved = JSON.parse(localStorage.getItem(draftKey) || 'null') } catch { saved = null }
     const hasDraft = Array.isArray(saved) && saved.length
-    setScenes(hasDraft ? saved : explaining ? explainScenes(subject, kind) : parts.starter)
+    setScenes(hasDraft ? saved : explaining ? explainScenes(subject, kind) : touring ? tourScenes(parts.starter[0], null, pick.images || []) : parts.starter)
     touched.current = !!hasDraft
     setAi({ state: 'idle' }); setAiCaption('')
     if (!hasDraft && aiKind) runAi(false)
     setOpen(null); setEditing(false)
     endCard(parts, link).then(setEnd)
     loadPhotos(parts.photos, cache.current).then(() => setLoaded((n) => n + 1))
-  }, [parts, explaining, pitching])
+  }, [parts, explaining, pitching, touring])
   // Kept only once you have changed something: an untouched video is simply
   // rebuilt (and photo-checked) next time.
   useEffect(() => { if (draftKey && scenes.length && touched.current) { try { localStorage.setItem(draftKey, JSON.stringify(scenes)) } catch { /* full */ } } }, [scenes, draftKey])
@@ -748,8 +751,8 @@ export default function VideoMaker({ affiliate = false }) {
             {(kind === 'product' || kind === 'vehicle') && (
               <div className="vx-pace">
                 <span>Kind of video</span>
-                <div className="vx-tabs">{[['pitch', 'Sell it (AI)'], ['ad', 'Listing words'], ['explain', 'Explain it']].map(([v, l]) => <button key={v} type="button" disabled={!!busy} className={style === v ? 'on' : ''} onClick={() => chooseStyle(v)}>{l}</button>)}</div>
-                <small className="vx-muted">{pitching ? 'The AI writes a persuasive advert from the real facts: the hook, what each feature means for the buyer, the numbers that matter, then the real price and how to see it. Nothing invented: no fake discounts, deadlines or claims about its condition.' : explaining ? (kind === 'vehicle' ? 'Teaches first: is this kind of car right for you, what it suits, what to check before buying any used car. Then where to see this one.' : 'Teaches first: what it is, who it’s for, how to use it, what to check. Then where to get it. People save and share these, and that brings followers.') : 'Shows the item and its best points, with the price. For selling.'}</small>
+                <div className="vx-tabs">{[['pitch', 'Sell it (AI)'], ['ad', kind === 'vehicle' ? 'Features explained' : 'Listing words'], ...(kind === 'vehicle' ? [['tour', 'Photo tour']] : []), ['explain', 'Explain it']].map(([v, l]) => <button key={v} type="button" disabled={!!busy} className={shownStyle === v ? 'on' : ''} onClick={() => chooseStyle(v)}>{l}</button>)}</div>
+                <small className="vx-muted">{touring ? 'Shows the car: every photo, whole and uncropped, walking round it (front, side, back, wheels, then inside), with a short label of what to notice. No explaining, just showing. Then the price.' : pitching ? 'The AI writes a persuasive advert from the real facts: the hook, what each feature means for the buyer, the numbers that matter, then the real price and how to see it. Nothing invented: no fake discounts, deadlines or claims about its condition.' : explaining ? (kind === 'vehicle' ? 'Teaches first: is this kind of car right for you, what it suits, what to check before buying any used car. Then where to see this one.' : 'Teaches first: what it is, who it’s for, how to use it, what to check. Then where to get it. People save and share these, and that brings followers.') : kind === 'vehicle' ? 'Each feature on the photo that shows it, with a line about what it means for the driver. Then the price.' : 'Shows the item and its best points, with the price. For selling.'}</small>
               </div>
             )}
             {kind === 'lunch' && (
