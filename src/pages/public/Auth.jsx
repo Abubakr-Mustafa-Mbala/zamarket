@@ -5,6 +5,8 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { Field, Input, Select, useToast, Loading } from '../../components/ui'
 import PasswordField from '../../components/PasswordField'
+import BrandMark from '../../components/BrandMark'
+import { useShowcase, ShowcasePanel } from '../../components/Showcase'
 import { useDepartments } from '../../lib/departments'
 import { recruitmentAttribution } from '../../lib/affiliateRecruitment'
 import { trackApplication } from '../../lib/analytics'
@@ -40,13 +42,12 @@ export function Login() {
   const { user, role, loading } = useAuth()
   const toast = useToast()
   const nav = useNavigate()
-  const [mode, setMode] = useState('in')
-  const [withEmail, setWithEmail] = useState(false)
   const [sp] = useSearchParams()
   const next = sp.get('next')
   const [f, setF] = useState({ email: '', password: '', full_name: '', phone: '' })
   const [busy, setBusy] = useState(false)
   const [recovery, setRecovery] = useState(false)
+  const [showReset, setShowReset] = useState(false)
   const [err, setErr] = useState('')
   const [emailErr, setEmailErr] = useState('')
   const [wait, setWait] = useState(0)
@@ -133,65 +134,74 @@ export function Login() {
   }
 
   return (
-    <div className="auth-wrap">
-      <div className="card auth-card stack">
-        <Link to="/" className="brand" style={{ color: 'var(--ink)', padding: 0 }}>Za<span style={{ color: 'var(--copper)' }}>Market</span></Link>
-        <div>
-          <h1>Sign in to your account</h1>
-          <p className="small muted">Customers, sellers and affiliates all sign in here.</p>
-        </div>
-
-        <button type="button" className="btn google block" onClick={google} disabled={busy}>
-          <GoogleMark />
-          {busy ? 'Opening Google…' : 'Continue with Google'}
-        </button>
-        <p className="tiny muted center">You choose your Google account. Your Google password is never seen or stored by ZaMarket.</p>
-
-        {/* A password is offered for signing IN, never for creating a new
-            account. People who already have one keep working and can attach
-            Google from their account page; everyone new gets an account whose
-            recovery Google handles, because a lost password on a Supabase
-            account is close to unrecoverable and an affiliate's earnings sit
-            behind it. */}
-        {mode === 'up' ? (
-          <button type="button" className="btn ghost block" onClick={() => setMode('in')}>
-            Already have an account? Sign in
-          </button>
-        ) : !withEmail ? (
-          <button type="button" className="btn ghost block" onClick={() => setWithEmail(true)}>I already have a password</button>
-        ) : (
-          <>
-            <div className="auth-or"><span>or</span></div>
-            <form onSubmit={submit} className="stack-sm" noValidate>
-              <div className="field">
-                <label htmlFor="signin-email">Email</label>
-                <input id="signin-email" className="input" type="email" inputMode="email" autoComplete="username"
-                  autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="name@example.com"
-                  value={f.email} onChange={(e) => { set('email')(e.target.value); if (emailErr) setEmailErr('') }} onBlur={checkEmail}
-                  aria-invalid={!!emailErr} aria-describedby="signin-email-err" />
-                <div id="signin-email-err" className="hint bad" aria-live="polite">{emailErr}</div>
-              </div>
-              <PasswordField ref={pwRef} id="signin-password" label="Password" value={f.password} onChange={set('password')} autoComplete="current-password" />
-              <p className="small bad auth-error" role="alert" aria-live="assertive">{err}</p>
-              <button className="btn primary block" disabled={busy || !f.email.trim() || !f.password}>
-                {busy ? <><span className="btn-spin" aria-hidden="true" /> Signing in…</> : 'Sign in'}
-              </button>
-              <p className="tiny muted">
-                Once you are in, attach Google from your account page. After that
-                a forgotten password is something Google can put right for you.
-              </p>
-            </form>
-            <form onSubmit={requestReset} className="stack-sm">
-              <p className="small muted">Forgot your password? Enter your email above and request a secure recovery link.</p>
-              <button className="btn block" disabled={busy || wait > 0}>{wait > 0 ? `Send again in ${wait}s` : recovery ? 'Send the link again' : 'Send password recovery link'}</button>
-              {recovery && <p className="small" aria-live="polite">If an account exists for {f.email.trim()}, we've sent a recovery link. Check your inbox and your spam folder. The link works once.</p>}
-            </form>
-          </>
-        )}
-        <p className="tiny muted center">
-          Seller or affiliate, and cannot sign in at all? <Link to="/recover">Get back into your account</Link>
-        </p>
+    <AuthLayout>
+      <div>
+        <h1>Sign in to your account</h1>
+        <p className="small muted">Customers, sellers and affiliates all sign in here.</p>
       </div>
+
+      <button type="button" className="btn google block" onClick={google} disabled={busy}>
+        <GoogleMark />
+        {busy ? 'Opening Google…' : 'Continue with Google'}
+      </button>
+
+      {/* A password is offered for signing IN, never for creating a new
+          account: everyone new comes in through Google, whose account
+          recovery is far better than a lost Supabase password. */}
+      <div className="auth-or"><span>or</span></div>
+      <form onSubmit={submit} className="stack-sm" noValidate>
+        <div className="field">
+          <label htmlFor="signin-email">Email</label>
+          <input id="signin-email" className="input" type="email" inputMode="email" autoComplete="username"
+            autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="name@example.com"
+            value={f.email} onChange={(e) => { set('email')(e.target.value); if (emailErr) setEmailErr('') }} onBlur={checkEmail}
+            aria-invalid={!!emailErr} aria-describedby="signin-email-err" />
+          <div id="signin-email-err" className="hint bad" aria-live="polite">{emailErr}</div>
+        </div>
+        <PasswordField ref={pwRef} id="signin-password" label="Password" value={f.password} onChange={set('password')} autoComplete="current-password" />
+        <div className="auth-forgot">
+          <button type="button" className="linkish" onClick={() => setShowReset((v) => !v)} aria-expanded={showReset}>Forgot password?</button>
+        </div>
+        <p className="small bad auth-error" role="alert" aria-live="assertive">{err}</p>
+        <button className="btn primary block" disabled={busy || !f.email.trim() || !f.password}>
+          {busy ? <><span className="btn-spin" aria-hidden="true" /> Signing in…</> : 'Sign in'}
+        </button>
+      </form>
+
+      {showReset && (
+        <form onSubmit={requestReset} className="stack-sm auth-reset">
+          <p className="small muted">Type your email in the box above, then we'll send a link to choose a new password.</p>
+          <button className="btn block" disabled={busy || wait > 0}>{wait > 0 ? `Send again in ${wait}s` : recovery ? 'Send the link again' : 'Send the recovery link'}</button>
+          {recovery && <p className="small" aria-live="polite">If an account exists for {f.email.trim()}, we've sent a recovery link. Check your inbox and your spam folder. The link works once.</p>}
+          <p className="tiny muted">Once you are back in, attach Google from your account page, so next time Google can recover it for you.</p>
+        </form>
+      )}
+
+      <p className="small muted auth-foot">
+        New to ZaMarket? <button type="button" className="linkish" onClick={google} disabled={busy}>Continue with Google</button> to create your account.
+      </p>
+      <p className="tiny muted auth-foot">
+        Seller or affiliate and can't get in? <Link to="/recover">Get back into your account</Link>
+      </p>
+    </AuthLayout>
+  )
+}
+
+// Full-screen sign-in: the form on the left, a real photo of what ZaMarket
+// sells on the right. On phones the photo steps aside and the form is the page.
+export function AuthLayout({ children }) {
+  const item = useShowcase()
+  return (
+    <div className="auth-split">
+      <main className="auth-side">
+        <Link to="/" className="auth-brand" aria-label="ZaMarket home">
+          <BrandMark size={28} />
+          <span>ZaMarket</span>
+        </Link>
+        <div className="auth-form stack">{children}</div>
+        <p className="tiny muted auth-legal">Your Google password is never seen or stored by ZaMarket.</p>
+      </main>
+      <ShowcasePanel item={item} />
     </div>
   )
 }
@@ -238,8 +248,8 @@ export function ResetPassword() {
     toast('Password changed')
   }
 
-  return <div className="auth-wrap"><div className="card auth-card stack">
-    <h1>Recover your ZaMarket account</h1>
+  return <AuthLayout>
+    <h1>Choose a new password</h1>
     {done ? <><p>Password updated. Your listings, orders and earnings stay with the same account.</p><Link className="btn primary" to="/account">Go to account</Link></> :
       <><p className="small muted">Open the secure link from your email, then choose a new password. Never share a recovery link with anyone.</p>
       {!ready && <p className="small">No recovery session yet. Please open the email recovery link or request a new one from the login page.</p>}
@@ -248,7 +258,7 @@ export function ResetPassword() {
           hint={password.length >= 12 ? '✓ Long enough' : `At least 12 characters (${password.length} so far). Use the eye to check what you typed.`} />
         <button className="btn primary block" disabled={!ready || busy}>{busy ? 'Saving…' : 'Update password'}</button>
       </form></>}
-  </div></div>
+  </AuthLayout>
 }
 
 // Plain customer account page (no partner role yet)

@@ -41,3 +41,6 @@ html[data-theme="light"] .shop .oc-media { background: #ffffff !important; borde
 html[data-theme="light"] .shop .vx-card-photo { border: 1px solid #e5e5e5 !important; }
 html[data-theme="light"] .shop .pdp-gallery, html[data-theme="light"] .shop .gallery, html[data-theme="light"] .shop .product-page .gallery {
   background: #ffffff !important; border: 1px solid #e5e5e5 !important; box-shadow: none !important; }
+html[data-theme="light"] .auth-split, html[data-theme="light"] .auth-side { background: #ffffff; }
+html[data-theme="light"] .auth-form .btn.google { background: #ffffff !important; border-color: #cfcfcf !important; color: #111111 !important; }
+html[data-theme="light"] .auth-form .input { background: #ffffff !important; border-color: #cfcfcf !important; }

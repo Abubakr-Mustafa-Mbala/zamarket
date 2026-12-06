@@ -22,7 +22,7 @@ export const SOURCES = [
 const SCOPE = 'html[data-theme="light"]'
 
 // Rules that sit on top of photos keep their dark shade and white text.
-const ON_PHOTO = /(oc-save|vx-card-heart|shade|overlay|scrim|featured-hero|lunch-promo|fh-body|vhero|pv-|photo-viewer|lightbox|zoom|oc-badge|vx-card-count|vx-card-sold|gallery-count|tap-to|hl-stage|receipt|qr|poster|thumb|video|cover-text|on-photo)/i
+const ON_PHOTO = /(oc-save|vx-card-heart|auth-photo|home-hero|shade|overlay|scrim|featured-hero|lunch-promo|fh-body|vhero|pv-|photo-viewer|lightbox|zoom|oc-badge|vx-card-count|vx-card-sold|gallery-count|tap-to|hl-stage|receipt|qr|poster|thumb|video|cover-text|on-photo)/i
 const COLOR_PROPS = /^(color|background|background-color|background-image|border|border-(top|right|bottom|left)(-color)?|border-color|outline|outline-color|box-shadow|text-shadow|fill|stroke|caret-color|accent-color|text-decoration-color|column-rule|--.*)$/i
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))

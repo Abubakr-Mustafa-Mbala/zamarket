@@ -24,6 +24,7 @@ import { commissionLabel } from '../../lib/economics'
 import PromoKit from '../../components/PromoKit'
 import PhotoViewer from '../../components/PhotoViewer'
 import LunchPromo from '../../components/LunchPromo'
+import { useShowcase, HomeHero } from '../../components/Showcase'
 import OfferHighlights from '../../components/OfferHighlights'
 import VehicleCard from '../../components/vehicle/VehicleCard'
 import TrustPanel from '../../components/TrustPanel'
@@ -732,6 +733,7 @@ export function Storefront() {
   const DEPARTMENTS = useDepartments()
   const { data, error, errorRef, retry } = useCatalogue()
   const { ref } = useCart()
+  const showcase = useShowcase()
   const counts = useMemo(() => {
     const m = {}
     for (const p of data?.products || []) m[p.category] = (m[p.category] || 0) + 1
@@ -771,9 +773,10 @@ export function Storefront() {
 
   return (
     <div className="home">
+      <HomeHero item={showcase} />
       <section className="home-market-head" aria-label="ZaMarket">
         <div>
-          <h1>Lusaka's local marketplace</h1>
+          {showcase ? <h2>Lusaka's local marketplace</h2> : <h1>Lusaka's local marketplace</h1>}
           <p>Cars, office lunch and goods from local businesses. Order online and we call you to confirm before any money moves.</p>
         </div>
         <Link to="/search" className="home-see-all">All products <Icon.arrow /></Link>
