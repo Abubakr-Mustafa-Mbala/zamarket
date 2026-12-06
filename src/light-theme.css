@@ -3272,6 +3272,14 @@ html[data-theme="light"] .mosaic-tile {
 html[data-theme="light"] {
     --price: #141416
 }
+html[data-theme="light"] .co-line img, html[data-theme="light"] .co-line-ph {
+    background: #ffffff
+}
+@media (max-width: 760px) {
+    html[data-theme="light"] .co-place {
+        box-shadow: 0 8px 24px rgba(20,20,30,0.122) !important
+    }
+}
 
 /* Hand-tuned light-mode details */
 html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { color-scheme: light; color: var(--ink); }

@@ -203,3 +203,27 @@ a.mosaic-tile:hover img { transform: scale(1.03); }
 .shop .price-tag, .shop .price-tag * { color: var(--price) !important; font-weight: 700 !important; }
 .shop .oc-was, .shop .oc-price s, .shop .oc-price del { color: var(--muted) !important; font-weight: 400 !important; font-size: .85rem !important; }
 .shop .affiliate-recruitment, .affiliate-recruitment { font-family: var(--font) !important; }
+
+/* ---- Checkout: focused, like the big shops ----
+   No menus, footer or bottom bar to wander off to; just the order. */
+.shop.focus-checkout .dept-strip, .shop.focus-checkout .shop-footer, .shop.focus-checkout .bottom-bar,
+.shop.focus-checkout .shop-utility, .shop.focus-checkout .shop-search, .shop.focus-checkout .theme-toggle { display: none !important; }
+.co-summary { border: 1px solid var(--line); border-radius: 8px; background: transparent; }
+.co-summary > summary { color: var(--ink); display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; list-style: none; font-weight: 500; }
+.co-summary > summary::-webkit-details-marker { display: none; }
+.co-summary > summary::after { content: '▾'; color: var(--muted); margin-left: 4px; }
+.co-summary[open] > summary::after { content: '▴'; }
+.co-summary > summary b { margin-left: auto; color: var(--price); font-weight: 700; }
+.co-summary-list { padding: 0 16px 12px; display: grid; gap: 10px; }
+.co-line { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; font-size: .92rem; }
+.co-line img, .co-line-ph { width: 48px; height: 48px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); background: #fff; }
+.co-form .card { border-radius: 8px !important; }
+.co-place { min-height: 52px; font-size: 1.05rem; }
+@media (max-width: 760px) {
+  .co-place { position: sticky; bottom: 12px; z-index: 5; box-shadow: 0 8px 24px rgba(0,0,0,.35) !important; }
+}
+/* Cart: calmer boxes */
+.shop .cart-line, .shop .cart-summary { border-radius: 8px !important; }
+.cart-line-top { display: grid; grid-template-columns: 72px 1fr auto; gap: 14px; align-items: start; }
+.cart-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); background: #fff; display: block; }
+.cart-line-total { color: var(--price) !important; font-weight: 700; }

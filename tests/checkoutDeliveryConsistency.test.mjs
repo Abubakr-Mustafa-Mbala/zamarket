@@ -17,7 +17,7 @@ test('checkout quotes delivery per seller, matching what the order will charge',
 })
 test('checkout distinguishes estimate from server-calculated order total', () => {
   assert.match(checkout, /Estimated total/)
-  assert.match(checkout, /server-calculated total/)
+  assert.match(checkout, /confirm the total, including delivery, before anything is paid/)
   assert.match(checkout, /supabase\.rpc\('place_order'/)
 })
 test('delivery settings reject negative and invalid fees', () => {

@@ -2,7 +2,10 @@ export const CURRENCY = 'K'
 
 export function money(n, opts = {}) {
   const v = Number(n || 0)
-  const d = opts.whole ? 0 : 2
+  // One standard everywhere: "K180", "K1,250", and cents only when there
+  // are some: "K12.50".
+  const whole = Math.round(Math.abs(v) * 100) % 100 === 0
+  const d = opts.whole || whole ? 0 : 2
   const s = Math.abs(opts.whole ? Math.round(v) : v).toLocaleString('en-ZM', { minimumFractionDigits: d, maximumFractionDigits: d })
   if (v < 0) return `−${CURRENCY}${s}`
   return opts.sign && v > 0 ? `+${CURRENCY}${s}` : `${CURRENCY}${s}`

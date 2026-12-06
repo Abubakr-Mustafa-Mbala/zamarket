@@ -52,9 +52,10 @@ export function useLocations() {
 function CartLine({ it, setQty, onRemove }) {
   const saving = (it.normalValue || it.price) - it.price
   return (
-    <div className="card stack-sm">
-      <div className="between" style={{ alignItems: 'flex-start' }}>
-        <div>
+    <div className="card stack-sm cart-line">
+      <div className="cart-line-top">
+        {it.image ? <img className="cart-thumb" src={it.image} alt="" /> : <span className="cart-thumb" aria-hidden="true" />}
+        <div className="cart-line-text">
           <div className="strong">{it.name}</div>
           {it.offer_name && <div className="offer-tag" style={{ marginTop: 2 }}>{it.offer_name}</div>}
           {it.choices && Object.entries(it.choices).map(([k, v]) => <div key={k} className="small">{k}: <span className="strong">{v}</span></div>)}
@@ -66,7 +67,7 @@ function CartLine({ it, setQty, onRemove }) {
             {saving > 0 && <span className="save"> · save {money(saving * it.qty)}</span>}
           </div>
         </div>
-        <span className="money strong">{money(it.qty * it.price)}</span>
+        <span className="money strong cart-line-total">{money(it.qty * it.price)}</span>
       </div>
       <div className="between">
         <div className="row">
@@ -116,7 +117,7 @@ export function Cart() {
       <h1>Your cart</h1>
       {items.map((it) => <CartLine key={it.key} it={it} setQty={setQty} onRemove={onRemove} />)}
       {downsellCard}
-      <div className="card">
+      <div className="card cart-summary">
         {savings > 0 && <div className="between small"><span>You're saving</span><span className="save money">{money(savings)}</span></div>}
         <div className="between"><span className="strong">Subtotal</span><span className="strong money">{money(subtotal)}</span></div>
       </div>
@@ -191,6 +192,7 @@ function useCoupon(subtotal, phone, vendorId) {
 
 function CouponRow({ coupon }) {
   const { code, setCode, applied, note, busy, apply, clearCoupon } = coupon
+  const [open, setOpen] = useState(false)
   if (applied) {
     return (
       <div className="between small mt">
@@ -200,11 +202,14 @@ function CouponRow({ coupon }) {
       </div>
     )
   }
+  if (!open && !code) {
+    return <div className="mt"><button type="button" className="linkish small" onClick={() => setOpen(true)}>Have a coupon code?</button></div>
+  }
   return (
     <div className="mt">
       <div className="row gap">
         <input
-          className="input" value={code} onChange={(e) => setCode(e.target.value)}
+          className="input" value={code} autoFocus onChange={(e) => setCode(e.target.value)}
           placeholder="Coupon code" aria-label="Coupon code" autoComplete="off"
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply() } }}
         />
@@ -248,6 +253,15 @@ export function Checkout() {
   // and the customer can send the same order on WhatsApp in one tap.
   const [failed, setFailed] = useState('')
   const [f, setF] = useState({ full_name: '', phone: '', email: '', province_id: '', district_id: '', area: '', address: '', instructions: '' })
+  // Most orders are in Lusaka, so Lusaka is filled in to start with; anyone
+  // elsewhere just changes it.
+  useEffect(() => {
+    if (f.province_id || !provinces.length) return
+    const prov = provinces.find((p) => /lusaka/i.test(p.name))
+    if (!prov) return
+    const dist = districts.find((d) => String(d.province_id) === String(prov.id) && /^lusaka$/i.test(String(d.name).trim()))
+    setF((c) => (c.province_id ? c : { ...c, province_id: prov.id, district_id: dist ? dist.id : '' }))
+  }, [provinces, districts, f.province_id])
   // If they stop before placing the order, the team can follow up.
   useEffect(() => {
     const digits = (f.phone || '').replace(/\D/g, '')
@@ -342,11 +356,27 @@ export function Checkout() {
   }
 
   return (
-    <form onSubmit={submit} className="stack" style={{ maxWidth: 640 }}>
+    <form onSubmit={submit} className="stack co-form" style={{ maxWidth: 640 }}>
       <h1>Checkout</h1>
+      {/* What you are buying and what it costs, at the top, before the form. */}
+      <details className="co-summary">
+        <summary>
+          <span>Your order · {items.reduce((n, i) => n + i.qty, 0)} item{items.reduce((n, i) => n + i.qty, 0) === 1 ? '' : 's'}</span>
+          <b className="money">{money(Math.max(subtotal - discount, 0) + fee)}</b>
+        </summary>
+        <div className="co-summary-list">
+          {items.map((i) => (
+            <div key={i.key} className="co-line">
+              {i.image ? <img src={i.image} alt="" /> : <span className="co-line-ph" aria-hidden="true" />}
+              <span>{i.qty} × {i.name}</span>
+              <span className="money">{money(i.qty * i.price)}</span>
+            </div>
+          ))}
+        </div>
+      </details>
       <div className="card form-grid">
         <Field label="Full name" span><Input value={f.full_name} onChange={set('full_name')} required autoComplete="name" /></Field>
-        <Field label="Phone number" hint="We'll call or WhatsApp this number to confirm"><Input value={f.phone} onChange={set('phone')} type="tel" required autoComplete="tel" /></Field>
+        <Field label="Phone number" hint="We'll call or WhatsApp this number to confirm"><Input value={f.phone} onChange={set('phone')} type="tel" inputMode="tel" required autoComplete="tel" placeholder="e.g. 097 123 4567" /></Field>
         <Field label="Email (optional)"><Input value={f.email} onChange={set('email')} type="email" autoComplete="email" /></Field>
         <Field label="Province"><Select value={f.province_id} onChange={set('province_id')} options={provinces.map((p) => [p.id, p.name])} placeholder="Choose province" required /></Field>
         <Field label="District"><Select value={f.district_id} onChange={set('district_id')} options={dlist.map((d) => [d.id, d.name])} placeholder={f.province_id ? 'Choose district' : 'Choose province first'} required /></Field>
@@ -397,7 +427,7 @@ export function Checkout() {
         {savings > 0 && <div className="between small mt"><span>Offer savings</span><span className="save money">−{money(savings)}</span></div>}
         <div className="between small mt">
           <span>Delivery</span>
-          <span>{!needsDelivery ? 'Not needed' : shop.deliveryIncluded ? <span className="save">Free</span> : !f.district_id ? '—' : local ? (freeDelivery ? <span className="save">Free</span> : localFee == null ? '…' : money(localFee)) : 'Confirmed by phone'}</span>
+          <span>{!needsDelivery ? 'Not needed' : shop.deliveryIncluded ? <span className="save">Free</span> : !f.district_id ? <span className="muted">Shown when you choose your district</span> : local ? (freeDelivery ? <span className="save">Free</span> : localFee == null ? '…' : money(localFee)) : 'Confirmed by phone'}</span>
         </div>
         {fdNext != null && (!f.district_id || local) && <div className="tiny save">Add {money(fdNext - subtotal)} more for free delivery in Lusaka</div>}
         <CouponRow coupon={coupon} />
@@ -407,8 +437,10 @@ export function Checkout() {
       {needsDelivery && !shop.deliveryIncluded && f.district_id && !local && (
         <div className="card flat small">You're outside our standard Lusaka delivery area. Place the order anyway. We'll call to confirm whether we can deliver and what it will cost before you pay anything.</div>
       )}
-      <p className="small muted">No payment is taken now. This is a checkout estimate; the order confirmation will show the server-calculated total. We'll contact you to confirm payment and delivery.</p>
-      <button className="btn primary block" disabled={busy || (rules && rules.allowed.length === 0)}>{busy ? 'Placing order…' : 'Place order'}</button>
+      <p className="small muted">You pay nothing now. We call or WhatsApp you to confirm the total, including delivery, before anything is paid.</p>
+      <button className="btn primary block co-place" disabled={busy || (rules && rules.allowed.length === 0)}>
+        {busy ? <><span className="btn-spin" aria-hidden="true" /> Placing order…</> : `Place order · ${money(Math.max(subtotal - discount, 0) + fee)}`}
+      </button>
       {failed && (
         <div className="card" role="alert" style={{ borderColor: 'var(--warn, #f59e0b)' }}>
           <strong>Your order did not go through.</strong>

@@ -641,7 +641,7 @@ export function PublicShell() {
   }
 
   return (
-    <div className="shop" style={showBar ? { paddingBottom: 88 } : undefined}>
+    <div className={`shop${pathname === '/checkout' ? ' focus-checkout' : ''}`} style={showBar && pathname !== '/checkout' ? { paddingBottom: 88 } : undefined}>
       <a className="skip-link" href="#market-main">Skip to products</a>
       <div className="shop-utility"><div className="shop-utility-inner"><span><Icon.pin /> We deliver across Lusaka</span><span><Link to="/how-it-works">How ordering works <Icon.arrow /></Link><Link to="/protection">Customer support</Link></span></div></div>
       <header className="shop-header">
