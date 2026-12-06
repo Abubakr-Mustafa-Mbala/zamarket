@@ -13,8 +13,10 @@ test('premium design layer loads after existing CSS and retains financial logic 
 test('homepage leads with one storefront heading, not a sales pitch', () => {
   const source = get('pages/public/Marketplace.jsx')
   const storefront = source.split('export function Storefront()')[1].split('function OpeningSoon()')[0]
-  assert.equal((storefront.match(/<h1>/g) || []).length, 1)
-  assert.match(storefront, /home-market-head/)
+  // The one heading lives in the opening (HomeHero), which shows the whole marketplace.
+  assert.equal((storefront.match(/<h1>/g) || []).length, 0)
+  assert.match(storefront, /<HomeHero /)
+  assert.equal((get('components/Showcase.jsx').match(/<h1>/g) || []).length, 1)
   assert.match(source, /<h2>\{f\.headline\}<\/h2>/)
 })
 test('creative editor connects each tile to actual renderer instead of making nine catalogues', () => {

@@ -190,7 +190,7 @@ export function Login() {
 // Full-screen sign-in: the form on the left, a real photo of what ZaMarket
 // sells on the right. On phones the photo steps aside and the form is the page.
 export function AuthLayout({ children }) {
-  const item = useShowcase()
+  const photos = useShowcase()
   return (
     <div className="auth-split">
       <main className="auth-side">
@@ -201,7 +201,7 @@ export function AuthLayout({ children }) {
         <div className="auth-form stack">{children}</div>
         <p className="tiny muted auth-legal">Your Google password is never seen or stored by ZaMarket.</p>
       </main>
-      <ShowcasePanel item={item} />
+      <ShowcasePanel photos={photos} />
     </div>
   )
 }

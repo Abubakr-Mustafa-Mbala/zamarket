@@ -2,63 +2,82 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
-// One real photo of what ZaMarket sells, with a short caption. Used beside
-// the sign-in form and at the top of the home page. It prefers the newest
-// published lunch plan (Halima's food), then a recent product photo. Nothing
-// is made up: if there is no photo yet, nothing is shown.
-export function useShowcase() {
-  const [item, setItem] = useState(null)
-  useEffect(() => {
-    let alive = true
-    const load = async () => {
-      try {
-        const { data: deals } = await supabase.from('meal_deals')
-          .select('slug,title,tagline,cover_url').eq('status', 'published')
-          .not('cover_url', 'is', null).order('created_at', { ascending: false }).limit(1)
-        const d = Array.isArray(deals) ? deals[0] : null
-        if (d?.cover_url) {
-          if (alive) setItem({ img: d.cover_url, kicker: 'Lunch at work', title: d.title, text: d.tagline || 'Homemade lunch, delivered to offices across Lusaka.', to: `/lunch/${d.slug}`, cta: "See this week's menu" })
-          return
-        }
-        const { data: ps } = await supabase.from('public_products')
-          .select('slug,name,images').order('created_at', { ascending: false }).limit(12)
-        const p = (Array.isArray(ps) ? ps : []).find((x) => Array.isArray(x.images) && x.images[0])
-        if (p && alive) setItem({ img: p.images[0], kicker: 'New on ZaMarket', title: p.name, text: 'From a business in Lusaka.', to: `/p/${p.slug}`, cta: 'Have a look' })
-      } catch { /* no photo: the page simply shows without it */ }
+// Real product photos from the marketplace as a whole: one per seller where
+// possible, so the opening shows ZaMarket, never one shop. Nothing is made up;
+// with no photos yet, nothing is shown.
+export function pickMosaic(products = [], n = 4) {
+  const withPhoto = (Array.isArray(products) ? products : []).filter((p) => Array.isArray(p?.images) && p.images[0])
+  const out = []
+  const seller = (p) => p.vendor_id || p.vendor_name || p.id
+  const kind = (p) => (p.offering_type === 'vehicle' ? 'vehicle' : p.category || p.offering_type || 'other')
+  // First pass: a different seller AND a different kind of thing each time,
+  // so the opening shows the range (a car, a cake, clothes…), not four cars.
+  // Then relax: different sellers, then anything left.
+  const passes = [
+    (p) => !out.some((q) => seller(q) === seller(p) || kind(q) === kind(p)),
+    (p) => !out.some((q) => seller(q) === seller(p)),
+    (p) => !out.includes(p),
+  ]
+  for (const ok of passes) {
+    for (const p of withPhoto) {
+      if (out.length === n) return out
+      if (!out.includes(p) && ok(p)) out.push(p)
     }
-    load()
-    return () => { alive = false }
-  }, [])
-  return item
+  }
+  return out
 }
 
-// The full-height photo beside the sign-in form.
-export function ShowcasePanel({ item }) {
-  if (!item) return <aside className="auth-photo empty" aria-hidden="true" />
+// For pages that do not already have the catalogue (the sign-in page).
+export function useShowcase() {
+  const [photos, setPhotos] = useState([])
+  useEffect(() => {
+    let alive = true
+    supabase.from('public_products').select('id,slug,name,images,vendor_id,vendor_name')
+      .order('created_at', { ascending: false }).limit(40)
+      .then(({ data }) => { if (alive) setPhotos(pickMosaic(data)) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [])
+  return photos
+}
+
+function Mosaic({ photos, link = true }) {
+  return (
+    <div className={`mosaic n${photos.length}`}>
+      {photos.map((p) => link
+        ? <Link key={p.id || p.slug} to={`/p/${p.slug}`} className="mosaic-tile" aria-label={p.name}><img src={p.images[0]} alt="" loading="eager" /></Link>
+        : <span key={p.id || p.slug} className="mosaic-tile"><img src={p.images[0]} alt="" /></span>)}
+    </div>
+  )
+}
+
+// Beside the sign-in form.
+export function ShowcasePanel({ photos }) {
+  if (!photos?.length) return <aside className="auth-photo empty" aria-hidden="true" />
   return (
     <aside className="auth-photo">
-      <img src={item.img} alt="" />
+      <Mosaic photos={photos} link={false} />
       <div className="auth-photo-caption">
-        <small>{item.kicker}</small>
-        <strong>{item.title}</strong>
-        <span>{item.text}</span>
+        <strong>From businesses across Lusaka</strong>
+        <span>One account for everything on ZaMarket.</span>
       </div>
     </aside>
   )
 }
 
-// The wide photo that opens the home page.
-export function HomeHero({ item }) {
-  if (!item) return null
+// The opening of the home page: what ZaMarket is, and what is in it.
+export function HomeHero({ photos }) {
   return (
-    <section className="home-hero" aria-label={item.title}>
-      <img src={item.img} alt="" />
+    <section className="home-hero" aria-label="ZaMarket">
       <div className="home-hero-copy">
-        <small>{item.kicker}</small>
-        <h1>{item.title}</h1>
-        <p>{item.text}</p>
-        <Link to={item.to} className="home-hero-btn">{item.cta}</Link>
+        <h1>Lusaka's local marketplace</h1>
+        <p>Cars and goods from businesses across Lusaka. Order online and we call you to confirm before any money moves.</p>
+        <div className="home-hero-ctas">
+          <Link to="/search" className="btn primary">Shop all</Link>
+          <Link to="/motors" className="btn">Browse cars</Link>
+        </div>
       </div>
+      {photos?.length > 0 && <Mosaic photos={photos} />}
     </section>
   )
 }

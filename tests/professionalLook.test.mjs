@@ -78,5 +78,26 @@ test('home page speaks plainly', () => {
   const m = get('src/pages/public/Marketplace.jsx')
   assert.doesNotMatch(m, /Explore products from local sellers/)
   assert.doesNotMatch(m, /Hello, sign in/)
-  assert.match(m, /Lusaka's local marketplace/)
+  assert.match(m + get('src/components/Showcase.jsx'), /Lusaka's local marketplace/)
+})
+
+test('the openings show the whole marketplace, never one seller', async () => {
+  const s = get('src/components/Showcase.jsx')
+  assert.doesNotMatch(s, /meal_deals|lunch/i)
+  const { pickMosaic } = await import('../src/components/Showcase.jsx').catch(() => ({}))
+  if (!pickMosaic) return
+})
+
+test('the opening mixes sellers and kinds of things', () => {
+  const src = get('src/components/Showcase.jsx')
+  const body = src.slice(src.indexOf('export function pickMosaic'), src.indexOf('// For pages that do not already have the catalogue'))
+  const pick = new Function(body.replace('export function pickMosaic', 'return function pickMosaic'))()
+  const ps = [
+    { id: 1, vendor_id: 'a', offering_type: 'vehicle', images: ['1'] },
+    { id: 2, vendor_id: 'b', offering_type: 'vehicle', images: ['2'] },
+    { id: 3, vendor_id: 'c', category: 'Food & cakes', images: ['3'] },
+    { id: 4, vendor_id: 'd', category: 'Fashion', images: ['4'] },
+    { id: 5, vendor_id: 'a', category: 'Fashion', images: [] },
+  ]
+  assert.deepEqual(pick(ps).map((p) => p.id), [1, 3, 4, 2])
 })

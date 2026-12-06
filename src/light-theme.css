@@ -3266,6 +3266,9 @@ html[data-theme="light"] .shop .btn.primary:hover, html[data-theme="light"] .sho
     background: #141416 !important;
     border-color: #141416 !important
 }
+html[data-theme="light"] .mosaic-tile {
+    background: #ffffff
+}
 
 /* Hand-tuned light-mode details */
 html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { color-scheme: light; color: var(--ink); }
