@@ -1,0 +1,133 @@
+// Builds src/work-theme.css: the admin, seller and marketing areas in plain
+// black and grey, like the shop's dark mode. Every purple or blue-violet
+// colour in the stylesheets is turned into a grey of the same weight, only
+// inside the work area (.shell). Violet stays only on the main buttons.
+//
+// Run after changing any stylesheet:  node scripts/make-work-theme.mjs
+// (a test fails if src/work-theme.css is out of date).
+import postcss from 'postcss'
+import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const SKIP = /light-theme\.css$|dark-shop\.css$|work-theme\.css$/
+export function sources(dir = 'src') {
+  const out = []
+  for (const f of readdirSync(dir).sort()) {
+    const p = join(dir, f)
+    if (statSync(p).isDirectory()) out.push(...sources(p))
+    else if (p.endsWith('.css') && !SKIP.test(p)) out.push(p)
+  }
+  return out
+}
+
+const PROPS = /^(--[\w-]+|color|background|background-color|background-image|border|border-(top|right|bottom|left)(-color)?|border-color|outline|outline-color|box-shadow|text-shadow|fill|stroke|accent-color|text-decoration-color)$/i
+// The main buttons keep the brand violet; so do public-shop rules.
+const KEEP = /\.shop\b|html\[data-theme|btn\.primary|\.primary\b|btn-primary|\.cta\b|\.buy\b|:root|^html\b|^body\b/i
+
+const rgbToHsl = (r, g, b) => {
+  r /= 255; g /= 255; b /= 255
+  const max = Math.max(r, g, b), min = Math.min(r, g, b)
+  let h = 0, s = 0
+  const l = (max + min) / 2
+  if (max !== min) {
+    const d = max - min
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+    h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+    h /= 6
+  }
+  return [h, s, l]
+}
+const hex2 = (v) => Math.round(v).toString(16).padStart(2, '0')
+
+// Purple / indigo / violet and the blue-tinted near-blacks.
+export function isViolet([r, g, b]) {
+  const [h, s, l] = rgbToHsl(r, g, b)
+  if (l < 0.04 || l > 0.97) return false
+  return h > 0.6 && h < 0.92 && s > 0.12
+}
+
+// A grey for the same job: text stays light or soft, surfaces become the
+// shop's greys, bright fills become a raised grey white text reads on.
+export function toGrey([r, g, b, a], prop) {
+  const [, , l] = rgbToHsl(r, g, b)
+  if (prop.startsWith('--')) {
+    // A colour variable: its role is guessed from its weight and name.
+    if (a != null && a < 1) return a <= 0.35 ? `rgba(255,255,255,${Math.min(0.08, a).toFixed(2)})` : `rgba(99,99,102,${a})`
+    if (l < 0.25) { const d = l < 0.1 ? 28 : l < 0.16 ? 36 : 44; return `#${hex2(d)}${hex2(d)}${hex2(d)}` }
+    if (/text|ink|sub|muted|fg|label|-2$/i.test(prop) && l > 0.5) return l > 0.7 ? '#ebebeb' : '#a1a1a6'
+    return '#636366'
+  }
+  const text = /^(color|fill|stroke|text-decoration-color)$/i.test(prop)
+  let v
+  if (text) v = l > 0.55 ? 235 : l > 0.35 ? 160 : 120
+  else if (/border|outline/i.test(prop)) v = l > 0.5 ? 72 : l > 0.2 ? 58 : 44
+  else if (/shadow/i.test(prop)) return a == null ? 'rgba(0,0,0,.45)' : `rgba(0,0,0,${Math.min(0.5, a)})`
+  else v = l < 0.1 ? 28 : l < 0.2 ? 36 : l < 0.35 ? 44 : 58
+  if (a != null && a < 1) {
+    // Soft washes of violet over a dark page: a faint white instead.
+    if (!text && a <= 0.35) return `rgba(255,255,255,${Math.min(0.08, a).toFixed(2)})`
+    return `rgba(${v},${v},${v},${a})`
+  }
+  return `#${hex2(v)}${hex2(v)}${hex2(v)}`
+}
+
+const COLOR = /#([0-9a-f]{3,8})\b|rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)/gi
+function parse(m) {
+  if (m[1]) {
+    let x = m[1]
+    if (x.length === 3 || x.length === 4) x = x.split('').map((c) => c + c).join('')
+    if (x.length !== 6 && x.length !== 8) return null
+    const n = [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16))
+    if (x.length === 8) n.push(parseInt(x.slice(6, 8), 16) / 255)
+    return n
+  }
+  const n = [Number(m[2]), Number(m[3]), Number(m[4])]
+  if (m[5] != null) n.push(m[5].endsWith('%') ? parseFloat(m[5]) / 100 : Number(m[5]))
+  return n
+}
+export function neutral(value, prop) {
+  let changed = false
+  const out = value.replace(COLOR, (...m) => {
+    const c = parse(m)
+    if (!c || !isViolet(c)) return m[0]
+    changed = true
+    return toGrey(c, prop)
+  })
+  return changed ? out : null
+}
+
+export function buildWork(read = (p) => readFileSync(p, 'utf8')) {
+  const rules = []
+  const seen = new Set()
+  for (const file of sources()) {
+    const root = postcss.parse(read(file), { from: file })
+    root.walkRules((rule) => {
+      if (rule.parent?.type === 'atrule' && /keyframes/i.test(rule.parent.name)) return
+      const sels = rule.selectors.filter((s) => !KEEP.test(s))
+      if (!sels.length) return
+      const decls = []
+      // Gradient text (background clipped to the letters) is text, not a surface.
+      let clipText = false
+      rule.walkDecls((d) => { if (/background-clip$/i.test(d.prop) && /text/i.test(d.value)) clipText = true })
+      rule.walkDecls((d) => {
+        if (!PROPS.test(d.prop)) return
+        const as = clipText && /^background/i.test(d.prop) ? 'color' : d.prop
+        const v = neutral(d.value.replace(/\s*!important\s*$/i, ''), as)
+        if (v) decls.push(`${d.prop}: ${v} !important`)
+      })
+      if (!decls.length) return
+      const scoped = sels.map((s) => (s.startsWith('.shell') ? s : `.shell ${s}`)).join(', ')
+      let text = `${scoped} { ${decls.join('; ')}; }`
+      const at = rule.parent?.type === 'atrule' ? rule.parent : null
+      if (at) text = `@${at.name} ${at.params} { ${text} }`
+      if (!seen.has(text)) { seen.add(text); rules.push(text) }
+    })
+  }
+  return `/* Made by scripts/make-work-theme.mjs: do not edit by hand. */\n${rules.join('\n')}\n`
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeFileSync('src/work-theme.css', buildWork())
+  console.log('src/work-theme.css written')
+}

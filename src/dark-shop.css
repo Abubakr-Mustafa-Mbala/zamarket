@@ -42,6 +42,7 @@ html:not([data-theme="light"]) .shop .vx-card-count { background:rgba(0,0,0,.6) 
   --black:#000; --coal:#1C1C1E; --coal-2:#2C2C2E; --coal-3:#3A3A3C; --paper:#1C1C1E; --surface:#000; --surface-2:#1C1C1E;
   --ink:#FFFFFF; --ink-2:#EBEBF5; --muted:#8E8E93; --line:#2C2C2E; --line-strong:#3A3A3C;
   --brass-soft:#2C2C2E; --copper-soft:#2C2C2E; --mint:#2C2C2E; --green-soft:#2C2C2E;
+  --brass-text:#EBEBF5; --pine:#EBEBF5; --copper:#EBEBF5; --green:#EBEBF5;
   background:#000 !important;
 }
 body:has(.shell) { background:#000 !important; }

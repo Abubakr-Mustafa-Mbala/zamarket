@@ -17,6 +17,7 @@ import './journal-editorial.css'
 import './journal-v2.css'
 import './clean.css'
 import './dark-shop.css'
+import './work-theme.css'
 import './light-theme.css'
 
 // Clear out anything an older version of the site left behind in this browser.
