@@ -1,0 +1,33 @@
+/* Dark mode, shop only: pure black page, dark grey rounded boxes without
+   outlines, bold tight headings, bright violet prices (the founder's
+   approved look). Work areas keep their own dark theme; light mode is not
+   touched (every rule is scoped to dark). */
+html:not([data-theme="light"]) .shop {
+  --black:#000; --coal:#1C1C1E; --coal-2:#2C2C2E; --coal-3:#3A3A3C; --paper:#1C1C1E; --surface:#000; --surface-2:#1C1C1E;
+  --ink:#FFFFFF; --ink-2:#EBEBF5; --muted:#8E8E93; --line:#2C2C2E; --line-strong:#3A3A3C; --price:#A78BFA;
+  --font:-apple-system,'SF Pro Display','Inter','DM Sans','Segoe UI',system-ui,sans-serif;
+}
+html:not([data-theme="light"]) body:has(.shop), html:not([data-theme="light"]) .shop, html:not([data-theme="light"]) .shop-main { background:#000 !important; }
+html:not([data-theme="light"]) .shop-header, html:not([data-theme="light"]) .shop-utility, html:not([data-theme="light"]) .dept-strip, html:not([data-theme="light"]) .cat-rail { background:#000 !important; border-color:transparent !important; box-shadow:none !important; }
+html:not([data-theme="light"]) .shop-utility { color:#8E8E93 !important; }
+html:not([data-theme="light"]) .shop-search { background:#1C1C1E !important; border:0 !important; border-radius:12px !important; overflow:hidden; }
+html:not([data-theme="light"]) .shop-search :is(input,select,button) { background:transparent !important; border:0 !important; }
+html:not([data-theme="light"]) .header-cart, html:not([data-theme="light"]) .theme-toggle { background:#1C1C1E !important; border:0 !important; border-radius:12px !important; }
+/* Cards: dark grey, rounded, no borders, like the Fitness app */
+html:not([data-theme="light"]) .shop .oc, html:not([data-theme="light"]) .shop .vx-card { background:#1C1C1E !important; border-radius:18px !important; padding:10px 10px 14px !important; border:0 !important; }
+html:not([data-theme="light"]) .shop .oc-media, html:not([data-theme="light"]) .shop .vx-card-photo { border:0 !important; border-radius:12px !important; overflow:hidden; background:#2C2C2E !important; }
+html:not([data-theme="light"]) .shop .oc-name, html:not([data-theme="light"]) .shop .vx-card-title { color:#fff !important; font-weight:600 !important; }
+html:not([data-theme="light"]) .shop :is(.oc-price,.vx-card-price,.price-tag,.listing-price,.vx-price) { color:#A78BFA !important; font-weight:700 !important; font-size:1.15rem !important; letter-spacing:-0.01em; }
+html:not([data-theme="light"]) .shop :is(h1,h2,h3,.shelf-head h2) { font-weight:700 !important; letter-spacing:-0.025em !important; color:#fff !important; }
+html:not([data-theme="light"]) .home-hero { background:#1C1C1E; border:0 !important; border-radius:22px; padding:28px !important; }
+html:not([data-theme="light"]) .home-hero-copy h1 { font-size:clamp(2rem,3.4vw,2.8rem) !important; }
+html:not([data-theme="light"]) .mosaic-tile { border:0 !important; border-radius:14px !important; }
+html:not([data-theme="light"]) .shop .btn { border-radius:12px !important; }
+html:not([data-theme="light"]) .shop .btn:not(.primary):not(.buy) { background:#2C2C2E !important; border:0 !important; color:#fff !important; }
+html:not([data-theme="light"]) .shop .btn.primary, html:not([data-theme="light"]) .shop .btn.buy { background:#8A6CFF !important; border-color:#8A6CFF !important; }
+html:not([data-theme="light"]) .shop :is(.card,.co-summary,.cart-summary) { background:#1C1C1E !important; border:0 !important; border-radius:18px !important; }
+html:not([data-theme="light"]) .shop :is(input,select,textarea) { background:#2C2C2E !important; border:0 !important; border-radius:12px !important; }
+html:not([data-theme="light"]) .shop footer, html:not([data-theme="light"]) .shop .shop-footer, html:not([data-theme="light"]) .bottom-bar { background:#000 !important; border-top:1px solid #1C1C1E !important; }
+html:not([data-theme="light"]) .shop .vx-card .chip { color:#30D158 !important; }
+html:not([data-theme="light"]) .shop .main-img { background:#1C1C1E !important; border:0 !important; border-radius:20px !important; box-shadow:none !important; }
+html:not([data-theme="light"]) .shop .thumbs button, html:not([data-theme="light"]) .shop .thumbs img { border-radius:10px !important; }
