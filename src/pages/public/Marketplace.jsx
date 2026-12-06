@@ -18,7 +18,7 @@ import JournalHighlights from '../../components/JournalHighlights'
 import { offerCopy, useCountdown, DEAL_TYPES, CONDITION_TYPES } from '../../lib/offers'
 import { howText } from '../../lib/madeToOrder'
 import { iconFor } from '../../lib/categories'
-import { useDepartments, useShopInfo } from '../../lib/departments'
+import { useDepartments, useShopInfo, isFood } from '../../lib/departments'
 import { payLine } from '../../lib/paymentWords'
 import { commissionLabel } from '../../lib/economics'
 import PromoKit from '../../components/PromoKit'
@@ -749,7 +749,9 @@ export function Storefront() {
   // group, so it falls back to the single mixed row it had before.
   // The hand-picked window comes first and is left exactly as chosen. It is
   // held out of everything below so nothing appears twice.
-  const picked = pickedForFront(products)
+  // Food has its own shelf and is kept out of every mixed row.
+  const nonFood = products.filter((p) => !isFood(p.category))
+  const picked = pickedForFront(nonFood)
   const pickedIds = new Set(picked.map((p) => p.id))
   // When you have picked products for the front page, they lead and
   // everything else waits below, grouped by department in short shelves, so
@@ -757,10 +759,10 @@ export function Storefront() {
   const hasPicks = picked.length > 0
   const shelves = departmentShelves(products, { excludeIds: pickedIds, perShelf: hasPicks ? 6 : 12 })
   const useShelves = shelves.length >= 2 || (hasPicks && shelves.length >= 1)
-  const frontRow = useShelves ? [] : frontPageOrder(products.filter((p) => !pickedIds.has(p.id))).slice(0, 8)
+  const frontRow = useShelves ? [] : frontPageOrder(nonFood.filter((p) => !pickedIds.has(p.id))).slice(0, 8)
   const shownIds = [...pickedIds, ...(useShelves ? shelves.flatMap((s) => s.items.map((p) => p.id)) : frontRow.map((p) => p.id))]
-  const fresh = justAdded(products, 8).filter((p) => !pickedIds.has(p.id) && !frontRow.some((f) => f.id === p.id))
-  const deals = products.filter((p) => dealFor(offersBy, p.id) || (p.normal_price && Number(p.normal_price) > Number(p.price)))
+  const fresh = justAdded(nonFood, 8).filter((p) => !pickedIds.has(p.id) && !frontRow.some((f) => f.id === p.id))
+  const deals = nonFood.filter((p) => dealFor(offersBy, p.id) || (p.normal_price && Number(p.normal_price) > Number(p.price)))
   const scheduled = products.filter((p) => p.fulfilment !== 'in_stock')
   const rated = products.filter((p) => p.rating).sort((a, b) => b.rating - a.rating || b.review_count - a.review_count)
 
@@ -821,7 +823,7 @@ export function Storefront() {
           {/* Promotions are still supported, but never displace real products
               from the first screen of the marketplace. */}
           <div className="home-featured-lower"><FounderHero /></div>
-          <Merchandised products={products} vendors={vendors} offersBy={offersBy}
+          <Merchandised products={nonFood} vendors={vendors} offersBy={offersBy}
             excludeIds={shownIds} />
           {/* The journal sits under the products, not between the first two
               shelves. Someone arriving at a shop is here to look at what is
@@ -998,6 +1000,9 @@ export function SearchPage() {
     let list = data.products.filter((p) => {
       if (q && productRelevance(p, q) < 0) return false
       if (cat && p.category !== cat) return false
+      // Food lives in its own department. Browsing everything never lands on
+      // a pizza between a phone and a car; searching for food still finds it.
+      if (!cat && !q && isFood(p.category)) return false
       if (type === 'in_stock' && p.fulfilment !== 'in_stock') return false
       if (type === 'made_to_order' && p.fulfilment !== 'made_to_order') return false
       if (type === 'service' && p.fulfilment !== 'service') return false
@@ -1196,7 +1201,9 @@ export function ProductPage() {
   const cta = p.fulfilment === 'service' ? 'Book now' : p.fulfilment === 'made_to_order' ? 'Order now' : 'Buy now'
   const addToCart = guard(() => { add(p, qty, condition, { choices, note }); trackAddToCart(p, qty); toast('Added to cart') })
   const buyNow = guard(() => { add(p, qty, condition, { choices, note }); nav('/cart') })
-  const more = (catalogue?.products || []).filter((x) => x.id !== p.id && (p.vendor_id ? x.vendor_id === p.vendor_id : x.category === p.category)).slice(0, 10)
+  const more = (catalogue?.products || []).filter((x) => x.id !== p.id
+    && isFood(x.category) === isFood(p.category)
+    && (p.vendor_id ? x.vendor_id === p.vendor_id : x.category === p.category)).slice(0, 10)
   const availability = out ? 'Out of stock' : scheduled ? howText(p) : p.owner_type === 'founder' && p.stock_available <= 5 ? `Only ${p.stock_available} left in stock` : 'In stock'
   const deliveryLine = shop.deliveryIncluded ? 'Free delivery in Lusaka District. Other areas confirmed by phone.' : `Delivery in Lusaka District from ${money(shop.localFee)}. Other areas confirmed by phone.`
 

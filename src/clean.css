@@ -192,3 +192,13 @@ a.mosaic-tile:hover img { transform: scale(1.03); }
 .auth-photo .mosaic-tile { aspect-ratio: auto; border: 0; border-radius: 0; }
 .home-market-head h2 { font-family: var(--font); font-weight: 500; font-size: 1.4rem; margin: 0 0 4px; }
 .auth-side a:not(.btn):not(.auth-brand) { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- Prices: one standard look everywhere ----
+   Bold, the same size on every tile, in the brand violet so the eye finds the
+   price at once: "K1,250". Product page uses the same colour, larger. */
+:root { --price: #b9a6ff; }
+.shop .oc-price, .shop .oc-price b, .shop .oc-price .oc-k,
+.shop .vx-card-price, .shop .vx-card-price *, .shop .vx-row-price, .shop .listing-price {
+  color: var(--price) !important; font-weight: 700 !important; font-size: 1.05rem !important; letter-spacing: -0.01em !important; }
+.shop .price-tag, .shop .price-tag * { color: var(--price) !important; font-weight: 700 !important; }
+.shop .oc-was, .shop .oc-price s, .shop .oc-price del { color: var(--muted) !important; font-weight: 400 !important; font-size: .85rem !important; }

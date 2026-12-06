@@ -153,6 +153,8 @@ export function pickedForFront(products = []) {
     .sort((a, b) => Number(a.front_rank) - Number(b.front_rank))
 }
 
+const FOOD = /food|cake|meal|lunch/i
+
 export function departmentShelves(products = [], {
   day = lusakaDay(), minPerShelf = 3, perShelf = 12, minimum = 8, maxShelves = 6,
   excludeIds = null,
@@ -173,7 +175,11 @@ export function departmentShelves(products = [], {
   // Those products join the mixed shelf at the end rather than being dropped.
   const full = []
   const spare = []
+  let food = null
   for (const [name, items] of byDept) {
+    // Food always gets its own shelf, however small, and never joins a mixed
+    // one: nobody wants a pizza between a phone and a car.
+    if (FOOD.test(name)) { food = { name, items, sellers: new Set(items.map((p) => p.vendor_id || 'zamarket')).size }; continue }
     if (items.length < minPerShelf) { spare.push(...items); continue }
     full.push({ name, items, sellers: new Set(items.map((p) => p.vendor_id || 'zamarket')).size })
   }
@@ -183,7 +189,8 @@ export function departmentShelves(products = [], {
     || hash(`${day}:dept:${a.name}`) - hash(`${day}:dept:${b.name}`)
   ))
 
-  const shelves = full.slice(0, maxShelves).map((d) => ({
+  const ordered = food ? [...full.slice(0, maxShelves - 1), food] : full.slice(0, maxShelves)
+  const shelves = ordered.map((d) => ({
     name: d.name,
     sellers: d.sellers,
     total: d.items.length,
@@ -193,13 +200,14 @@ export function departmentShelves(products = [], {
   // Everything that did not make the cut, including whole departments past
   // the limit, so the page still offers a way into the rest of the shop.
   const shown = new Set(shelves.flatMap((s) => s.items.map((p) => p.id)))
-  const rest = [...spare, ...full.slice(maxShelves).flatMap((d) => d.items)]
+  const rest = [...spare, ...full.slice(food ? maxShelves - 1 : maxShelves).flatMap((d) => d.items)]
     .filter((p) => !shown.has(p.id))
   // Any leftover at all earns the mixed shelf, even a single product. A short
   // row looks slightly thin; a seller whose only listing never appears on the
   // front page at all is worse, and they have no way to fix it.
   if (rest.length) {
-    shelves.push({
+    // the mixed shelf goes before the food shelf, which always comes last
+    shelves.splice(food ? shelves.length - 1 : shelves.length, 0, {
       name: 'More on ZaMarket', sellers: new Set(rest.map((p) => p.vendor_id || 'zamarket')).size,
       total: rest.length, items: rotateBySeller(rest, day).slice(0, perShelf), mixed: true,
     })

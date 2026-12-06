@@ -3269,6 +3269,9 @@ html[data-theme="light"] .shop .btn.primary:hover, html[data-theme="light"] .sho
 html[data-theme="light"] .mosaic-tile {
     background: #ffffff
 }
+html[data-theme="light"] {
+    --price: #141416
+}
 
 /* Hand-tuned light-mode details */
 html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { color-scheme: light; color: var(--ink); }
@@ -3315,3 +3318,7 @@ html[data-theme="light"] .shop .pdp-gallery, html[data-theme="light"] .shop .gal
 html[data-theme="light"] .auth-split, html[data-theme="light"] .auth-side { background: #ffffff; }
 html[data-theme="light"] .auth-form .btn.google { background: #ffffff !important; border-color: #cfcfcf !important; color: #111111 !important; }
 html[data-theme="light"] .auth-form .input { background: #ffffff !important; border-color: #cfcfcf !important; }
+/* Prices: the brand violet, deep enough to read on white */
+html[data-theme="light"] { --price: #5b2fe0; }
+html[data-theme="light"] .shop .oc-price, html[data-theme="light"] .shop .oc-price *, html[data-theme="light"] .shop .vx-card-price,
+html[data-theme="light"] .shop .vx-card-price *, html[data-theme="light"] .shop .price-tag, html[data-theme="light"] .shop .price-tag * { color: #5b2fe0 !important; }

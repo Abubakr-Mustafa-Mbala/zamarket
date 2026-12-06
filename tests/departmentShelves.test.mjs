@@ -71,13 +71,28 @@ test('sellers still take turns inside a department', () => {
 test('a department stocked by several shops leads over a one-shop department', () => {
   n = 0
   const products = [
-    ...Array.from({ length: 3 }, () => item('Food & cakes', 'bakery-a')),
-    ...Array.from({ length: 3 }, () => item('Food & cakes', 'bakery-b')),
+    ...Array.from({ length: 3 }, () => item('Fashion', 'tailor-a')),
+    ...Array.from({ length: 3 }, () => item('Fashion', 'tailor-b')),
     ...Array.from({ length: 6 }, () => item('Tools & hardware', 'one-shop')),
   ]
   for (const day of ['2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08']) {
     const shelves = departmentShelves(products, { day })
-    assert.equal(shelves[0].name, 'Food & cakes', `wrong lead shelf on ${day}`)
+    assert.equal(shelves[0].name, 'Fashion', `wrong lead shelf on ${day}`)
+  }
+})
+
+test('food is always its own shelf, last, and never in a mixed one', () => {
+  n = 0
+  const products = [
+    ...Array.from({ length: 6 }, () => item('Food & cakes', 'bakery-a')),
+    ...Array.from({ length: 4 }, () => item('Fashion', 'tailor')),
+    item('Phones', 'phone-shop'),
+    ...Array.from({ length: 4 }, () => item('Tools & hardware', 'one-shop')),
+  ]
+  for (const day of ['2026-11-05', '2026-11-06', '2026-11-07']) {
+    const shelves = departmentShelves(products, { day })
+    assert.equal(shelves.at(-1).name, 'Food & cakes', day)
+    for (const sh of shelves.slice(0, -1)) assert.ok(sh.items.every((p) => p.category !== 'Food & cakes'), `${sh.name} has food`)
   }
 })
 
@@ -105,7 +120,7 @@ test('products without a photograph stay off the front page while there are enou
 
 test('a nearly empty marketplace is not broken into lonely shelves', () => {
   n = 0
-  const products = [item('Food & cakes', 'bakery'), item('Fashion', 'tailor')]
+  const products = [item('Tools & hardware', 'hardware'), item('Fashion', 'tailor')]
   assert.ok(departmentShelves(products).length < 2, 'two products should not make two shelves')
   // The homepage falls back to the single mixed row in that case.
   assert.equal(frontPageOrder(products).length, 2)
