@@ -74,6 +74,14 @@ export function CartProvider({ children }) {
   const setChoice = (key, name, value) => setItems((cur) => cur.map((x) => (x.key === key ? { ...x, choices: { ...(x.choices || {}), [name]: value } } : x)))
   const setQty = (key, qty) => setItems((cur) => (qty <= 0 ? cur.filter((x) => x.key !== key) : cur.map((x) => (x.key === key ? { ...x, qty } : x))))
   const clear = () => setItems([])
+  // A seller may change how an item is sold after it went into the cart
+  // (e.g. made to order -> pre-order): checkout brings those details up to date.
+  const refreshInfo = (fresh) => setItems((cur) => cur.map((x) => {
+    const p = fresh[x.id]
+    if (!p) return x
+    const next = { ...x, fulfilment: p.fulfilment || x.fulfilment, lead_time_days: p.lead_time_days ?? x.lead_time_days, preorder_deposit: p.preorder_deposit ?? null, preorder_days_min: p.preorder_days_min ?? null, preorder_days_max: p.preorder_days_max ?? null }
+    return ['fulfilment', 'lead_time_days', 'preorder_deposit', 'preorder_days_min', 'preorder_days_max'].some((k) => next[k] !== x[k]) ? next : x
+  }))
   const setRef = (code) => setTouch({ type: 'reseller', code })
   const setStoreRef = (slug) => { if (!(touch?.type === 'campaign' && touch.store === slug)) setTouch({ type: 'store', code: slug }) }
   const setCampaign = (code, store) => setTouch({ type: 'campaign', code, store: store || null })
@@ -107,7 +115,7 @@ export function CartProvider({ children }) {
   const madeToOrder = items.filter((x) => x.fulfilment === 'made_to_order' || x.fulfilment === 'service')
   const needsAddress = items.some((x) => x.fulfilment !== 'service' || x.service_location === 'at_customer')
   const needsDelivery = items.some((x) => x.fulfilment !== 'service')
-  return <Ctx.Provider value={{ items, add, setQty, clear, count, subtotal, savings, payload, madeToOrder, needsAddress, needsDelivery, setChoice, ref, setRef, touch, setStoreRef, setCampaign, setInvite, setVendorRef, attribution }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ items, add, setQty, clear, refreshInfo, count, subtotal, savings, payload, madeToOrder, needsAddress, needsDelivery, setChoice, ref, setRef, touch, setStoreRef, setCampaign, setInvite, setVendorRef, attribution }}>{children}</Ctx.Provider>
 }
 
 export const useCart = () => useContext(Ctx)

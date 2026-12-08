@@ -65,3 +65,7 @@ html:not([data-theme="light"]) .shop .buybox .bb-meta { border-top:1px solid #2C
 html:not([data-theme="light"]) .pv { background:#000 !important; }
 /* Showroom pages: the same black and greys as the rest of the shop. */
 html:not([data-theme="light"]) .shop .vx { --vx-bg:#000; --vx-panel:#1C1C1E; --vx-panel-2:#2C2C2E; --vx-line:#2C2C2E; --vx-muted:#8E8E93; --vx-text:#FFFFFF; }
+html:not([data-theme="light"]) .shop .co-form .field input, html:not([data-theme="light"]) .shop .co-form .field select, html:not([data-theme="light"]) .shop .co-form .field textarea { background:#2C2C2E !important; border:1px solid #48484A !important; color:#fff !important; }
+html:not([data-theme="light"]) .shop .co-form .field input::placeholder, html:not([data-theme="light"]) .shop .co-form .field textarea::placeholder { color:#8E8E93 !important; }
+html:not([data-theme="light"]) .shop .co-form .field input:focus, html:not([data-theme="light"]) .shop .co-form .field select:focus, html:not([data-theme="light"]) .shop .co-form .field textarea:focus { border-color:#A78BFA !important; box-shadow:0 0 0 3px rgba(167,139,250,.25) !important; outline:none !important; }
+html:not([data-theme="light"]) .shop .co-preorder { background:#1C1C1E !important; border:1px solid #3A3A3C !important; }

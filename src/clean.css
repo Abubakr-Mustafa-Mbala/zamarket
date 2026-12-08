@@ -273,3 +273,9 @@ a.mosaic-tile:hover img { transform: scale(1.03); }
 .pv-thumbs button.on { border-color: #fff; opacity: 1; }
 .pv-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .shop .vx-price-box .vx-tag { background: none !important; border: 0 !important; padding: 0 !important; color: var(--muted) !important; font-weight: 500 !important; font-size: .9rem !important; }
+/* Checkout and sign-in boxes: clearly boxes, so people see where to type. */
+.shop .co-form .field input, .shop .co-form .field select, .shop .co-form .field textarea { min-height: 48px; padding: 0 14px; border-radius: 12px !important; font-size: 1rem; }
+.shop .co-form .field textarea { padding: 12px 14px; }
+.shop .co-form .field:has(:required) > label::after { content: ' *'; color: #FF453A; font-weight: 700; }
+.shop .co-form .co-required-note { font-size: .85rem; color: var(--muted); margin: -4px 0 0; }
+.shop .co-line-pre { font-style: normal; color: var(--muted); font-size: .85em; }

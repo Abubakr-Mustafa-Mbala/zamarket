@@ -224,7 +224,7 @@ function CouponRow({ coupon }) {
 }
 
 export function Checkout() {
-  const { items, subtotal, savings, payload, clear, attribution, madeToOrder, needsAddress, needsDelivery, setChoice, touch } = useCart()
+  const { items, subtotal, savings, payload, clear, refreshInfo, attribution, madeToOrder, needsAddress, needsDelivery, setChoice, touch } = useCart()
   const [booked, setBooked] = useState({})
   const rules = madeToOrder.length ? dateRules(madeToOrder) : null
   const [neededBy, setNeededBy] = useState('')
@@ -243,6 +243,12 @@ export function Checkout() {
     if (!productIds) return
     supabase.from('public_offers').select('product_id,config').eq('type', 'free_delivery').in('product_id', productIds.split(',')).then(({ data }) => setFdOffers(data || []))
   }, [productIds])
+  useEffect(() => {
+    if (!productIds || !refreshInfo) return
+    supabase.from('public_products').select('*').in('id', productIds.split(',')).then(({ data }) => {
+      if (data?.length) refreshInfo(Object.fromEntries(data.map((p) => [p.id, p])))
+    })
+  }, [productIds]) // eslint-disable-line react-hooks/exhaustive-deps
   const freeDelivery = fdOffers.some((o) => subtotal >= Number(o.config?.minSpend || 0))
   const fdNext = !freeDelivery && fdOffers.length ? Math.min(...fdOffers.map((o) => Number(o.config?.minSpend || 0))) : null
   const { provinces, districts } = useLocations()
@@ -260,9 +266,18 @@ export function Checkout() {
     if (f.province_id || !provinces.length) return
     const prov = provinces.find((p) => /lusaka/i.test(p.name))
     if (!prov) return
-    const dist = districts.find((d) => String(d.province_id) === String(prov.id) && /^lusaka$/i.test(String(d.name).trim()))
+    const dist = districts.find((d) => String(d.province_id) === String(prov.id) && /^lusaka( district)?$/i.test(String(d.name).trim()))
     setF((c) => (c.province_id ? c : { ...c, province_id: prov.id, district_id: dist ? dist.id : '' }))
   }, [provinces, districts, f.province_id])
+  // The districts can arrive after the provinces: fill in Lusaka once they do.
+  const autoDistrict = useRef(false)
+  useEffect(() => {
+    if (autoDistrict.current || f.district_id || !f.province_id || !districts.length) return
+    const prov = provinces.find((p) => String(p.id) === String(f.province_id))
+    if (!prov || !/lusaka/i.test(prov.name)) return
+    const dist = districts.find((d) => String(d.province_id) === String(prov.id) && /^lusaka( district)?$/i.test(String(d.name).trim()))
+    if (dist) { autoDistrict.current = true; setF((c) => (c.district_id ? c : { ...c, district_id: dist.id })) }
+  }, [provinces, districts, f.province_id, f.district_id])
   // If they stop before placing the order, the team can follow up.
   useEffect(() => {
     const digits = (f.phone || '').replace(/\D/g, '')
@@ -369,14 +384,21 @@ export function Checkout() {
           {items.map((i) => (
             <div key={i.key} className="co-line">
               {i.image ? <img src={i.image} alt="" /> : <span className="co-line-ph" aria-hidden="true" />}
-              <span>{i.qty} × {i.name}</span>
+              <span>{i.qty} × {i.name}{i.fulfilment === 'pre_order' && <em className="co-line-pre"> · {preorderShort(i)}</em>}</span>
               <span className="money">{money(i.qty * i.price)}</span>
             </div>
           ))}
         </div>
       </details>
+      {items.filter((l) => l.fulfilment === 'pre_order').map((l) => (
+        <div key={l.key || l.product_id} className="co-preorder">
+          <strong>{l.name}: {preorderShort(l)}</strong>
+          <span>{preorderText(l)}</span>
+        </div>
+      ))}
+      <p className="co-required-note">Boxes marked <b style={{ color: '#FF453A' }}>*</b> must be filled in.</p>
       <div className="card form-grid">
-        <Field label="Full name" span><Input value={f.full_name} onChange={set('full_name')} required autoComplete="name" /></Field>
+        <Field label="Full name" span><Input value={f.full_name} onChange={set('full_name')} required autoComplete="name" placeholder="Your first and last name" /></Field>
         <Field label="Phone number" hint="We'll call or WhatsApp this number to confirm"><Input value={f.phone} onChange={set('phone')} type="tel" inputMode="tel" required autoComplete="tel" placeholder="e.g. 097 123 4567" /></Field>
         <Field label="Email (optional)"><Input value={f.email} onChange={set('email')} type="email" autoComplete="email" /></Field>
         <Field label="Province"><Select value={f.province_id} onChange={set('province_id')} options={provinces.map((p) => [p.id, p.name])} placeholder="Choose province" required /></Field>
@@ -438,12 +460,6 @@ export function Checkout() {
       {needsDelivery && !shop.deliveryIncluded && f.district_id && !local && (
         <div className="card flat small">You're outside our standard Lusaka delivery area. Place the order anyway. We'll call to confirm whether we can deliver and what it will cost before you pay anything.</div>
       )}
-      {items.filter((l) => l.fulfilment === 'pre_order').map((l) => (
-        <div key={l.key || l.product_id} className="co-preorder">
-          <strong>{l.name}: {preorderShort(l)}</strong>
-          <span>{preorderText(l)}</span>
-        </div>
-      ))}
       <p className="small muted">You pay nothing now. We call or WhatsApp you to confirm the total, including delivery, before anything is paid.</p>
       <button className="btn primary block co-place" disabled={busy || (rules && rules.allowed.length === 0)}>
         {busy ? <><span className="btn-spin" aria-hidden="true" /> Placing order…</> : `Place order · ${money(Math.max(subtotal - discount, 0) + fee)}`}
