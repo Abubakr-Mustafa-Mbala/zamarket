@@ -54,7 +54,7 @@ export function videoScript(item, kind = 'product', link = '') {
   if (item.fulfilment === 'pre_order') { const w = preorderWait(item).replace(/^about /, ''); slides.push({ kicker: 'Pre-order', line: 'Ordered in for you', sub: w ? `Arrives in ${w}` : '', say: `It is a pre-order${w ? `, arriving in ${w}` : ''}.` }) }
   if (item.fulfilment === 'made_to_order') slides.push({ kicker: 'Made for you', line: 'Made to order', sub: item.lead_time_days ? `Ready in ${item.lead_time_days} day${item.lead_time_days > 1 ? 's' : ''}` : '', say: `It is made to order${item.lead_time_days ? `, ready in ${item.lead_time_days} day${item.lead_time_days > 1 ? 's' : ''}` : ''}.` })
   if (Number(item.review_count) > 0 && Number(item.rating) > 0) slides.push({ kicker: 'Reviews', line: `Rated ${Number(item.rating).toFixed(1)} out of 5`, sub: `${item.review_count} review${item.review_count > 1 ? 's' : ''} on ZaMarket`, say: `Rated ${Number(item.rating).toFixed(1)} out of 5 by customers on ZaMarket.` })
-  slides.push({ kicker: 'Order on ZaMarket', line: 'Delivered in Lusaka', sub: item.vendor_name ? `From ${item.vendor_name}` : '', say: 'Order on zamarket dot shop, delivered in Lusaka.' })
+  slides.push({ kicker: 'On ZaMarket', line: 'Delivered in Lusaka', sub: item.vendor_name ? `From ${item.vendor_name}` : '', say: '' })
   const voice = slides.map((x) => x.say).filter(Boolean).join(' ')
   return withEnd({ cta: 'See it and order on ZaMarket', foot: 'Delivered in Lusaka', title: item.name, price }, finish(slides, photos, voice, captionFor(item.name, price, '', [...points, ...lines].slice(0, 5), link, ['#ZaMarket', '#Lusaka', '#ShopLocal']), 13))
 }
@@ -274,13 +274,16 @@ function marketScript(item, link) {
 // The last words, fitted to the video: a car asks for a viewing; a lunch asks
 // for a booking; a product sends people to order, and mentions the price only
 // if the video has not already said it.
-export function closingLine(kind, slides = []) {
+// The ask is made once, here. Free delivery is said only when the shop's
+// Settings say delivery is included in the prices.
+export function closingLine(kind, slides = [], { freeDelivery = false } = {}) {
   const said = slides.map((x) => `${x.say || ''}`).join(' ')
   const tail = 'The link is in the description.'
   if (kind === 'vehicle') return `Interested? Message us to ask anything or to book a viewing. ${tail}`
   if (kind === 'lunch') return `Your first lunch is a minute away. Book it on zamarket dot shop. ${tail}`
-  if (/kwacha|\bK\s?\d|price/i.test(said)) return `Order it on zamarket dot shop, delivered in Lusaka. ${tail}`
-  return `See the price and order on zamarket dot shop. ${tail}`
+  const where = freeDelivery ? 'with free delivery in Lusaka' : 'delivered in Lusaka'
+  if (/kwacha|\bK\s?\d|price/i.test(said)) return `Order it on zamarket dot shop, ${where}. ${tail}`
+  return `See the price and order on zamarket dot shop, ${where}. ${tail}`
 }
 
 function finish(slides, photos, voice, caption, most = 9) {
@@ -2027,7 +2030,7 @@ export function explainScenes(item, kind, written = null) {
     pts.forEach((x, i) => out.push({ kicker: i === 0 ? 'Why people use it' : '', line: shortLine(x), sub: '', say: `${x.replace(/[.!]+$/, '')}.`, photo: pic(i + 1) }))
     ;(item.faqs || []).slice(0, 2).forEach((f, i) => { const qq = f.q || f.question; const a = f.a || f.answer; if (qq && a) out.push({ kicker: 'You asked', line: shortLine(qq, 70), sub: shortLine(a, 70), say: `${qq} ${a}`, photo: pic(i + 4) }) })
   }
-  out.push({ kicker: kind === 'vehicle' ? 'On ZaMarket Motors' : 'Get it on ZaMarket', line: name, sub: price, say: `${kind === 'vehicle' ? 'This one is' : 'You can get it'} on ZaMarket${price ? `, for ${price}` : ''}.`, photo: pic(0) })
+  out.push({ kicker: kind === 'vehicle' ? 'On ZaMarket Motors' : 'Get it on ZaMarket', line: name, sub: price, say: price ? `${kind === 'vehicle' ? 'This one is' : 'This one is'} ${price}.` : '', photo: pic(0) })
   return out.map((x) => ({ id: sceneId(), photo: x.photo || null, ...clean({ kicker: '', line: '', sub: '', ...x }) }))
 }
 
@@ -2073,6 +2076,11 @@ export function featureGroups(v, most = 4) {
   return [...own.map((g) => scene(g, by[g])), ...(rest.length ? [scene(own.length ? 'other' : (order[0] || 'other'), rest)] : [])]
 }
 
+// The call to order is made once, at the very end: any sentence in the
+// middle that already asks for it is dropped.
+const ASK = /\b(order|buy|get (it|yours|one)|shop|visit|available|find (it|this))\b[^.!?]*\b(zamarket|zamarket dot shop|zamarket\.shop)\b|\bzamarket dot shop\b/i
+export const dropAsk = (say) => String(say || '').split(/(?<=[.!?])\s+/).filter((x) => !ASK.test(x)).join(' ').trim()
+
 export function pitchScenes(item, kind, written = null) {
   const photos = (item.images || []).filter(Boolean)
   const pic = (i) => photos[i % Math.max(1, photos.length)] || null
@@ -2084,10 +2092,10 @@ export function pitchScenes(item, kind, written = null) {
   const out = []
   if (written.question) out.push({ type: 'mbig', kicker: kind === 'vehicle' ? 'ZaMarket Motors' : 'On ZaMarket', lines: [shortLine(written.question, 60)], line: shortLine(written.question, 60), sub: '', say: written.question, photo: null })
   const fresh = freshPhotos(written.scenes, photos)
-  written.scenes.forEach((x, i) => out.push({ kicker: x.kicker || '', line: shortLine(x.line, 70), sub: '', say: x.say || `${x.line}.`, photo: fresh[i] }))
+  written.scenes.forEach((x, i) => out.push({ kicker: x.kicker || '', line: shortLine(x.line, 70), sub: '', say: dropAsk(x.say || `${x.line}.`), photo: fresh[i] }))
   out.push({
-    kicker: kind === 'vehicle' ? 'Asking price' : 'Get it on ZaMarket', line: name, sub: [price, note].filter(Boolean).join(' · '),
-    say: `${name}${price ? `, asking ${price}${note ? `, ${note.toLowerCase()}` : ''}` : ''}. ${kind === 'vehicle' ? 'Message us on WhatsApp to arrange a viewing.' : 'Order it on ZaMarket today.'}`,
+    kicker: kind === 'vehicle' ? 'Asking price' : 'The price', line: name, sub: [price, note].filter(Boolean).join(' · '),
+    say: `${name}${price ? `, ${kind === 'vehicle' ? 'asking ' : 'just '}${price}${note ? `, ${note.toLowerCase()}` : ''}` : ''}.`,
     photo: pic(0),
   })
   return out.map((x) => ({ id: sceneId(), photo: x.photo || null, ...clean({ kicker: '', line: '', sub: '', ...x }) }))

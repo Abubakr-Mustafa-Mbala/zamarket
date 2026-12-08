@@ -34,3 +34,12 @@ test('a page opened before an update reloads onto the new version instead of fai
   assert.match(readFileSync('src/lib/videoJobs.js', 'utf8'), /if \(isStale\(e\)\) \{ job\.status = 'waiting'/)
   assert.match(readFileSync('src/main.jsx', 'utf8'), /watchForUpdates\(\)/)
 })
+
+test('adverts ask to order once, and say free delivery only when Settings include it', async () => {
+  const lv = readFileSync('src/lib/listingVideo.js', 'utf8')
+  assert.match(lv, /export function closingLine\(kind, slides = \[\], \{ freeDelivery = false \} = \{\}\)/)
+  assert.match(lv, /freeDelivery \? 'with free delivery in Lusaka' : 'delivered in Lusaka'/)
+  assert.doesNotMatch(lv, /'Order it on ZaMarket today\.'/)
+  assert.doesNotMatch(lv, /say: 'Order on zamarket dot shop, delivered in Lusaka\.'/)
+  assert.match(readFileSync('src/pages/admin/VideoMaker.jsx', 'utf8'), /closingLine\(kind, cut, \{ freeDelivery: settings\?\.delivery_included/)
+})

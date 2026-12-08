@@ -430,7 +430,7 @@ export default function VideoMaker({ affiliate = false }) {
   const cut = useMemo(() => (short ? adCut(scenes, secs) : scenes), [short, scenes, secs])
   const inCut = useMemo(() => new Set(cut.map((x) => x.id)), [cut])
   // The closing words follow what the video already said (not one line for all).
-  const endSay = useMemo(() => (!parts ? '' : kind === 'market' ? parts.endSay : closingLine(kind, cut)), [parts, kind, cut])
+  const endSay = useMemo(() => (!parts ? '' : kind === 'market' ? parts.endSay : closingLine(kind, cut, { freeDelivery: settings?.delivery_included === true || settings?.delivery_included === 'true' })), [parts, kind, cut, settings?.delivery_included])
   const script = useMemo(() => (parts ? { slides: cut, end: parts.end, endSay, caption: aiCaption || parts.caption, voice: voiceFor(cut, endSay) } : null), [parts, cut, aiCaption, endSay])
   const assets = useMemo(() => (end && script ? { imgs: script.slides.map((x) => sceneImages(x, (u) => cache.current.get(u))), end } : null), [script, end, loaded])
 

@@ -86,7 +86,7 @@ test('sound effects land on the price and the promise; the AI voice reads each l
 
 test('the closing words fit the video; WhatsApp messages carry the affiliate ref; the lunch names the cook in their own words', async () => {
   const lv = read('src/lib/listingVideo.js')
-  assert.match(lv, /export function closingLine\(kind, slides = \[\]\)/)
+  assert.match(lv, /export function closingLine\(kind, slides = \[\]/)
   assert.match(lv, /book a viewing/)
   const { withRef, refIn } = await import('../src/lib/waRef.js')
   assert.equal(withRef('Hi ZaMarket,', 'ann'), 'Hi ZaMarket,\n\nRef: ann')
