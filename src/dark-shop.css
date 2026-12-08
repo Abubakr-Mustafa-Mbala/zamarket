@@ -63,3 +63,5 @@ html[data-work="light"] .shell .work-theme-toggle { background:#FFFFFF; color:#1
 html:not([data-theme="light"]) .shop .buybox { background:#1C1C1E !important; border:0 !important; box-shadow:none !important; border-radius:18px !important; }
 html:not([data-theme="light"]) .shop .buybox .bb-meta { border-top:1px solid #2C2C2E !important; }
 html:not([data-theme="light"]) .pv { background:#000 !important; }
+/* Showroom pages: the same black and greys as the rest of the shop. */
+html:not([data-theme="light"]) .shop .vx { --vx-bg:#000; --vx-panel:#1C1C1E; --vx-panel-2:#2C2C2E; --vx-line:#2C2C2E; --vx-muted:#8E8E93; --vx-text:#FFFFFF; }

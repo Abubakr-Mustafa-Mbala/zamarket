@@ -56,6 +56,8 @@ export function toGrey([r, g, b, a], prop) {
     // A colour variable: its role is guessed from its weight and name.
     if (a != null && a < 1) return a <= 0.35 ? `rgba(255,255,255,${Math.min(0.08, a).toFixed(2)})` : `rgba(99,99,102,${a})`
     if (l < 0.25) { const d = l < 0.1 ? 28 : l < 0.16 ? 36 : 44; return `#${hex2(d)}${hex2(d)}${hex2(d)}` }
+    if (/line|border/i.test(prop)) return '#2c2c2e'
+    if (/muted|sub/i.test(prop) && l > 0.4) return '#8e8e93'
     if (/text|ink|sub|muted|fg|label|-2$/i.test(prop) && l > 0.5) return l > 0.7 ? '#ebebeb' : '#a1a1a6'
     return '#636366'
   }
@@ -203,7 +205,9 @@ export function buildShopDark(read = (p) => readFileSync(p, 'utf8')) {
       if (!sels.length) return
       const decls = []
       rule.walkDecls((d) => {
-        if (!SHOP_PROPS.test(d.prop)) return
+        // Colour variables for surfaces, lines and text (never accents or prices).
+        const isVar = d.prop.startsWith('--') && /bg|panel|surface|card|line|border|muted|text|ink|sub/i.test(d.prop) && !/accent|price|brand|primary|wa\b|wa-|ok\b|warn|cta|danger|error|success|^--j-|^--ln-/i.test(d.prop)
+        if (!isVar && !SHOP_PROPS.test(d.prop)) return
         const v = neutral(d.value.replace(/\s*!important\s*$/i, ''), d.prop)
         if (v) decls.push(`${d.prop}: ${v} !important`)
       })

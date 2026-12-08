@@ -44,7 +44,7 @@
 .shell .cc-desk.tone-purple { --t: #636366 !important; }
 .shell .cc-desk.tone-pink { --t: #636366 !important; }
 .shell .cc-desk.tone-violet { --t: #636366 !important; }
-.shell .zsv { --zsv-bg: #1c1c1c !important; --zsv-panel: #242424 !important; --zsv-panel-2: #2c2c2c !important; --zsv-muted: #ebebeb !important; --zsv-line: rgba(255,255,255,0.08) !important; --zsv-accent: #636366 !important; --zsv-accent-text: #ebebeb !important; --zsv-on-accent: #242424 !important; --zsv-hero-a: #636366 !important; --zsv-hero-b: #2c2c2c !important; --zsv-hero-c: #242424 !important; }
+.shell .zsv { --zsv-bg: #1c1c1c !important; --zsv-panel: #242424 !important; --zsv-panel-2: #2c2c2c !important; --zsv-muted: #8e8e93 !important; --zsv-line: rgba(255,255,255,0.08) !important; --zsv-accent: #636366 !important; --zsv-accent-text: #ebebeb !important; --zsv-on-accent: #242424 !important; --zsv-hero-a: #636366 !important; --zsv-hero-b: #2c2c2c !important; --zsv-hero-c: #242424 !important; }
 .shell .zsv-shot { box-shadow: 0 18px 40px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,.35) inset !important; }
 .shell .zsv-category-no-image { color: #a0a0a0 !important; }
 .shell .zsv { --zsv-bg: #1c1c1c !important; --zsv-panel: #242424 !important; --zsv-panel-2: #2c2c2c !important; --zsv-accent: #636366 !important; --zsv-accent-text: #ebebeb !important; --zsv-hero-a: #2c2c2c !important; --zsv-hero-b: #242424 !important; --zsv-hero-c: #242424 !important; }
@@ -73,7 +73,7 @@
 .shell .dh-posts button:hover { border-color: #484848 !important; }
 .shell .dh .dh-links a { color: #ebebeb !important; }
 .shell .dh-count button:hover:not(:disabled) { border-color: #484848 !important; background: #242424 !important; }
-.shell .gw-campaign, .shell .gw-index { --gw-bg: #1c1c1c !important; --gw-base: #242424 !important; --gw-card: #242424 !important; --gw-line: #636366 !important; --gw-muted: #ebebeb !important; --gw-violet: #636366 !important; --gw-accent: #636366 !important; --gw-soft: #636366 !important; }
+.shell .gw-campaign, .shell .gw-index { --gw-bg: #1c1c1c !important; --gw-base: #242424 !important; --gw-card: #242424 !important; --gw-line: #2c2c2e !important; --gw-muted: #8e8e93 !important; --gw-violet: #636366 !important; --gw-accent: #636366 !important; --gw-soft: #636366 !important; }
 .shell .gw-hero { border: 1px solid #3a3a3a !important; background: #242424 !important; }
 .shell .gw-hero:after { border-right: 1px solid #3a3a3a !important; }
 .shell .gw-badge { color: #ebebeb !important; border: 1px solid #3a3a3a !important; background: rgba(255,255,255,0.08) !important; }
@@ -124,7 +124,7 @@
 .shell .gw-phone small { color: #ebebeb !important; }
 .shell .gw-phone-row button { color: #787878 !important; }
 .shell .gw-phone-known { color: #ebebeb !important; }
-.shell .gc { --gc-panel: #1c1c1c !important; --gc-panel-2: #242424 !important; --gc-line: rgba(255,255,255,0.08) !important; --gc-text: #ebebeb !important; --gc-sub: #ebebeb !important; --gc-muted: #a1a1a6 !important; --gc-violet: #636366 !important; --gc-violet-2: #ebebeb !important; }
+.shell .gc { --gc-panel: #1c1c1c !important; --gc-panel-2: #242424 !important; --gc-line: rgba(255,255,255,0.08) !important; --gc-text: #ebebeb !important; --gc-sub: #8e8e93 !important; --gc-muted: #8e8e93 !important; --gc-violet: #636366 !important; --gc-violet-2: #ebebeb !important; }
 .shell .gc .tone-purple { --t: #636366 !important; --t2: #636366 !important; --tb: rgba(255,255,255,0.08) !important; }
 .shell .gc .tone-pink { --t: #636366 !important; --t2: #636366 !important; --tb: rgba(255,255,255,0.08) !important; }
 .shell .gc .tone-blue { --t: #636366 !important; --tb: rgba(255,255,255,0.08) !important; }
@@ -153,7 +153,7 @@
 .shell .gc-ws-tabs a.active { background: linear-gradient(90deg, #3a3a3a, #3a3a3a) !important; }
 .shell .gc-ws-screen-head { background: linear-gradient(150deg, color-mix(in srgb, var(--t) 34%, #1c1c1c) 0%, #1c1c1c 80%) !important; }
 .shell .journal-editor-settings .journal-theme-night { background: #242424 !important; color: #ebebeb !important; }
-.shell .ln { --ln-bg: #1c1c1c !important; --ln-panel: #242424 !important; --ln-panel-2: #2c2c2c !important; --ln-line: #636366 !important; --ln-muted: #ebebeb !important; --ln-accent: #636366 !important; --ln-accent-2: #a1a1a6 !important; }
+.shell .ln { --ln-bg: #1c1c1c !important; --ln-panel: #242424 !important; --ln-panel-2: #2c2c2c !important; --ln-line: #2c2c2e !important; --ln-muted: #8e8e93 !important; --ln-accent: #636366 !important; --ln-accent-2: #a1a1a6 !important; }
 .shell .ln-hero-shade { background: linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.08) 35%, rgba(28,28,28,0.94) 100%) !important; }
 .shell .ln-trust li:first-child { background: linear-gradient(160deg, rgba(255,255,255,0.08), var(--ln-panel)) !important; }
 .shell .ln-kinds button.on { background: rgba(255,255,255,0.08) !important; }
@@ -197,8 +197,8 @@
 .shell .ln-mrow.on { background: rgba(255,255,255,0.08) !important; }
 .shell .ln-mrow-photo { background: #242424 !important; }
 .shell .ln-order-total { background: rgba(36,36,36,0.94) !important; }
-.shell .vx { --vx-bg: #1c1c1c !important; --vx-panel: #242424 !important; --vx-panel-2: #2c2c2c !important; --vx-line: #2c2c2c !important; --vx-muted: #ebebeb !important; --vx-accent: #636366 !important; --vx-accent-ink: #242424 !important; }
-.shell .vx-card { --vx-bg: #1c1c1c !important; --vx-panel: #242424 !important; --vx-panel-2: #2c2c2c !important; --vx-line: #2c2c2c !important; --vx-muted: #ebebeb !important; --vx-accent: #636366 !important; --vx-accent-ink: #242424 !important; }
+.shell .vx { --vx-bg: #1c1c1c !important; --vx-panel: #242424 !important; --vx-panel-2: #2c2c2c !important; --vx-line: #2c2c2c !important; --vx-muted: #8e8e93 !important; --vx-accent: #636366 !important; --vx-accent-ink: #242424 !important; }
+.shell .vx-card { --vx-bg: #1c1c1c !important; --vx-panel: #242424 !important; --vx-panel-2: #2c2c2c !important; --vx-line: #2c2c2c !important; --vx-muted: #8e8e93 !important; --vx-accent: #636366 !important; --vx-accent-ink: #242424 !important; }
 .shell .vx-card:hover { border-color: #3a3a3a !important; }
 .shell .vx-card-photo { background: #1c1c1c !important; }
 .shell .vx-card-count, .shell .vx-card-body { background: rgba(28,28,28,0.78) !important; }
@@ -447,7 +447,7 @@
 .shell .aff-studio-bottom-line { color: #ebebeb !important; }
 .shell .aff-studio-bottom-line a { color: #ebebeb !important; }
 .shell .aff-studio-other-link { color: #ebebeb !important; }
-.shell .aff-dash { --aff-sub: #a1a1a6 !important; --aff-purple: #636366 !important; --aff-edge: rgba(255,255,255,0.08) !important; }
+.shell .aff-dash { --aff-sub: #8e8e93 !important; --aff-purple: #636366 !important; --aff-edge: rgba(255,255,255,0.08) !important; }
 .shell .aff-home-eyebrow { color: #ebebeb !important; }
 .shell .aff-dash-welcome p { color: #ebebeb !important; }
 .shell .aff-dash-number { background: #242424 !important; }
