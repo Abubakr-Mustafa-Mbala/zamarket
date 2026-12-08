@@ -20,61 +20,6 @@ import { Badge, Table, Loading, Modal, Field, Input, Select, Textarea, Segmented
 
 export const effectiveCost = (p) => (p.cost_override != null ? n(p.cost_override) : p.landed_units > 0 ? n(p.landed_cost_total) / p.landed_units : 0)
 
-// One tap: cut the plain bands older uploads were given down the sides, so
-// every photo sits in its frame edge to edge. Each photo is checked; ones
-// without bands are left exactly as they are.
-function PhotoEdges({ products, onDone }) {
-  const toast = useToast()
-  const [state, setState] = useState(null)
-  const ours = (u) => typeof u === 'string' && u.includes('/storage/v1/object/public/product-images/')
-  const todo = products.filter((p) => Array.isArray(p.images) && p.images.some(ours))
-  const run = async () => {
-    const { trimPhotoUrl, uploadBlob } = await import('../../lib/photos')
-    let fixed = 0, checked = 0, failed = 0
-    const total = todo.reduce((n2, p) => n2 + p.images.filter(ours).length, 0)
-    for (const p of todo) {
-      const next = []
-      let changed = false
-      for (const u of p.images) {
-        if (!ours(u)) { next.push(u); continue }
-        try {
-          const blob = await trimPhotoUrl(u)
-          if (blob) { next.push(await uploadBlob(blob)); changed = true; fixed++ } else next.push(u)
-        } catch { next.push(u); failed++ }
-        checked++
-        setState({ checked, total, fixed })
-      }
-      if (changed) {
-        const { error } = await supabase.from('products').update({ images: next }).eq('id', p.id)
-        if (error) failed++
-      }
-    }
-    setState({ checked, total, fixed, done: true })
-    toast(fixed ? `${fixed} photo${fixed === 1 ? '' : 's'} trimmed${failed ? `, ${failed} could not be checked` : ''}` : 'No photos had bands to cut')
-    if (fixed) onDone?.()
-  }
-  // Runs by itself once on this device, the first time the list has loaded.
-  const started = useRef(false)
-  useEffect(() => {
-    if (started.current || !todo.length) return
-    let done = false
-    try { done = localStorage.getItem('zm-photo-trim-v1') === 'done' } catch { /* private mode */ }
-    if (done) return
-    started.current = true
-    run().then(() => { try { localStorage.setItem('zm-photo-trim-v1', 'done') } catch { /* private mode */ } })
-  }, [todo.length]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Once the clean-up has run, the box goes away (new uploads never get bands).
-  let finished = false
-  try { finished = localStorage.getItem('zm-photo-trim-v1') === 'done' } catch { /* private mode */ }
-  if (!todo.length || (finished && (!state || state.done) && !started.current)) return null
-  return (
-    <div className="card between" style={{ gap: 12, flexWrap: 'wrap' }}>
-      <div><strong>Photo edges</strong><p className="muted small">{state ? (state.done ? `Done: ${state.fixed} of ${state.total} photos trimmed.` : `Checking ${state.checked} of ${state.total}…`) : 'Older photos were placed on a white square, leaving bands down the sides. Cut them so each photo fills its frame. New uploads keep their own shape.'}</p></div>
-      <button className="btn" disabled={!!state && !state.done} onClick={run}>{state && !state.done ? 'Working…' : 'Cut the white bands'}</button>
-    </div>
-  )
-}
-
 export default function Products() {
   const nav = useNavigate()
   const DEPARTMENTS = useDepartments()
@@ -111,7 +56,6 @@ export default function Products() {
       </div>
       <Tabs tabs={[['founder', 'Our products'], ['listed', `Listed for owners${listed.length ? ` (${listed.length})` : ''}`], ['vendor', 'Vendor products'], ['review', isMarketer ? `Waiting for the founder${submitted ? ` (${submitted})` : ''}` : `To review${submitted ? ` (${submitted})` : ''}`]]} value={tab} onChange={setTab} />
       {tab === 'listed' && <p className="small muted">Vehicles and items we list for people who have not joined as sellers. They belong to the owner: ZaMarket only earns the agreed fee when one sells, so they are never counted as our stock or our money. Tap one to set whose it is.</p>}
-      {isFounder && <PhotoEdges products={data || []} onDone={reload} />}
       <div className="card between" style={{ gap: 12, flexWrap: 'wrap' }}>
         <div><strong>Listing quality check</strong><p className="muted small">{needsContent.length} products may need a title, description, image, or valid price.</p></div>
         <label className="small"><input type="checkbox" checked={qualityOnly} onChange={e => setQualityOnly(e.target.checked)} /> Show incomplete listings only</label>
