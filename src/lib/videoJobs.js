@@ -1,3 +1,4 @@
+import { isStale, reloadForUpdate } from './staleReload'
 // "My videos": every video you make is kept on this phone, finished or not.
 // Making a video does not depend on the video maker page being open: you can
 // go to another page and it carries on. If the phone stops the work (screen
@@ -132,7 +133,13 @@ async function pump() {
   let lock = null
   try { lock = await navigator.wakeLock?.request('screen') } catch { /* not allowed */ }
   try {
-    const { renderJob } = await import('./videoRender')
+    let renderJob
+    try { ({ renderJob } = await import('./videoRender')) } catch (e) {
+      // The site was updated while this page was open: reload onto the new
+      // version and the video starts again by itself.
+      if (isStale(e)) { job.status = 'waiting'; job.error = ''; await save(job); if (reloadForUpdate()) return }
+      throw e
+    }
     const r = await renderJob(job.spec, (p) => { job.progress = p; emit() }, () => cancelled.has(job.id))
     Object.assign(job, { status: 'ready', blob: r.blob, seconds: r.seconds, size: r.blob.size, ext: 'mp4', progress: 1, finishedAt: Date.now(), ...(r.plain ? { plain: r.plain } : {}) })
     delete job.spec.audio // the voice (or the sound) is inside the video now

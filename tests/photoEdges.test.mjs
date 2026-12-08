@@ -26,3 +26,11 @@ test('shoppers never see the white strips: photos are cleaned as they appear', (
   assert.match(readFileSync('src/main.jsx', 'utf8'), /startTrimOnShow\(\)/)
   assert.match(readFileSync('src/lib/trimOnShow.js', 'utf8'), /borderBox\(/)
 })
+
+test('a page opened before an update reloads onto the new version instead of failing', async () => {
+  const { isStale } = await import('../src/lib/staleReload.js')
+  assert.ok(isStale(new Error('Failed to fetch dynamically imported module: https://zamarket.shop/assets/videoRender-N7VK6tED.js')))
+  assert.ok(!isStale(new Error('Network down')))
+  assert.match(readFileSync('src/lib/videoJobs.js', 'utf8'), /if \(isStale\(e\)\) \{ job\.status = 'waiting'/)
+  assert.match(readFileSync('src/main.jsx', 'utf8'), /watchForUpdates\(\)/)
+})

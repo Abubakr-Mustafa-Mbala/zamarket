@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { startTrimOnShow } from './lib/trimOnShow.js'
+import { watchForUpdates } from './lib/staleReload.js'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { AuthProvider } from './lib/auth'
@@ -26,6 +27,7 @@ import './light-theme.css'
 sweepOnBoot()
 
 startTrimOnShow()
+watchForUpdates()
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
