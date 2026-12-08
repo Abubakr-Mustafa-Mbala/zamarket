@@ -139,6 +139,7 @@ export default function OfferingCard({ p, deal, inStore }) {
         {desc && <span className="oc-desc">{desc}</span>}
         {p.rating ? <span className="oc-rating"><Stars n={p.rating} /><em>{p.review_count}</em></span> : null}
         <span className="oc-row"><Price value={p.price} was={save > 0 ? p.normal_price : null} />{chip}</span>
+        {p.fulfilment === 'pre_order' && <span className="oc-preorder">{preorderWait(p) ? `Pre-order · arrives in ${preorderWait(p).replace(/^about /, '')}` : 'Pre-order'}</span>}
         <Seller p={p} verifying={settings?.verification_on === 'on'} />
         <button type="button" className="oc-action-btn"
           onClick={(e) => {

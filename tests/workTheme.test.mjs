@@ -24,3 +24,10 @@ test('work areas have a light switch: a soft grey page and white boxes, set befo
   // only work pages load it (keeps the shop fast)
   assert.doesNotMatch(readFileSync('src/main.jsx', 'utf8'), /work-theme\.css/)
 })
+
+test('a store keeps ready items and pre-orders apart, and each pre-order tile says so', () => {
+  const sf = readFileSync('src/components/storefront/VendorStorefront.jsx', 'utf8')
+  assert.match(sf, /const preorders = shown\.filter\(\(p\) => p\.fulfilment === 'pre_order'\)/)
+  assert.match(sf, /'Available now'/)
+  assert.match(readFileSync('src/components/OfferingCard.jsx', 'utf8'), /className="oc-preorder"/)
+})
