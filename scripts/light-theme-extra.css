@@ -66,12 +66,12 @@ html[data-theme="light"] .shop .oc-price, html[data-theme="light"] .shop .vx-car
 html[data-theme="light"] .shop .home-hero { background: #FFFFFF; border: 1px solid #E5E5EA !important; border-radius: 22px; padding: 28px !important; }
 html[data-theme="light"] .shop .mosaic-tile { border: 0 !important; border-radius: 14px !important; }
 html[data-theme="light"] .shop .card, html[data-theme="light"] .shop .co-summary, html[data-theme="light"] .shop .cart-summary { background: #FFFFFF !important; border: 1px solid #E5E5EA !important; border-radius: 18px !important; box-shadow: none !important; }
-html[data-theme="light"] .shop .main-img { background: #FFFFFF !important; border: 1px solid #E5E5EA !important; border-radius: 20px !important; }
+html[data-theme="light"] .shop .main-img { background: transparent !important; border: 0 !important; }
 html[data-theme="light"] .shop input, html[data-theme="light"] .shop select, html[data-theme="light"] .shop textarea { background: #FFFFFF !important; border: 1px solid #D1D1D6 !important; border-radius: 12px !important; color: #111114 !important; }
 html[data-theme="light"] .shop .btn { border-radius: 12px !important; }
 html[data-theme="light"] .shop .btn.primary, html[data-theme="light"] .shop .btn.buy { background: #111114 !important; border-color: #111114 !important; color: #FFFFFF !important; }
 html[data-theme="light"] .shop .btn:not(.primary):not(.buy) { background: #FFFFFF !important; border: 1px solid #D1D1D6 !important; color: #111114 !important; }
-html[data-theme="light"] .shop h1:not(.article *):not(.journal-reading-layout *), html[data-theme="light"] .shop h2:not(.article *):not(.journal-reading-layout *), html[data-theme="light"] .shop h3:not(.article *):not(.journal-reading-layout *) { color: #111114 !important; font-weight: 700 !important; letter-spacing: -0.025em !important; }
+html[data-theme="light"] .shop h1:not(.article *):not(.journal-reading-layout *):not(.zsv-hero *), html[data-theme="light"] .shop h2:not(.article *):not(.journal-reading-layout *):not(.zsv-hero *), html[data-theme="light"] .shop h3:not(.article *):not(.journal-reading-layout *):not(.zsv-hero *) { color: #111114 !important; font-weight: 700 !important; letter-spacing: -0.025em !important; }
 html[data-theme="light"] .shop .vx-card-actions .vx-btn.outline { background: #FFFFFF !important; border: 1px solid #D1D1D6 !important; color: #111114 !important; }
 html[data-theme="light"] .shop .vx-card-actions .vx-btn.wa { background: #E8F7EE !important; color: #0B7A3B !important; border: 0 !important; }
 html[data-theme="light"] .shop .vx-card-facts { border-top-color: #E5E5EA !important; }
@@ -79,3 +79,7 @@ html[data-theme="light"] .shop .vx-card-facts > span { color: #3A3A3C !important
 html[data-theme="light"] .shop .vx-card-facts svg { color: #8E8E93 !important; }
 html[data-theme="light"] .shop .shop-footer, html[data-theme="light"] .shop footer, html[data-theme="light"] .shop .bottom-bar { background: #FFFFFF !important; border-top: 1px solid #E5E5EA !important; }
 html[data-theme="light"] .shop .dept-strip a.on { color: #111114 !important; }
+
+/* A shop's cover photo stays dark in light mode, so its words stay white. */
+html[data-theme="light"] .shop .zsv-hero h1, html[data-theme="light"] .shop .zsv-hero .zsv-hero-id h1, html[data-theme="light"] .shop .zsv-hero .zsv-facts, html[data-theme="light"] .shop .zsv-hero .zsv-facts span, html[data-theme="light"] .shop .zsv-hero .zsv-brand-text, html[data-theme="light"] .shop .zsv-hero .zsv-brand-text *, html[data-theme="light"] .shop .zsv-hero .zsv-delivery, html[data-theme="light"] .shop .zsv-hero .zsv-line, html[data-theme="light"] .shop .zsv-hero .zsv-link-button { color: #FFFFFF !important; }
+html[data-theme="light"] .shop .zsv-hero svg { color: rgba(255,255,255,.85) !important; }

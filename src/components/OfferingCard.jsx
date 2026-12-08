@@ -1,3 +1,4 @@
+import { preorderWait } from '../lib/madeToOrder'
 import { Link, useNavigate } from 'react-router-dom'
 import { money } from '../lib/format'
 import { Stars } from './ui'
@@ -48,7 +49,8 @@ const typeWord = (p) =>
       : p.offering_type === 'event' ? 'Event'
         : p.fulfilment === 'service' ? 'Service'
           : p.fulfilment === 'made_to_order' ? 'Made to order'
-            : null
+            : p.fulfilment === 'pre_order' ? 'Pre-order'
+              : null
 
 function Media({ p, badge, badgeTone = 'deal' }) {
   return (
@@ -114,6 +116,8 @@ export default function OfferingCard({ p, deal, inStore }) {
       ? <Chip icon={<Icon.clock />}>{p.duration_text ? `Booking: ${p.duration_text.toLowerCase()}` : 'By appointment'}</Chip>
       : event
         ? <Chip icon={<Icon.calendar />}>{p.page?.schedule?.[0]?.hours || 'See dates'}</Chip>
+        : p.fulfilment === 'pre_order'
+          ? <Chip icon={<Icon.clock />}>{preorderWait(p) ? `Pre-order · ${preorderWait(p).replace(/^about /, '')}` : 'Pre-order'}</Chip>
         : p.fulfilment === 'made_to_order'
           ? <Chip icon={<Icon.clock />}>{p.lead_time_days ? `${p.lead_time_days} day${p.lead_time_days > 1 ? 's' : ''} ahead` : 'Made to order'}</Chip>
           : out

@@ -85,6 +85,7 @@ export function reasonsOf(store, products = [], settings = {}) {
   if (out.length < 3) {
     const madeToOrder = (products || []).some((p) => p.fulfilment === 'made_to_order')
     if (madeToOrder && !out.some((t) => /order/i.test(t))) out.push('Made to order')
+    if ((products || []).some((p) => p.fulfilment === 'pre_order') && !out.some((t) => /pre-order/i.test(t))) out.push('Pre-orders')
     if (String(settings?.delivery_included) === 'true') {
       if (!out.some((t) => /deliver/i.test(t))) out.push('Delivery included')
     } else if (!out.some((t) => /deliver/i.test(t))) out.push('Delivered to you')

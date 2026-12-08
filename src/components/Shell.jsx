@@ -7,6 +7,7 @@ import ErrorBoundary from './ErrorBoundary'
 import ActionBell from './ActionBell'
 import AdminSearch from './AdminSearch'
 import Icon from '../lib/icons'
+import '../work-theme.css'
 
 const I = {
   home: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 11 12 3l9 8v10H3z" /></svg>,
@@ -217,6 +218,25 @@ function AccountMenu({ kind, profile, roleName, isFounder, signOut }) {
   )
 }
 
+// Light or dark for the work area (the shop has its own switch). Remembered
+// on this device; the page sets it before showing anything (index.html).
+function WorkThemeToggle() {
+  const [light, setLight] = useState(() => { try { return localStorage.getItem('zm-work-theme') === 'light' } catch { return false } })
+  useEffect(() => {
+    const el = document.documentElement
+    if (light) el.setAttribute('data-work', 'light'); else el.removeAttribute('data-work')
+    try { localStorage.setItem('zm-work-theme', light ? 'light' : 'dark') } catch { /* private mode */ }
+    return () => el.removeAttribute('data-work')
+  }, [light])
+  return (
+    <button type="button" className="work-theme-toggle" onClick={() => setLight((x) => !x)} aria-label={light ? 'Switch to dark' : 'Switch to light'} title={light ? 'Dark' : 'Light'}>
+      {light
+        ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+        : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>}
+    </button>
+  )
+}
+
 export default function Shell({ kind }) {
   const { profile, isFounder, advanced, setAdvanced, signOut } = useAuth()
   const [more, setMore] = useState(false)
@@ -265,7 +285,7 @@ export default function Shell({ kind }) {
         <header className="topbar">
           <div className="workspace-current"><span className="workspace-top-kicker">ZaMarket / {roleName}</span><strong>{navTitle}</strong></div>
           {kind === 'staff' && <AdminSearch nav={(marketer ? MARKETING_NAV : STAFF_NAV).filter((n) => !n.founder || isFounder)} />}
-          <div className="workspace-top-actions"><Link className="workspace-store-link" to="/"><Icon.house /> <span>View store</span></Link><ActionBell /><AccountMenu kind={kind} profile={profile} roleName={roleName} isFounder={isFounder} signOut={signOut} /></div>
+          <div className="workspace-top-actions"><Link className="workspace-store-link" to="/"><Icon.house /> <span>View store</span></Link><WorkThemeToggle /><ActionBell /><AccountMenu kind={kind} profile={profile} roleName={roleName} isFounder={isFounder} signOut={signOut} /></div>
           {kind === 'staff' && !marketer && (
             <div className="mode-switch">
               <div className="segmented">

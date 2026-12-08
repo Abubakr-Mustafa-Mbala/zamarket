@@ -16,7 +16,7 @@ import ErrorBoundary from '../../components/ErrorBoundary'
 import BrandMark from '../../components/BrandMark'
 import JournalHighlights from '../../components/JournalHighlights'
 import { offerCopy, useCountdown, DEAL_TYPES, CONDITION_TYPES } from '../../lib/offers'
-import { howText } from '../../lib/madeToOrder'
+import { howText, preorderShort, preorderText } from '../../lib/madeToOrder'
 import { iconFor } from '../../lib/categories'
 import { useDepartments, useShopInfo, isFood } from '../../lib/departments'
 import { payLine } from '../../lib/paymentWords'
@@ -765,7 +765,7 @@ export function Storefront() {
   const shownIds = [...pickedIds, ...(useShelves ? shelves.flatMap((s) => s.items.map((p) => p.id)) : frontRow.map((p) => p.id))]
   const fresh = justAdded(nonFood, 8).filter((p) => !pickedIds.has(p.id) && !frontRow.some((f) => f.id === p.id))
   const deals = nonFood.filter((p) => dealFor(offersBy, p.id) || (p.normal_price && Number(p.normal_price) > Number(p.price)))
-  const scheduled = products.filter((p) => p.fulfilment !== 'in_stock')
+  const scheduled = products.filter((p) => ['made_to_order', 'service'].includes(p.fulfilment))
   const rated = products.filter((p) => p.rating).sort((a, b) => b.rating - a.rating || b.review_count - a.review_count)
 
   const services = products.filter((p) => p.fulfilment === 'service' && !['course', 'class'].includes(p.offering_type))
@@ -1009,7 +1009,7 @@ export function SearchPage() {
       if (type === 'made_to_order' && p.fulfilment !== 'made_to_order') return false
       if (type === 'service' && p.fulfilment !== 'service') return false
       if (type === 'vehicle' && p.offering_type !== 'vehicle') return false
-      if (type === 'scheduled' && p.fulfilment === 'in_stock') return false
+      if (type === 'scheduled' && !['made_to_order', 'service'].includes(p.fulfilment)) return false
       if (deals && !(dealFor(data.offersBy, p.id) || (p.normal_price && Number(p.normal_price) > Number(p.price)))) return false
       if (minR && !(p.rating >= 4)) return false
       if (pmin && Number(p.price) < Number(pmin)) return false
@@ -1191,7 +1191,8 @@ export function ProductPage() {
   if ((p.offering_type && p.offering_type !== 'product') || Number(p.package_count) > 0 || (p.sales_model && p.sales_model !== 'buy')) return <OfferingPage p={p} reviews={reviews} />
 
   const seo = productSeo(p)
-  const scheduled = p.fulfilment !== 'in_stock'
+  const scheduled = ['made_to_order', 'service'].includes(p.fulfilment)
+  const preorder = p.fulfilment === 'pre_order'
   const out = isOut(p)
   const opts = Array.isArray(p.options) ? p.options.filter((o) => o?.name && o?.choices?.length) : []
   const missing = opts.find((o) => !choices[o.name])
@@ -1200,13 +1201,13 @@ export function ProductPage() {
   const deals = offers.filter((o) => DEAL_TYPES.includes(o.type))
   const conditions = offers.filter((o) => CONDITION_TYPES.includes(o.type))
   const save = p.normal_price && Number(p.normal_price) > Number(p.price) ? Number(p.normal_price) - Number(p.price) : 0
-  const cta = p.fulfilment === 'service' ? 'Book now' : p.fulfilment === 'made_to_order' ? 'Order now' : 'Buy now'
+  const cta = p.fulfilment === 'service' ? 'Book now' : p.fulfilment === 'made_to_order' ? 'Order now' : preorder ? 'Pre-order now' : 'Buy now'
   const addToCart = guard(() => { add(p, qty, condition, { choices, note }); trackAddToCart(p, qty); toast('Added to cart') })
   const buyNow = guard(() => { add(p, qty, condition, { choices, note }); nav('/cart') })
   const more = (catalogue?.products || []).filter((x) => x.id !== p.id
     && isFood(x.category) === isFood(p.category)
     && (p.vendor_id ? x.vendor_id === p.vendor_id : x.category === p.category)).slice(0, 10)
-  const availability = out ? 'Out of stock' : scheduled ? howText(p) : p.owner_type === 'founder' && p.stock_available <= 5 ? `Only ${p.stock_available} left in stock` : 'In stock'
+  const availability = out ? 'Out of stock' : preorder ? preorderShort(p) : scheduled ? howText(p) : p.owner_type === 'founder' && p.stock_available <= 5 ? `Only ${p.stock_available} left in stock` : 'In stock'
   const deliveryLine = shop.deliveryIncluded ? 'Free delivery in Lusaka District. Other areas confirmed by phone.' : `Delivery in Lusaka District from ${money(shop.localFee)}. Other areas confirmed by phone.`
 
   const buyBox = (
@@ -1214,8 +1215,9 @@ export function ProductPage() {
       <Price value={p.price} size="lg" />
       {save > 0 && <div className="bb-save">Was <s>{money(p.normal_price)}</s>. You save {money(save)}</div>}
       <div className={`bb-avail ${out ? 'out' : ''}`}>{availability}</div>
-      {!scheduled && !out && <div className={`bb-line ${shop.deliveryIncluded ? 'ok strong' : ''}`}>{deliveryLine}</div>}
-      <div className="bb-line">{payLine(p, shop.settings || {})}</div>
+      {preorder && <div className="bb-line bb-preorder">{preorderText(p)} We call you to confirm before anything is paid.</div>}
+      {!scheduled && !preorder && !out && <div className={`bb-line ${shop.deliveryIncluded ? 'ok strong' : ''}`}>{deliveryLine}</div>}
+      {!preorder && <div className="bb-line">{payLine(p, shop.settings || {})}</div>}
       {p.fulfilment === 'service' && <div className="bb-line">Pick your date{p.time_slots?.length ? ' and time' : ''} at checkout.</div>}
       {p.fulfilment === 'made_to_order' && <div className="bb-line">Choose the date you need it at checkout.</div>}
       {out ? (

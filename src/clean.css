@@ -241,3 +241,13 @@ a.mosaic-tile:hover img { transform: scale(1.03); }
 .shop .vx-card-actions { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; padding: 12px 4px 4px !important; }
 .shop .vx-card-actions .vx-btn { min-width: 0; min-height: 42px !important; padding: 0 8px !important; font-size: .9rem !important; font-weight: 600 !important; white-space: nowrap; border-radius: 10px !important; }
 .shop .vx-card-actions .vx-btn svg { width: 18px; height: 18px; flex: none; }
+.co-preorder { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); font-size: .9rem; line-height: 1.45; }
+.co-preorder strong { font-weight: 700; }
+.co-preorder-tag { font-weight: 600; margin-top: 2px; }
+.bb-preorder { line-height: 1.5; }
+/* Product photos at their own shape, like Gap: no bands round the sides. */
+.shop .main-img { aspect-ratio: auto !important; display: block !important; }
+.shop .main-img img, .shop .main-img-open img { width: 100% !important; height: auto !important; max-height: 78vh; object-fit: contain !important; background: transparent !important; display: block; margin: 0 auto; }
+.shop .main-img-open { display: block; width: 100%; padding: 0; border: 0; background: transparent; }
+.shop .main-img, .shop .main-img-open { border: 0 !important; box-shadow: none !important; padding: 0 !important; background: transparent !important; }
+.shop .main-img img, .shop .main-img-open img { border-radius: 14px; }

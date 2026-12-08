@@ -1,3 +1,4 @@
+import { preorderText } from './madeToOrder.js'
 // The promotion kit is assembled, not written.
 // Approved facts (name, price, offer, benefits, link) are placed into approved
 // templates. Nothing is invented, so an affiliate can never accidentally promise
@@ -29,6 +30,8 @@ export function facts(product, offer, link, settings) {
         ? `Ask about booking and availability. ${payCaption(product, settings)}`
         : product.fulfilment === 'made_to_order'
           ? `Made to order; confirm delivery and timing. ${payCaption(product, settings)}`
+          : product.fulfilment === 'pre_order'
+            ? preorderText(product)
           : `Confirm delivery or collection options. ${payCaption(product, settings)}`,
     kind: product.offering_type || 'product',
     vendor: product.vendor_name || null,

@@ -20,6 +20,48 @@ import { Badge, Table, Loading, Modal, Field, Input, Select, Textarea, Segmented
 
 export const effectiveCost = (p) => (p.cost_override != null ? n(p.cost_override) : p.landed_units > 0 ? n(p.landed_cost_total) / p.landed_units : 0)
 
+// One tap: cut the plain bands older uploads were given down the sides, so
+// every photo sits in its frame edge to edge. Each photo is checked; ones
+// without bands are left exactly as they are.
+function PhotoEdges({ products, onDone }) {
+  const toast = useToast()
+  const [state, setState] = useState(null)
+  const ours = (u) => typeof u === 'string' && u.includes('/storage/v1/object/public/product-images/')
+  const todo = products.filter((p) => Array.isArray(p.images) && p.images.some(ours))
+  const run = async () => {
+    const { trimPhotoUrl, uploadBlob } = await import('../../lib/photos')
+    let fixed = 0, checked = 0, failed = 0
+    const total = todo.reduce((n2, p) => n2 + p.images.filter(ours).length, 0)
+    for (const p of todo) {
+      const next = []
+      let changed = false
+      for (const u of p.images) {
+        if (!ours(u)) { next.push(u); continue }
+        try {
+          const blob = await trimPhotoUrl(u)
+          if (blob) { next.push(await uploadBlob(blob)); changed = true; fixed++ } else next.push(u)
+        } catch { next.push(u); failed++ }
+        checked++
+        setState({ checked, total, fixed })
+      }
+      if (changed) {
+        const { error } = await supabase.from('products').update({ images: next }).eq('id', p.id)
+        if (error) failed++
+      }
+    }
+    setState({ checked, total, fixed, done: true })
+    toast(fixed ? `${fixed} photo${fixed === 1 ? '' : 's'} trimmed${failed ? `, ${failed} could not be checked` : ''}` : 'No photos had bands to cut')
+    if (fixed) onDone?.()
+  }
+  if (!todo.length) return null
+  return (
+    <div className="card between" style={{ gap: 12, flexWrap: 'wrap' }}>
+      <div><strong>Photo edges</strong><p className="muted small">{state ? (state.done ? `Done: ${state.fixed} of ${state.total} photos trimmed.` : `Checking ${state.checked} of ${state.total}…`) : 'Older photos were placed on a white square, leaving bands down the sides. Cut them so each photo fills its frame. New uploads keep their own shape.'}</p></div>
+      <button className="btn" disabled={!!state && !state.done} onClick={run}>{state && !state.done ? 'Working…' : 'Cut the white bands'}</button>
+    </div>
+  )
+}
+
 export default function Products() {
   const nav = useNavigate()
   const DEPARTMENTS = useDepartments()
@@ -56,6 +98,7 @@ export default function Products() {
       </div>
       <Tabs tabs={[['founder', 'Our products'], ['listed', `Listed for owners${listed.length ? ` (${listed.length})` : ''}`], ['vendor', 'Vendor products'], ['review', isMarketer ? `Waiting for the founder${submitted ? ` (${submitted})` : ''}` : `To review${submitted ? ` (${submitted})` : ''}`]]} value={tab} onChange={setTab} />
       {tab === 'listed' && <p className="small muted">Vehicles and items we list for people who have not joined as sellers. They belong to the owner: ZaMarket only earns the agreed fee when one sells, so they are never counted as our stock or our money. Tap one to set whose it is.</p>}
+      {isFounder && <PhotoEdges products={data || []} onDone={reload} />}
       <div className="card between" style={{ gap: 12, flexWrap: 'wrap' }}>
         <div><strong>Listing quality check</strong><p className="muted small">{needsContent.length} products may need a title, description, image, or valid price.</p></div>
         <label className="small"><input type="checkbox" checked={qualityOnly} onChange={e => setQualityOnly(e.target.checked)} /> Show incomplete listings only</label>
@@ -111,6 +154,8 @@ function SampleButton({ onDone }) {
   )
 }
 
+const SCHEDULED = ['made_to_order', 'service']
+
 export function ProductEditor({ product, onClose, onDone, vendorMode }) {
   // When the marketplace prices from the vendor's take-home, the vendor types
   // what they want to earn rather than what the shopper pays.
@@ -141,6 +186,7 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
     { label: 'A browsing department', done: Boolean(p.category), tip: 'Choose the closest department so customers can find it.' },
     { label: 'A valid price', done: Number(takeHomePricing && vendorMode ? p.vendor_price : p.price) > 0, tip: 'Enter the amount you want to receive or the selling price shown.' },
     { label: 'A helpful description', done: (p.description || '').trim().length >= 30, tip: 'Explain the condition, specifications, size and what is included.' },
+    ...(p.fulfilment === 'pre_order' ? [{ label: 'How long the wait is', done: Number(p.preorder_days_max) > 0, tip: 'Buyers must know how many days it takes to arrive after they order.' }] : []),
     { label: 'At least one real product photo', done: Boolean((p.images_text || '').trim()), tip: 'Upload a clear photo of the actual item, not a misleading stock photo.' },
   ]
   const completedChecks = listingChecks.filter((check) => check.done).length
@@ -167,9 +213,15 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
       packaging_cost: p.packaging_cost === '' || p.packaging_cost == null ? null : n(p.packaging_cost),
       commission_type: p.commission_type || null, commission_value: p.commission_type ? n(p.commission_value) : null,
       fulfilment: p.fulfilment || 'in_stock',
-      lead_time_days: p.fulfilment !== 'in_stock' ? Math.max(0, parseInt(p.lead_time_days) || 0) : 0,
-      order_days: p.fulfilment !== 'in_stock' && p.order_days?.length && p.order_days.length < 7 ? p.order_days : null,
-      daily_limit: p.fulfilment !== 'in_stock' && p.daily_limit ? Math.max(1, parseInt(p.daily_limit)) : null,
+      // Pre-order details are only sent for pre-order items (or to clear them).
+      ...(p.fulfilment === 'pre_order' ? {
+        preorder_deposit: p.preorder_deposit === '' || p.preorder_deposit == null ? null : Math.min(n(p.preorder_deposit), n(p.price) || n(p.preorder_deposit)),
+        preorder_days_min: p.preorder_days_min === '' || p.preorder_days_min == null ? null : Math.max(0, parseInt(p.preorder_days_min) || 0),
+        preorder_days_max: Math.max(parseInt(p.preorder_days_min) || 0, parseInt(p.preorder_days_max) || 0) || null,
+      } : product.fulfilment === 'pre_order' ? { preorder_deposit: null, preorder_days_min: null, preorder_days_max: null } : {}),
+      lead_time_days: SCHEDULED.includes(p.fulfilment) ? Math.max(0, parseInt(p.lead_time_days) || 0) : 0,
+      order_days: SCHEDULED.includes(p.fulfilment) && p.order_days?.length && p.order_days.length < 7 ? p.order_days : null,
+      daily_limit: SCHEDULED.includes(p.fulfilment) && p.daily_limit ? Math.max(1, parseInt(p.daily_limit)) : null,
       time_slots: p.fulfilment === 'service' ? (p.time_slots_text || '').split(',').map((t) => t.trim()).filter(Boolean) : null,
       slot_capacity: p.fulfilment === 'service' ? Math.max(1, parseInt(p.slot_capacity) || 1) : 1,
       service_location: p.fulfilment === 'service' ? p.service_location || 'at_seller' : null,
@@ -294,9 +346,22 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
           <div className="span card flat stack-sm">
             <div className="between">
               <h3>How is it sold?</h3>
-              <Segmented options={[['in_stock', 'Ready in stock'], ['made_to_order', 'Made to order'], ['service', 'Service / booking']]} value={p.fulfilment} onChange={set('fulfilment')} />
+              <Segmented options={[['in_stock', 'Ready in stock'], ['made_to_order', 'Made to order'], ['pre_order', 'Pre-order'], ['service', 'Service / booking']]} value={p.fulfilment} onChange={set('fulfilment')} />
             </div>
-            {p.fulfilment !== 'in_stock' ? (
+            {p.fulfilment === 'pre_order' ? (
+              <div className="form-grid">
+                <p className="small muted span">For items you don't have yet: you order it from your supplier when a buyer asks. Buyers see "Pre-order", the deposit and how long the wait is on the product, in the cart and at checkout.</p>
+                <Field label="Deposit to place the order (K, optional)" hint="Leave empty if no deposit. The rest is paid when it arrives."><Input type="number" min="0" value={p.preorder_deposit ?? ''} onChange={set('preorder_deposit')} placeholder="e.g. 2000" /></Field>
+                <Field label="Arrives in (days)" hint="Shortest and longest wait after the order, e.g. 14 to 21">
+                  <div className="row">
+                    <Input type="number" min="0" value={p.preorder_days_min ?? ''} onChange={set('preorder_days_min')} placeholder="14" />
+                    <span className="muted">to</span>
+                    <Input type="number" min="0" value={p.preorder_days_max ?? ''} onChange={set('preorder_days_max')} placeholder="21" />
+                  </div>
+                </Field>
+                <Field label="Choices customers pick (optional, one per line)" hint="e.g. Colour: Black, Blue" span><Textarea value={p.options_text} onChange={set('options_text')} rows={2} /></Field>
+              </div>
+            ) : SCHEDULED.includes(p.fulfilment) ? (
               <div className="form-grid">
                 {p.fulfilment === 'service' && <>
                   <Field label="Where does it happen?"><Select value={p.service_location} onChange={set('service_location')} options={[['at_seller', "At the seller's place"], ['at_customer', "At the customer's place"], ['online', 'Online / by phone']]} /></Field>

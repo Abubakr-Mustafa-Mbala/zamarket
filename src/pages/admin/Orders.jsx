@@ -70,7 +70,7 @@ export function OrderDetail() {
   const [fee, setFee] = useState(null)
   const [reason, setReason] = useState('')
   const { data: o, loading, reload } = useData(() => q(
-    supabase.from('orders').select('*,customer:customers(*),province:provinces(name),district:districts(name),reseller:resellers(code,full_name,phone),items:order_items(*,product:products(name,owner_type),vendor:vendors(business_name),offer:offers(name)),payments(*),delivery:deliveries(*),commissions(*),settlements(*,vendor:vendors(business_name))').eq('id', id).single()
+    supabase.from('orders').select('*,customer:customers(*),province:provinces(name),district:districts(name),reseller:resellers(code,full_name,phone),items:order_items(*,product:products(name,owner_type,fulfilment),vendor:vendors(business_name),offer:offers(name)),payments(*),delivery:deliveries(*),commissions(*),settlements(*,vendor:vendors(business_name))').eq('id', id).single()
   ), [id])
   const { data: log } = useData(() => advanced ? q(supabase.from('audit_logs').select('*').eq('entity_id', id).order('created_at')) : Promise.resolve([]), [id, advanced])
 
@@ -169,7 +169,7 @@ export function OrderDetail() {
         {o.items.map((i) => (
           <div key={i.id} className="stack-sm" style={{ padding: '6px 0', borderBottom: '1px solid var(--line)' }}>
             <div className="between small">
-              <span>{i.quantity} × {i.product?.name}{i.offer && <span className="offer-tag" style={{ marginLeft: 6, display: 'inline-block', verticalAlign: 'middle' }}>{i.offer.name}</span>}{advanced && i.product?.owner_type === 'founder' && <span className="muted"> · cost {money(i.unit_cost_snapshot)}/unit</span>}</span>
+              <span>{i.quantity} × {i.product?.name}{i.product?.fulfilment === 'pre_order' && <strong> · Pre-order: take the deposit and give the arrival date on the call</strong>}{i.offer && <span className="offer-tag" style={{ marginLeft: 6, display: 'inline-block', verticalAlign: 'middle' }}>{i.offer.name}</span>}{advanced && i.product?.owner_type === 'founder' && <span className="muted"> · cost {money(i.unit_cost_snapshot)}/unit</span>}</span>
               <span className="money">{money(i.line_total)}</span>
             </div>
             {i.choices && Object.keys(i.choices).length > 0 && <div className="tiny">{Object.entries(i.choices).map(([k, v]) => `${k}: ${v}`).join(' · ')}</div>}

@@ -11,7 +11,16 @@ test('violet turns grey; other colours and the main buttons are left alone', () 
   assert.ok(!isViolet([74, 222, 128]))
   assert.equal(neutral('#8A6CFF', 'background'), '#3a3a3a')
   assert.equal(neutral('#22c55e', 'color'), null)
-  const css = readFileSync('src/work-theme.css', 'utf8')
+  const css = readFileSync('src/work-theme.css', 'utf8').split('html[data-work="light"] .shell {')[0]
   assert.doesNotMatch(css, /btn\.primary/)
   for (const line of css.split('\n').filter((l) => l.startsWith('.shell') || l.startsWith('@'))) assert.match(line, /\.shell/)
+})
+
+test('work areas have a light switch: a soft grey page and white boxes, set before paint', () => {
+  const css = readFileSync('src/work-theme.css', 'utf8')
+  assert.match(css, /html\[data-work="light"\] body:has\(\.shell\), html\[data-work="light"\] \.shell \{/)
+  assert.match(readFileSync('src/components/Shell.jsx', 'utf8'), /<WorkThemeToggle \/>/)
+  assert.match(readFileSync('index.html', 'utf8'), /zm-work-theme/)
+  // only work pages load it (keeps the shop fast)
+  assert.doesNotMatch(readFileSync('src/main.jsx', 'utf8'), /work-theme\.css/)
 })

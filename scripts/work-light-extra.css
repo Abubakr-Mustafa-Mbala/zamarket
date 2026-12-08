@@ -1,0 +1,24 @@
+/* Light work areas, by hand: a soft tinted grey page, white boxes with a
+   light grey border, dark text, black main buttons. */
+html[data-work="light"] body:has(.shell), html[data-work="light"] .shell {
+  --black:#F2F2F4; --coal:#FFFFFF; --coal-2:#F2F2F4; --coal-3:#E5E5EA; --paper:#FFFFFF; --surface:#F2F2F4; --surface-2:#FFFFFF;
+  --ink:#1C1C1E; --ink-2:#3A3A3C; --muted:#6E6E73; --line:#E5E5EA; --line-strong:#D1D1D6;
+  --brass-soft:#F2F2F4; --copper-soft:#F2F2F4; --mint:#F2F2F4; --green-soft:#EAF7EE;
+  --brass-text:#1C1C1E; --pine:#1C1C1E; --copper:#1C1C1E; --green:#1C1C1E;
+  background:#F2F2F4 !important; color:#1C1C1E;
+}
+html[data-work="light"] .shell .sidenav, html[data-work="light"] .shell .topbar, html[data-work="light"] .shell .main, html[data-work="light"] .shell .content { background:#F2F2F4 !important; }
+html[data-work="light"] .shell .sidenav { border-right:1px solid #E5E5EA !important; }
+html[data-work="light"] .shell .topbar { border-bottom:1px solid #E5E5EA !important; }
+html[data-work="light"] .shell .workspace-mark { background:#1C1C1E !important; color:#fff !important; }
+html[data-work="light"] .shell .sidenav-links a.active, html[data-work="light"] .shell .sidenav a.active { background:#FFFFFF !important; color:#1C1C1E !important; border:1px solid #E5E5EA !important; }
+html[data-work="light"] .shell .sidenav a, html[data-work="light"] .shell .sidenav-links a { color:#3A3A3C !important; }
+html[data-work="light"] .shell .card, html[data-work="light"] .shell .gc-panel, html[data-work="light"] .shell .gc-stat, html[data-work="light"] .shell .gc-hero { background:#FFFFFF !important; border:1px solid #E5E5EA !important; box-shadow:none !important; }
+html[data-work="light"] .shell input, html[data-work="light"] .shell select, html[data-work="light"] .shell textarea { background:#FFFFFF !important; border:1px solid #D1D1D6 !important; color:#1C1C1E !important; }
+html[data-work="light"] .shell .btn:not(.primary) { background:#FFFFFF !important; border:1px solid #D1D1D6 !important; color:#1C1C1E !important; }
+html[data-work="light"] .shell .btn.primary { background:#1C1C1E !important; border-color:#1C1C1E !important; color:#FFFFFF !important; }
+html[data-work="light"] .shell .segmented button.on, html[data-work="light"] .shell .segmented .on, html[data-work="light"] .shell .mode-switch .on { background:#1C1C1E !important; color:#fff !important; }
+html[data-work="light"] .shell .chip, html[data-work="light"] .shell .pill, html[data-work="light"] .shell .tag, html[data-work="light"] .shell .badge { background:#F2F2F4 !important; color:#3A3A3C !important; border-color:#E5E5EA !important; }
+html[data-work="light"] .shell h1, html[data-work="light"] .shell h2, html[data-work="light"] .shell h3 { color:#1C1C1E !important; }
+html[data-work="light"] .shell .gc-head-ico, html[data-work="light"] .shell .gc-head-ico svg { color:#FFFFFF !important; }
+html[data-work="light"] .shell .gc-page-head { background:#FFFFFF !important; border:1px solid #E5E5EA !important; }

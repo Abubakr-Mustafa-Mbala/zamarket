@@ -6,7 +6,7 @@ import { useCart } from '../../lib/cart'
 import { money, date, datetime } from '../../lib/format'
 import { Field, Input, Select, Textarea, useToast, Loading } from '../../components/ui'
 import { offerCopy, CHECKOUT_TYPES } from '../../lib/offers'
-import { dateRules, checkDate, daysText, niceDate, LOCATION_TEXT } from '../../lib/madeToOrder'
+import { dateRules, checkDate, daysText, niceDate, LOCATION_TEXT, preorderText, preorderShort } from '../../lib/madeToOrder'
 import { useShopInfo } from '../../lib/departments'
 import { trackBeginCheckout, trackPurchase } from '../../lib/analytics'
 import { useAuth } from '../../lib/auth'
@@ -57,6 +57,7 @@ function CartLine({ it, setQty, onRemove }) {
         {it.image ? <img className="cart-thumb" src={it.image} alt="" /> : <span className="cart-thumb" aria-hidden="true" />}
         <div className="cart-line-text">
           <div className="strong">{it.name}</div>
+          {it.fulfilment === 'pre_order' && <div className="small co-preorder-tag">{preorderShort(it)}</div>}
           {it.offer_name && <div className="offer-tag" style={{ marginTop: 2 }}>{it.offer_name}</div>}
           {it.choices && Object.entries(it.choices).map(([k, v]) => <div key={k} className="small">{k}: <span className="strong">{v}</span></div>)}
           {it.note && <div className="small">“{it.note}”</div>}
@@ -437,6 +438,12 @@ export function Checkout() {
       {needsDelivery && !shop.deliveryIncluded && f.district_id && !local && (
         <div className="card flat small">You're outside our standard Lusaka delivery area. Place the order anyway. We'll call to confirm whether we can deliver and what it will cost before you pay anything.</div>
       )}
+      {items.filter((l) => l.fulfilment === 'pre_order').map((l) => (
+        <div key={l.key || l.product_id} className="co-preorder">
+          <strong>{l.name}: {preorderShort(l)}</strong>
+          <span>{preorderText(l)}</span>
+        </div>
+      ))}
       <p className="small muted">You pay nothing now. We call or WhatsApp you to confirm the total, including delivery, before anything is paid.</p>
       <button className="btn primary block co-place" disabled={busy || (rules && rules.allowed.length === 0)}>
         {busy ? <><span className="btn-spin" aria-hidden="true" /> Placing order…</> : `Place order · ${money(Math.max(subtotal - discount, 0) + fee)}`}

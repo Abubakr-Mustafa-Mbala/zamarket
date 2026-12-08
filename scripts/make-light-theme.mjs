@@ -22,7 +22,7 @@ export const SOURCES = [
 const SCOPE = 'html[data-theme="light"]'
 
 // Rules that sit on top of photos keep their dark shade and white text.
-const ON_PHOTO = /(oc-save|vx-card-heart|auth-photo|home-hero|shade|overlay|scrim|featured-hero|lunch-promo|fh-body|vhero|pv-|photo-viewer|lightbox|zoom|oc-badge|vx-card-count|vx-card-sold|gallery-count|tap-to|hl-stage|receipt|qr|poster|thumb|video|cover-text|on-photo)/i
+export const ON_PHOTO = /(zsv-hero|zsv-shot|oc-save|vx-card-heart|auth-photo|home-hero|shade|overlay|scrim|featured-hero|lunch-promo|fh-body|vhero|pv-|photo-viewer|lightbox|zoom|oc-badge|vx-card-count|vx-card-sold|gallery-count|tap-to|hl-stage|receipt|qr|poster|thumb|video|cover-text|on-photo)/i
 const COLOR_PROPS = /^(color|background|background-color|background-image|border|border-(top|right|bottom|left)(-color)?|border-color|outline|outline-color|box-shadow|text-shadow|fill|stroke|caret-color|accent-color|text-decoration-color|column-rule|--.*)$/i
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
@@ -141,7 +141,7 @@ function firstColor(v) {
   if (m[4] !== undefined && Number(m[4]) < 0.6) return null
   return [m[1], m[2], m[3]].map(Number)
 }
-function fixContrast(decls) {
+export function fixContrast(decls) {
   const bg = decls.find((d) => /^background(-color)?$/.test(d.prop) && !/gradient|url\(/.test(d.value))
   const fg = decls.find((d) => d.prop === 'color')
   if (!bg || !fg) return

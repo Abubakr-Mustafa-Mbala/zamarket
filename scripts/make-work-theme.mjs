@@ -9,6 +9,7 @@ import postcss from 'postcss'
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { flipValue, fixContrast, ON_PHOTO } from './make-light-theme.mjs'
 
 const SKIP = /light-theme\.css$|dark-shop\.css$|work-theme\.css$/
 export function sources(dir = 'src') {
@@ -124,7 +125,65 @@ export function buildWork(read = (p) => readFileSync(p, 'utf8')) {
       if (!seen.has(text)) { seen.add(text); rules.push(text) }
     })
   }
-  return `/* Made by scripts/make-work-theme.mjs: do not edit by hand. */\n${rules.join('\n')}\n`
+  return `/* Made by scripts/make-work-theme.mjs: do not edit by hand. */\n${rules.join('\n')}\n${buildWorkLight(read)}`
+}
+
+// Light work areas (the founder's switch): a soft grey page with white
+// boxes. Every colour is turned to its light partner, violet included.
+const LIGHT = 'html[data-work="light"] .shell'
+const LIGHT_KEEP = /\.shop\b|html\[data-theme|^html\b|^body\b/i
+const LIGHT_PROPS = /^(--[\w-]+|color|background|background-color|background-image|border|border-(top|right|bottom|left)(-color)?|border-color|outline|outline-color|box-shadow|text-shadow|fill|stroke|accent-color|caret-color|text-decoration-color)$/i
+// A box filled dark (often a gradient) needs light words on it.
+const darkOf = (v) => {
+  const m = String(v).match(/#([0-9a-f]{6})\b|rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:[\s,/]+([\d.]+))?/i)
+  if (!m) return false
+  const c = m[1] ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : [m[2], m[3], m[4]].map(Number)
+  if (m[5] != null && Number(m[5]) < 0.6) return false
+  return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) < 80
+}
+function darkFillText(decls, rule) {
+  const bg = decls.find((d) => /^background(-color|-image)?$/.test(d.prop) && !/url\(/.test(d.value))
+  if (!bg || !darkOf(bg.value)) return
+  if (/background-clip/.test(rule.toString())) return
+  const fg = decls.find((d) => d.prop === 'color')
+  if (fg) fg.value = '#ffffff'
+  else decls.push({ prop: 'color', value: '#ffffff' })
+}
+
+export function buildWorkLight(read = (p) => readFileSync(p, 'utf8')) {
+  const rules = []
+  const tokens = []
+  const seen = new Set()
+  for (const file of sources()) {
+    const root = postcss.parse(read(file), { from: file })
+    root.walkRules((rule) => {
+      if (rule.parent?.type === 'atrule' && /keyframes/i.test(rule.parent.name)) return
+      if (ON_PHOTO.test(rule.selector)) return
+      // The dark colour words (:root) become light ones inside the work area.
+      if (rule.parent?.type === 'root' && /^:root$/.test(rule.selector.trim())) {
+        rule.walkDecls((d) => { if (d.prop.startsWith('--')) { const v = flipValue(d.value, d.prop); if (v) tokens.push(`${d.prop}: ${v}`) } })
+        return
+      }
+      const sels = rule.selectors.filter((x) => !LIGHT_KEEP.test(x) && !/^:root/.test(x))
+      if (!sels.length) return
+      const decls = []
+      rule.walkDecls((d) => {
+        if (!LIGHT_PROPS.test(d.prop)) return
+        const v = flipValue(d.value.replace(/\s*!important\s*$/i, ''), d.prop)
+        if (v) decls.push({ prop: d.prop, value: v })
+      })
+      if (!decls.length) return
+      fixContrast(decls)
+      darkFillText(decls, rule)
+      const scoped = sels.map((x) => `${LIGHT} ${x.replace(/^\.shell\b\s*/, '')}`.trim()).join(', ')
+      let text = `${scoped} { ${decls.map((d) => `${d.prop}: ${d.value} !important`).join('; ')}; }`
+      const at = rule.parent?.type === 'atrule' ? rule.parent : null
+      if (at) text = `@${at.name} ${at.params} { ${text} }`
+      if (!seen.has(text)) { seen.add(text); rules.push(text) }
+    })
+  }
+  const head = `${LIGHT} { ${tokens.join('; ')}; }`
+  return `${head}\n${rules.join('\n')}\n${readFileSync(new URL('./work-light-extra.css', import.meta.url), 'utf8')}`
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

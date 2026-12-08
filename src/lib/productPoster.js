@@ -1,3 +1,4 @@
+import { preorderShort } from './madeToOrder.js'
 import { FORMATS, directionFrom, load, rounded, cover, coverRounded, fit, wrap, tracked, trackedWidth, enhance, grain, vignette, scrim, divider, qrImage, qrMinSize, qrPanel, brandLockup } from './posterKit'
 import { money } from './format'
 import { vehicleOf, factLine, standoutFeatures, priceNote, vehicleTitle, km } from './vehicle'
@@ -79,6 +80,7 @@ export function fulfilmentOf(product) {
   if (product?.offering_type === 'vehicle') return 'View vehicle · enquire for details'
   if (product?.offering_type === 'lunch') return `Order by ${n(product?.cutoff_hour) || 18}:00 the day before`
   if (product?.fulfilment === 'service') return 'A service · booked online, confirmed by phone'
+  if (product?.fulfilment === 'pre_order') return preorderShort(product)
   if (product?.fulfilment === 'made_to_order') {
     return days > 0 ? `Made to order · about ${days} day${days === 1 ? '' : 's'} to prepare` : 'Made to order'
   }

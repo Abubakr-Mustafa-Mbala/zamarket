@@ -1,3 +1,4 @@
+import { preorderWait } from './madeToOrder.js'
 import { load, qrImage, brandMark } from './posterKit'
 import { cleanTiers } from './lunch'
 import { finishVideo, videoSeconds } from './videoFinish'
@@ -50,6 +51,7 @@ export function videoScript(item, kind = 'product', link = '') {
   points.forEach((x, i) => slides.push({ kicker: i === 0 ? 'Why people love it' : '', line: shortLine(x), sub: '', say: `${x.replace(/[.!]+$/, '')}.` }))
   lines.forEach((x, i) => slides.push({ kicker: i === 0 ? 'About it' : '', line: shortLine(x), sub: '', say: `${x}.` }))
   opts.forEach((o) => slides.push({ kicker: `Choose your ${String(o.name).toLowerCase()}`, line: o.choices.slice(0, 5).map((c) => (typeof c === 'string' ? c : c?.label || c?.name || '')).filter(Boolean).join(' · '), sub: '', say: `Choose your ${String(o.name).toLowerCase()}.` }))
+  if (item.fulfilment === 'pre_order') { const w = preorderWait(item).replace(/^about /, ''); slides.push({ kicker: 'Pre-order', line: 'Ordered in for you', sub: w ? `Arrives in ${w}` : '', say: `It is a pre-order${w ? `, arriving in ${w}` : ''}.` }) }
   if (item.fulfilment === 'made_to_order') slides.push({ kicker: 'Made for you', line: 'Made to order', sub: item.lead_time_days ? `Ready in ${item.lead_time_days} day${item.lead_time_days > 1 ? 's' : ''}` : '', say: `It is made to order${item.lead_time_days ? `, ready in ${item.lead_time_days} day${item.lead_time_days > 1 ? 's' : ''}` : ''}.` })
   if (Number(item.review_count) > 0 && Number(item.rating) > 0) slides.push({ kicker: 'Reviews', line: `Rated ${Number(item.rating).toFixed(1)} out of 5`, sub: `${item.review_count} review${item.review_count > 1 ? 's' : ''} on ZaMarket`, say: `Rated ${Number(item.rating).toFixed(1)} out of 5 by customers on ZaMarket.` })
   slides.push({ kicker: 'Order on ZaMarket', line: 'Delivered in Lusaka', sub: item.vendor_name ? `From ${item.vendor_name}` : '', say: 'Order on zamarket dot shop, delivered in Lusaka.' })
