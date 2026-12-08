@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const src = readFileSync('src/lib/photos.js', 'utf8')
-const borderBox = new Function(`${src.slice(src.indexOf('export function borderBox')).replace('export function borderBox', 'function borderBox').split('\nexport async function trimPhotoUrl')[0]}; return borderBox`)()
+const { borderBox } = await import('../src/lib/borderBox.js')
 
 function canvas(w, h, inner) {
   const d = new Uint8ClampedArray(w * h * 4).fill(255)
@@ -19,5 +19,10 @@ test('a photo without bands is left alone', () => {
   assert.equal(borderBox(canvas(100, 100, { x: 0, y: 0, w: 100, h: 100 }), 100, 100), null)
 })
 test('new uploads keep their own shape (no square canvas)', () => {
-  assert.doesNotMatch(src.slice(src.indexOf('export async function tidyPhoto'), src.indexOf('export function borderBox')), /fillRect/)
+  assert.doesNotMatch(src.slice(src.indexOf('export async function tidyPhoto'), src.indexOf('export async function trimPhotoUrl')), /fillRect/)
+})
+
+test('shoppers never see the white strips: photos are cleaned as they appear', () => {
+  assert.match(readFileSync('src/main.jsx', 'utf8'), /startTrimOnShow\(\)/)
+  assert.match(readFileSync('src/lib/trimOnShow.js', 'utf8'), /borderBox\(/)
 })

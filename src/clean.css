@@ -257,3 +257,4 @@ a.mosaic-tile:hover img { transform: scale(1.03); }
 .shop .oc-save svg, .shop .vx-card-heart svg { width: 16px !important; height: 16px !important; color: #fff !important; stroke: #fff !important; fill: none !important; }
 .shop .oc-save.on svg, .shop .vx-card-heart.on svg { color: #FF3B30 !important; stroke: #FF3B30 !important; fill: #FF3B30 !important; }
 .shop .oc-save.on, .shop .vx-card-heart.on { background: rgba(255,255,255,.9) !important; }
+.shop .pdp-gallery { background: transparent !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; }
