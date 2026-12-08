@@ -1,6 +1,6 @@
 import { suggestProductSeo } from '../../lib/productDiscovery'
 import { PRODUCT_WORD } from '../../lib/statuses'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useOpenParam } from '../../lib/useOpenParam'
 import { supabase, q } from '../../lib/supabase'
@@ -53,6 +53,16 @@ function PhotoEdges({ products, onDone }) {
     toast(fixed ? `${fixed} photo${fixed === 1 ? '' : 's'} trimmed${failed ? `, ${failed} could not be checked` : ''}` : 'No photos had bands to cut')
     if (fixed) onDone?.()
   }
+  // Runs by itself once on this device, the first time the list has loaded.
+  const started = useRef(false)
+  useEffect(() => {
+    if (started.current || !todo.length) return
+    let done = false
+    try { done = localStorage.getItem('zm-photo-trim-v1') === 'done' } catch { /* private mode */ }
+    if (done) return
+    started.current = true
+    run().then(() => { try { localStorage.setItem('zm-photo-trim-v1', 'done') } catch { /* private mode */ } })
+  }, [todo.length]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!todo.length) return null
   return (
     <div className="card between" style={{ gap: 12, flexWrap: 'wrap' }}>

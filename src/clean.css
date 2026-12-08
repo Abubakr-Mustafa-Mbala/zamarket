@@ -252,3 +252,8 @@ a.mosaic-tile:hover img { transform: scale(1.03); }
 .shop .main-img, .shop .main-img-open { border: 0 !important; box-shadow: none !important; padding: 0 !important; background: transparent !important; }
 .shop .main-img img, .shop .main-img-open img { border-radius: 14px; }
 .shop .oc-preorder { display: block; margin-top: 4px; font-size: .82rem; font-weight: 600; color: var(--muted); }
+/* Save heart: small and quiet on the photo, red once saved. */
+.shop .oc-save, .shop .vx-card-heart { width: 30px !important; height: 30px !important; top: 8px !important; right: 8px !important; border-radius: 50% !important; background: rgba(0,0,0,.28) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; border: 0 !important; box-shadow: none !important; display: grid !important; place-items: center !important; }
+.shop .oc-save svg, .shop .vx-card-heart svg { width: 16px !important; height: 16px !important; color: #fff !important; stroke: #fff !important; fill: none !important; }
+.shop .oc-save.on svg, .shop .vx-card-heart.on svg { color: #FF3B30 !important; stroke: #FF3B30 !important; fill: #FF3B30 !important; }
+.shop .oc-save.on, .shop .vx-card-heart.on { background: rgba(255,255,255,.9) !important; }
