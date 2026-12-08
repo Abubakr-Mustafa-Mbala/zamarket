@@ -1160,6 +1160,7 @@ export function ProductPage() {
   const [reviews, setReviews] = useState([])
   const [img, setImg] = useState(0)
   const [viewer, setViewer] = useState(false)
+  const swipe = useRef(null)
   const [qty, setQty] = useState(1)
   const [notify, setNotify] = useState(false)
   const [choices, setChoices] = useState({})
@@ -1280,7 +1281,17 @@ export function ProductPage() {
             </div>
           )}
           <div className="main-img">{p.images?.[img]
-            ? <button type="button" className="main-img-open" onClick={() => setViewer(true)} aria-label="Open photo full screen"><img src={p.images[img]} alt={p.name} /><span className="main-img-hint" aria-hidden>Tap to zoom</span></button>
+            ? <>
+              <button type="button" className="main-img-open" onClick={() => setViewer(true)} aria-label="Open photo full screen"
+                onTouchStart={(e) => { swipe.current = e.touches[0].clientX }}
+                onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - (swipe.current ?? e.changedTouches[0].clientX); swipe.current = null; if (Math.abs(dx) > 50 && p.images.length > 1) { e.preventDefault(); setImg((n) => (n + (dx < 0 ? 1 : -1) + p.images.length) % p.images.length) } }}>
+                <img src={p.images[img]} alt={p.name} /><span className="main-img-hint" aria-hidden>{p.images.length > 1 ? `${img + 1} / ${p.images.length}` : 'Tap to zoom'}</span>
+              </button>
+              {p.images.length > 1 && <>
+                <button type="button" className="main-img-nav prev" onClick={() => setImg((n) => (n - 1 + p.images.length) % p.images.length)} aria-label="Previous photo">‹</button>
+                <button type="button" className="main-img-nav next" onClick={() => setImg((n) => (n + 1) % p.images.length)} aria-label="Next photo">›</button>
+              </>}
+            </>
             : <span className="pc-ph big" aria-hidden>{iconFor(p.category, DEPARTMENTS)}</span>}</div>
           {viewer && <PhotoViewer images={p.images || []} start={img} alt={p.name} onClose={() => setViewer(false)} />}
         </div>

@@ -1355,7 +1355,7 @@ function drawTour(ctx, slides, img, i, local) {
 // the car as a buyer looks at it (front, side, back, wheels, then inside),
 // each with a short label of what to notice: no explaining, just showing.
 const VIEW = { exterior_front: 'Front', exterior_side: 'Side', exterior_rear: 'Rear', wheel: 'Wheels', close_up: 'Up close', interior_front: 'Inside', dashboard: 'Dashboard', seats: 'Seats', interior_rear: 'Back seats', boot: 'Boot', engine: 'Engine', detail: 'Detail' }
-export function tourScenes(title, match, images, { extra = [], most = 18 } = {}) {
+export function tourScenes(title, match, images, { extra = [], most = 18, specs = null, item = null } = {}) {
   const pics = (images || []).filter(Boolean)
   const kindOf = new Map((match?.photos || []).map((x) => [x.index, x.kind]))
   const capOf = new Map((match?.photos || []).filter((x) => x.caption).map((x) => [x.index, String(x.caption).replace(/[.!]+$/, '').trim()]))
@@ -1367,14 +1367,26 @@ export function tourScenes(title, match, images, { extra = [], most = 18 } = {})
   const cover = Number.isInteger(match?.cover) && pics[match.cover] ? match.cover : 0
   const order = pics.map((u, i) => i).filter((i) => i !== cover && kindOf.get(i) !== 'document').sort((a, b) => rank(a) - rank(b) || a - b)
   const head = title ? [{ ...title, id: sceneId(), photo: pics[cover] || title.photo || null }] : []
-  const walk = order.slice(0, Math.max(1, most - head.length)).map((i) => {
-    const feats = (featsOf.get(i) || []).slice(0, 2)
+  // What matters most is said first: each photo's details are ordered by how
+  // much buyers care (premium before common), and the car's key specs get
+  // their own card right after the title.
+  const weight = (f) => rankFeatures([f])[0]?.priority ?? 2.5
+  const sp = specs && specs.rows?.length ? [{ ...specs, id: sceneId(), photo: pics[order[0] ?? cover] || pics[cover] || null }] : []
+  const room = Math.max(1, most - head.length - sp.length - 1)
+  const said = new Set()
+  const walk = order.slice(0, room).map((i) => {
+    const feats = (featsOf.get(i) || []).slice().sort((a, b) => weight(a) - weight(b)).slice(0, 2)
+    feats.forEach((f) => said.add(f.toLowerCase()))
     const cap = capOf.get(i) || ''
     const line = feats.length ? feats.join(' · ') : cap.length <= 40 ? cap.replace(/^./, (c) => c.toUpperCase()) : ''
     const say = feats.length ? `${andList(feats)}.`.replace(/^./, (c) => c.toUpperCase()) : ''
     return { id: sceneId(), type: 'tour', kicker: VIEW[kindOf.get(i)] || '', line, sub: '', say, photo: pics[i], mood: feats.length ? 'excited' : '' }
   })
-  return [...head, ...walk]
+  // Important features no photo shows are still said, never left out.
+  const v = item ? vehicleOf(item) : null
+  const missing = v ? standoutFeatures(v, 6).filter((f) => ![...said].some((x) => x.includes(f.toLowerCase()) || f.toLowerCase().includes(x))).slice(0, 4) : []
+  const also = missing.length ? [{ id: sceneId(), type: 'tour', kicker: 'Also has', line: missing.join(' · '), sub: '', say: `It also comes with ${andList(missing)}.`, photo: pics[order.find((i) => /interior|dashboard|seats/.test(kindOf.get(i) || '')) ?? cover] || pics[cover] || null, mood: 'excited' }] : []
+  return [...head, ...sp, ...walk, ...also]
 }
 
 // A specifications card that grows into view, the rows arriving one by one.

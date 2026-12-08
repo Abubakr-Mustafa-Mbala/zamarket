@@ -3264,6 +3264,10 @@ html[data-theme="light"] .co-line img, html[data-theme="light"] .co-line-ph {
         box-shadow: 0 8px 24px rgba(20,20,30,0.122) !important
     }
 }
+html[data-theme="light"] .shop .main-img-nav {
+    background: rgba(255,255,255,0.45);
+    color: #141414
+}
 
 /* Hand-tuned light-mode details */
 html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { color-scheme: light; color: var(--ink); }

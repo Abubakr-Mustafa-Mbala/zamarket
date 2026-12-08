@@ -316,7 +316,7 @@ export default function VideoMaker({ affiliate = false }) {
   // Spotted features the AI was sure of are in unless you take them out;
   // "maybe" ones are out unless you put them in.
   const kept = (m, off) => (m.spotted || []).filter((f) => (f.sure === 'yes' ? !off.has(f.feature) : off.has(`+${f.feature}`)))
-  const build = (m, off) => touring ? tourScenes(parts.starter[0], m, pick.images || [], { extra: kept(m, off) }) : carLines(applyPhotoMatch(parts.starter, m, pick.images || [], { extra: kept(m, off), keepUnseen: kind !== 'vehicle' }))
+  const build = (m, off) => touring ? tourScenes(parts.starter[0], m, pick.images || [], { extra: kept(m, off), specs: parts.starter.find((x) => x.type === 'specs'), item: pick }) : carLines(applyPhotoMatch(parts.starter, m, pick.images || [], { extra: kept(m, off), keepUnseen: kind !== 'vehicle' }))
   // A car video's spoken lines, written by the AI with excitement, one per
   // photo scene, naming exactly what that photo shows (kept for this car on
   // this phone). Until they arrive, the video's own lines are used.
@@ -410,7 +410,7 @@ export default function VideoMaker({ affiliate = false }) {
     let saved = null
     try { saved = JSON.parse(localStorage.getItem(draftKey) || 'null') } catch { saved = null }
     const hasDraft = Array.isArray(saved) && saved.length
-    setScenes(hasDraft ? saved : explaining ? explainScenes(subject, kind) : touring ? tourScenes(parts.starter[0], null, pick.images || []) : parts.starter)
+    setScenes(hasDraft ? saved : explaining ? explainScenes(subject, kind) : touring ? tourScenes(parts.starter[0], null, pick.images || [], { specs: parts.starter.find((x) => x.type === 'specs'), item: pick }) : parts.starter)
     touched.current = !!hasDraft
     setAi({ state: 'idle' }); setAiCaption('')
     if (!hasDraft && aiKind) runAi(false)

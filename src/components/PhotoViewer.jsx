@@ -67,8 +67,12 @@ export default function PhotoViewer({ images = [], start = 0, alt = '', onClose 
       </div>
       {count > 1 && !zoom && (
         <>
-          <button type="button" className="pv-nav prev" onClick={() => go(-1)} aria-label="Previous photo">‹</button>
-          <button type="button" className="pv-nav next" onClick={() => go(1)} aria-label="Next photo">›</button>
+          {/* Whole left and right edges are buttons, so the next photo is always one click away */}
+          <button type="button" className="pv-nav prev" onClick={() => go(-1)} aria-label="Previous photo"><span aria-hidden>‹</span></button>
+          <button type="button" className="pv-nav next" onClick={() => go(1)} aria-label="Next photo"><span aria-hidden>›</span></button>
+          <div className="pv-thumbs">
+            {images.map((src, n) => <button key={n} type="button" className={n === i ? 'on' : ''} onClick={() => { setZoom(false); setI(n) }} aria-label={`Photo ${n + 1}`}><img src={src} alt="" /></button>)}
+          </div>
         </>
       )}
     </div>
