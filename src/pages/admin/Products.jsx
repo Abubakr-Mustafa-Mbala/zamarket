@@ -63,7 +63,10 @@ function PhotoEdges({ products, onDone }) {
     started.current = true
     run().then(() => { try { localStorage.setItem('zm-photo-trim-v1', 'done') } catch { /* private mode */ } })
   }, [todo.length]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!todo.length) return null
+  // Once the clean-up has run, the box goes away (new uploads never get bands).
+  let finished = false
+  try { finished = localStorage.getItem('zm-photo-trim-v1') === 'done' } catch { /* private mode */ }
+  if (!todo.length || (finished && (!state || state.done) && !started.current)) return null
   return (
     <div className="card between" style={{ gap: 12, flexWrap: 'wrap' }}>
       <div><strong>Photo edges</strong><p className="muted small">{state ? (state.done ? `Done: ${state.fixed} of ${state.total} photos trimmed.` : `Checking ${state.checked} of ${state.total}…`) : 'Older photos were placed on a white square, leaving bands down the sides. Cut them so each photo fills its frame. New uploads keep their own shape.'}</p></div>
