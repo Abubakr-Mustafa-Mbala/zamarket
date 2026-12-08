@@ -17,6 +17,7 @@ import './ai-blog.css'
 import './journal-editorial.css'
 import './journal-v2.css'
 import './clean.css'
+import './shop-dark-auto.css'
 import './dark-shop.css'
 import './light-theme.css'
 

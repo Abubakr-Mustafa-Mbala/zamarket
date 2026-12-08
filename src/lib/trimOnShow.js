@@ -45,7 +45,9 @@ function pump() {
 }
 
 function look(img) {
-  if (!(img instanceof HTMLImageElement) || img.dataset.zmTrimmed) return
+  if (!(img instanceof HTMLImageElement)) return
+  // The same <img> is reused when a gallery moves to the next photo, so the
+  // check is made for every new photo, not once per element.
   const src = img.currentSrc || img.src
   if (!OURS.test(src) || src.startsWith('blob:')) return
   if (done.has(src)) { const u = done.get(src); if (u) { img.dataset.zmTrimmed = '1'; img.src = u } return }

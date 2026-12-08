@@ -60,3 +60,6 @@ body:has(.shell) { background:#000 !important; }
 .shell :is(.chip, .pill, .tag, .badge) { background:#2C2C2E !important; border-color:transparent !important; color:#EBEBF5 !important; }
 .shell .work-theme-toggle { width:40px; height:40px; display:grid; place-items:center; border-radius:12px; background:#1C1C1E; color:#fff; border:0; cursor:pointer; flex:none; }
 html[data-work="light"] .shell .work-theme-toggle { background:#FFFFFF; color:#1C1C1E; border:1px solid #E5E5EA; }
+html:not([data-theme="light"]) .shop .buybox { background:#1C1C1E !important; border:0 !important; box-shadow:none !important; border-radius:18px !important; }
+html:not([data-theme="light"]) .shop .buybox .bb-meta { border-top:1px solid #2C2C2E !important; }
+html:not([data-theme="light"]) .pv { background:#000 !important; }

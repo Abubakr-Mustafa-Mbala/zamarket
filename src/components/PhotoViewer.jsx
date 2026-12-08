@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 // Full-screen photo viewer for the product page. Tap a photo to open it,
 // tap Zoom (or double-tap the photo) to see it twice as large and drag
@@ -51,7 +52,10 @@ export default function PhotoViewer({ images = [], start = 0, alt = '', onClose 
   }
 
   if (!count) return null
-  return (
+  // Drawn at the top of the page so nothing on the product page can sit over
+  // it; the wrapper keeps the shop's colours.
+  return createPortal(
+    <div className="shop pv-root" style={{ display: 'contents' }}>
     <div className="pv" role="dialog" aria-modal="true" aria-label="Product photos">
       <div className="pv-bar">
         <span className="pv-count">{count > 1 ? `${i + 1} of ${count}` : ''}</span>
@@ -68,5 +72,7 @@ export default function PhotoViewer({ images = [], start = 0, alt = '', onClose 
         </>
       )}
     </div>
+    </div>,
+    document.body,
   )
 }

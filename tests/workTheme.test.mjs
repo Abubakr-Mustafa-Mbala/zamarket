@@ -31,3 +31,8 @@ test('a store keeps ready items and pre-orders apart, and each pre-order tile sa
   assert.match(sf, /'Available now'/)
   assert.match(readFileSync('src/components/OfferingCard.jsx', 'utf8'), /className="oc-preorder"/)
 })
+
+test('shop dark mode: the grey override for old navy boxes is up to date', async () => {
+  const { buildShopDark } = await import('../scripts/make-work-theme.mjs')
+  assert.equal(readFileSync('src/shop-dark-auto.css', 'utf8'), buildShopDark())
+})

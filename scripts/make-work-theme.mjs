@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flipValue, fixContrast, ON_PHOTO } from './make-light-theme.mjs'
 
-const SKIP = /light-theme\.css$|dark-shop\.css$|work-theme\.css$/
+const SKIP = /light-theme\.css$|dark-shop\.css$|work-theme\.css$|shop-dark-auto\.css$/
 export function sources(dir = 'src') {
   const out = []
   for (const f of readdirSync(dir).sort()) {
@@ -175,7 +175,7 @@ export function buildWorkLight(read = (p) => readFileSync(p, 'utf8')) {
       if (!decls.length) return
       fixContrast(decls)
       darkFillText(decls, rule)
-      const scoped = sels.map((x) => `${LIGHT} ${x.replace(/^\.shell\b\s*/, '')}`.trim()).join(', ')
+      const scoped = sels.map((x) => (/^\.shell(\s|$)/.test(x) ? `${LIGHT} ${x.replace(/^\.shell\s*/, '')}` : `${LIGHT} ${x}`).trim()).join(', ')
       let text = `${scoped} { ${decls.map((d) => `${d.prop}: ${d.value} !important`).join('; ')}; }`
       const at = rule.parent?.type === 'atrule' ? rule.parent : null
       if (at) text = `@${at.name} ${at.params} { ${text} }`
@@ -186,7 +186,40 @@ export function buildWorkLight(read = (p) => readFileSync(p, 'utf8')) {
   return `${head}\n${rules.join('\n')}\n${readFileSync(new URL('./work-light-extra.css', import.meta.url), 'utf8')}`
 }
 
+// The shop in dark mode: old navy and violet boxes, borders and shadows
+// become the approved greys. Text, prices and the main buttons are left alone.
+const SHOP = 'html:not([data-theme="light"]) .shop'
+const SHOP_PROPS = /^(background|background-color|background-image|border|border-(top|right|bottom|left)(-color)?|border-color|outline|outline-color|box-shadow)$/i
+const SHOP_KEEP = /btn|button|primary|\.buy\b|buy-now|cta|cart-count|count\b|badge|price|money|logo|brand-mark|\.on\b|active|selected|checked|progress|bar-fill|dot|toggle|switch|work|shell|admin|vendor|html\[data-theme|:root|^html\b|^body\b|zsv-|store-themed|pv-nav|oc-save|vx-card-heart|shop-header|dept-strip|shop-utility|header-cart|theme-toggle|shop-search|footer|bottom-bar|cat-rail|sidenav|ln-/i
+export function buildShopDark(read = (p) => readFileSync(p, 'utf8')) {
+  const rules = []
+  const seen = new Set()
+  for (const file of sources()) {
+    if (/admin|vendor|marketing|abm|growth|studio|command|work/i.test(file)) continue
+    const root = postcss.parse(read(file), { from: file })
+    root.walkRules((rule) => {
+      if (rule.parent?.type === 'atrule' && /keyframes/i.test(rule.parent.name)) return
+      const sels = rule.selectors.filter((x) => !SHOP_KEEP.test(x))
+      if (!sels.length) return
+      const decls = []
+      rule.walkDecls((d) => {
+        if (!SHOP_PROPS.test(d.prop)) return
+        const v = neutral(d.value.replace(/\s*!important\s*$/i, ''), d.prop)
+        if (v) decls.push(`${d.prop}: ${v} !important`)
+      })
+      if (!decls.length) return
+      const scoped = sels.map((x) => (/^\.shop(\s|$)/.test(x) ? `${SHOP} ${x.replace(/^\.shop\s*/, '')}` : `${SHOP} ${x}`).trim()).join(', ')
+      let text = `${scoped} { ${decls.join('; ')}; }`
+      const at = rule.parent?.type === 'atrule' ? rule.parent : null
+      if (at) text = `@${at.name} ${at.params} { ${text} }`
+      if (!seen.has(text)) { seen.add(text); rules.push(text) }
+    })
+  }
+  return `/* Made by scripts/make-work-theme.mjs: do not edit by hand. */\n${rules.join('\n')}\n`
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeFileSync('src/shop-dark-auto.css', buildShopDark())
   writeFileSync('src/work-theme.css', buildWork())
   console.log('src/work-theme.css written')
 }
