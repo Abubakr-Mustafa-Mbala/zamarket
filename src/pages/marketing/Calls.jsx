@@ -20,31 +20,6 @@ const OUTCOMES = [
 ]
 const WORD = Object.fromEntries(OUTCOMES)
 
-// What to say, for the lunch offer. Plain, polite, never pushy; no claims we
-// cannot back up. Edit freely: it is a guide, not a script to read aloud.
-function Script({ offer }) {
-  if (offer && offer !== 'lunch') {
-    return (
-      <ol className="calls-script">
-        <li><b>Greet:</b> "Hi, good morning. My name is Abubakr, from ZaMarket here in Lusaka."</li>
-        <li><b>Find the right person:</b> "Who looks after buying for the business?"</li>
-        <li><b>Purpose:</b> say in one sentence what you can do for them, then ask how they handle it today.</li>
-        <li><b>Next step:</b> offer one small, easy thing (a visit, a sample, a price list on WhatsApp).</li>
-      </ol>
-    )
-  }
-  return (
-    <ol className="calls-script">
-      <li><b>Greet:</b> "Hi, good morning. My name is Abubakr, from ZaMarket here in Lusaka. I'm calling about staff lunch."</li>
-      <li><b>Find the right person:</b> "Who looks after lunch or staff welfare at your office?" If it's someone else, ask for their name and the best time to call.</li>
-      <li><b>Purpose:</b> "We deliver homemade lunch to offices in Lusaka, Monday to Thursday. How does lunch work for your team at the moment?" Then listen.</li>
-      <li><b>Dig a little:</b> "How do people find going out or ordering every day?" Let them tell you the problem in their words.</li>
-      <li><b>Offer:</b> "Would it help if we brought a free tasting for three to five of your team one day this week, so they can judge for themselves?"</li>
-      <li><b>Close the call:</b> agree a day, take a WhatsApp number, thank them. Tap <i>Interested</i> and set the day.</li>
-    </ol>
-  )
-}
-
 function Call({ c, onDone }) {
   const toast = useToast()
   const [note, setNote] = useState('')
@@ -103,7 +78,6 @@ export default function Calls() {
   const made = Object.values(done).reduce((a, b) => a + b, 0)
   const list = (data?.calls || []).filter((c) => !gone.includes(c.id))
   const finished = (id, outcome) => { setGone((g) => [...g, id]); setExtra((x) => ({ ...x, [outcome]: (x[outcome] || 0) + 1 })) }
-  const offer = list[0]?.offer || 'lunch'
   return (
     <div className="stack calls">
       <div className="card calls-head">
@@ -113,10 +87,6 @@ export default function Calls() {
           <small>{(done.interested || 0) + (done.ordered || 0)} interested or ordered</small>
         </div>
       </div>
-      <details className="card">
-        <summary><b>What to say</b></summary>
-        <Script offer={offer} />
-      </details>
       {list.length === 0
         ? <Empty title={made ? 'All done for today' : 'Nobody to call yet'}>{made ? 'Well done. Tomorrow\'s list is ready in the morning.' : 'The machine has not found businesses with a public phone number yet. Add some in Business accounts, or check that ABM is running.'} <button type="button" className="btn sm" onClick={reload}>Check again</button></Empty>
         : list.map((c) => <Call key={c.id} c={c} onDone={finished} />)}
