@@ -245,7 +245,7 @@ function marketScript(item, link) {
     slides.push({ type: 'mbig', kicker: 'You are not alone', lines: ['Trained', 'in our academy.'], sub: 'Ready-made posters and captions', say: 'Once approved, you are trained in our academy, and you get ready-made posters and captions to share.' })
     slides.push({ type: 'msteps', kicker: 'Start today', line: 'Three steps', items: [['Apply', 'About one minute, no sign-in'], ['Get trained', 'In the ZaMarket academy'], ['Share and earn', 'On completed sales']], say: 'Apply in about a minute. Get trained. Then share, and earn.' })
     end = { cta: 'Apply to be an affiliate', foot: 'Earnings depend on completed sales' }
-    endSay = 'Apply on zamarket dot shop slash affiliates. The link is in the description.'
+    endSay = 'Apply on zamarket dot shop slash affiliates.'
     caption = ['Earn with ZaMarket: become an affiliate', '✓ Share real products from local sellers with your own link', '✓ Commission on every completed sale you bring in', '✓ Your dashboard shows what each product pays before you share it', '✓ Training in our academy, ready-made posters and captions', '✓ No shop, no stock: just your phone', 'Earnings depend on completed sales and are not guaranteed. Applications are reviewed.', `Apply: ${link || 'https://zamarket.shop/affiliates'}`, '#ZaMarket #Zambia #Lusaka #EarnOnline'].join('\n')
   } else if (item.topic === 'sellers') {
     slides.push({ type: 'mwall', photos: wall, kicker: 'For businesses in Zambia', lines: ['More customers,', 'less work.'], sub: 'Your shop on ZaMarket', say: 'Run a business in Lusaka? Here is how ZaMarket brings you more customers, without more work.' })
@@ -255,7 +255,7 @@ function marketScript(item, link) {
     slides.push({ type: 'mbig', kicker: 'You just prepare it', lines: ['We confirm.', 'We deliver.'], sub: 'An alert for every order', say: 'When an order comes in, you get an alert. We confirm it with the customer and deliver it, so you can keep running your business.' })
     slides.push({ type: 'msteps', kicker: 'How to start', line: 'Three steps', items: [['Apply', 'Every application is reviewed'], ['Add your products', 'Photos, prices, details'], ['Get orders', 'An alert for each one']], say: 'Apply, add your products, and start getting orders.' })
     end = { cta: 'Apply to sell on ZaMarket', foot: 'Applications are reviewed' }
-    endSay = 'Apply on zamarket dot shop. The link is in the description.'
+    endSay = 'Apply on zamarket dot shop.'
     caption = ['Sell on ZaMarket', '✓ You set the price, and receive exactly what you ask', '✓ Your products on your own shop page', '✓ Trained affiliates share your products', '✓ An alert for every order; we confirm and deliver', 'Applications are reviewed.', `Apply: ${link || 'https://zamarket.shop/apply/vendor'}`, '#ZaMarket #Lusaka #SmallBusinessZambia #ShopLocal'].join('\n')
   } else {
     slides.push({ type: 'mwall', photos: wall, kicker: 'Online marketplace', lines: ['Lusaka’s marketplace,', 'in your pocket.'], sub: 'zamarket.shop', say: 'This is ZaMarket: Lusaka’s online marketplace, right in your pocket.' })
@@ -264,7 +264,7 @@ function marketScript(item, link) {
     slides.push({ type: 'mbig', kicker: 'Simple', lines: ['Order online.', 'Delivered in Lusaka.'], say: 'Order online, and it is delivered in Lusaka.' })
     slides.push({ type: 'msteps', kicker: 'How it works', line: 'Three steps', items: [['Find it', 'On zamarket.shop'], ['Order', 'In a few taps'], ['Get it', 'Delivered in Lusaka']], say: 'Find it, order it, get it.' })
     end = { cta: 'Visit zamarket.shop', foot: [products.length && 'Shop', cars.length && 'Motors', lunch.length && 'Lunch'].filter(Boolean).join(' · ') }
-    endSay = 'Visit zamarket dot shop. The link is in the description.'
+    endSay = 'Visit zamarket dot shop.'
     caption = ['ZaMarket: Lusaka’s online marketplace', products.length ? '✓ Products from local sellers, delivered in Lusaka' : '', cars.length ? '✓ Cars for sale on ZaMarket Motors' : '', lunch.length ? '✓ Weekly lunch to your office or door' : '', link || 'https://zamarket.shop', '#ZaMarket #Lusaka #Zambia #ShopLocal'].filter(Boolean).join('\n')
   }
   const out = slides.map((x) => ({ kicker: '', line: (x.lines || []).join(' ') || '', sub: '', ...x, photo: x.photo || x.photos?.[0] || null }))
@@ -278,12 +278,13 @@ function marketScript(item, link) {
 // Settings say delivery is included in the prices.
 export function closingLine(kind, slides = [], { freeDelivery = false } = {}) {
   const said = slides.map((x) => `${x.say || ''}`).join(' ')
-  const tail = 'The link is in the description.'
-  if (kind === 'vehicle') return `Interested? Message us to ask anything or to book a viewing. ${tail}`
-  if (kind === 'lunch') return `Your first lunch is a minute away. Book it on zamarket dot shop. ${tail}`
+  // Links in TikTok and Instagram captions cannot be tapped, so the voice
+  // says the address itself (the caption for those apps points to the bio).
+  if (kind === 'vehicle') return 'Interested? Message us on zamarket dot shop to ask anything or to book a viewing.'
+  if (kind === 'lunch') return 'Your first lunch is a minute away. Book it on zamarket dot shop.'
   const where = freeDelivery ? 'with free delivery in Lusaka' : 'delivered in Lusaka'
-  if (/kwacha|\bK\s?\d|price/i.test(said)) return `Order it on zamarket dot shop, ${where}. ${tail}`
-  return `See the price and order on zamarket dot shop, ${where}. ${tail}`
+  if (/kwacha|\bK\s?\d|price/i.test(said)) return `Order it on zamarket dot shop, ${where}.`
+  return `See the price and order on zamarket dot shop, ${where}.`
 }
 
 function finish(slides, photos, voice, caption, most = 9) {
@@ -291,7 +292,7 @@ function finish(slides, photos, voice, caption, most = 9) {
   const out = slides.map((s, i) => ({ ...s, photo: s.photo || pics[i % pics.length] }))
   // Show every photo at least once: extra photos get a slide of their own.
   for (let i = out.length; i < Math.min(pics.length, Math.max(8, most - 1)); i++) out.push({ kicker: '', line: '', sub: '', photo: pics[i], say: '' })
-  return { slides: out.slice(0, most), voice, caption, endSay: 'See the photos, details and price on zamarket dot shop. The link is in the description.' }
+  return { slides: out.slice(0, most), voice, caption, endSay: 'See the photos, details and price on zamarket dot shop.' }
 }
 
 function captionFor(title, price, note, points, link, tags) {

@@ -279,3 +279,24 @@ a.mosaic-tile:hover img { transform: scale(1.03); }
 .shop .co-form .field:has(:required) > label::after { content: ' *'; color: #FF453A; font-weight: 700; }
 .shop .co-form .co-required-note { font-size: .85rem; color: var(--muted); margin: -4px 0 0; }
 .shop .co-line-pre { font-style: normal; color: var(--muted); font-size: .85em; }
+/* Today's calls and Car posts */
+.calls-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.calls-head h2 { margin: 0 0 4px; }
+.calls-score { display: grid; justify-items: end; line-height: 1.1; }
+.calls-score b { font-size: 2.2rem; font-weight: 800; letter-spacing: -.03em; }
+.calls-score span, .calls-score small { color: var(--muted); font-size: .85rem; }
+.calls-card { display: grid; gap: 10px; }
+.calls-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.calls-top h3 { margin: 0; font-size: 1.1rem; }
+.calls-tier { font-size: .75rem; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: var(--coal-2); white-space: nowrap; }
+.calls-actions, .calls-outcomes { display: flex; flex-wrap: wrap; gap: 8px; }
+.calls-log { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.calls-log input[type="text"], .calls-log > input { min-height: 42px; padding: 0 12px; border-radius: 10px; }
+.calls-log label { display: flex; gap: 6px; align-items: center; }
+.calls-outcomes .btn.good { border-color: #30D158 !important; }
+.calls-script { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.5; }
+.carpost { display: grid; grid-template-columns: 140px 1fr; gap: 16px; align-items: start; }
+.carpost img { width: 140px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; }
+.carpost h3 { margin: 0; font-size: 1.05rem; }
+.carpost-text { white-space: pre-wrap; font: inherit; font-size: .9rem; line-height: 1.5; margin: 0; padding: 12px; border-radius: 12px; background: var(--coal-2); max-height: 220px; overflow: auto; }
+@media (max-width: 600px) { .carpost { grid-template-columns: 1fr; } .carpost img { width: 100%; } .calls-log { grid-template-columns: 1fr; } }

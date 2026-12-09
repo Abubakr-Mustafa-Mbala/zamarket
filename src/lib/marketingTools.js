@@ -9,6 +9,7 @@ export const WORKSPACES = [
     key: 'respond', name: 'Answer & follow up', tone: 'purple', icon: 'users',
     blurb: 'People who already asked. Reply fast, follow up, close.',
     tools: [
+      { key: 'calls', name: 'Today’s calls', to: '/admin/marketing/calls', icon: 'users', desc: 'Businesses the machine found, best first: tap to call, one tap to record what happened.' },
       { key: 'inquiries', name: 'Inquiries', to: '/admin/marketing/inquiries', icon: 'chart', desc: 'Who asked today and where they came from, and who to call or message now.' },
       { key: 'today', name: 'Today’s tasks', to: '/admin/marketing/today', icon: 'calendar', desc: 'Your checklist for today: follow-ups, offices to visit, outreach.' },
       { key: 'leads', name: 'Leads', to: '/admin/marketing/leads', icon: 'userPlus', desc: 'Everyone who showed interest, with the next step and its date.' },
@@ -30,6 +31,7 @@ export const WORKSPACES = [
     key: 'create', name: 'Create & promote', tone: 'pink', icon: 'megaphone',
     blurb: 'Make the videos, posters and posts, and track every link.',
     tools: [
+      { key: 'car-posts', name: 'Car posts', to: '/admin/marketing/car-posts', icon: 'megaphone', desc: 'Each car ready for the Facebook car groups and Marketplace, with a tagged link.' },
       { key: 'videos', name: 'Video maker', to: '/admin/videos', icon: 'video', desc: 'MP4 videos for cars, products, lunch and the marketplace.' },
       { key: 'studio', name: 'Creative studio', to: '/admin/studio', icon: 'image', desc: 'Product posters and adverts in every size.' },
       { key: 'content', name: 'Content plan', to: '/admin/marketing/content', icon: 'file', desc: 'What to post, what was posted, where, and what it brought in.' },

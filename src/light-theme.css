@@ -3271,6 +3271,9 @@ html[data-theme="light"] .shop .main-img-nav {
 html[data-theme="light"] .shop .co-form .field:has(:required) > label::after {
     color: #a7251e
 }
+html[data-theme="light"] .calls-outcomes .btn.good {
+    border-color: #27af49 !important
+}
 
 /* Hand-tuned light-mode details */
 html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { color-scheme: light; color: var(--ink); }

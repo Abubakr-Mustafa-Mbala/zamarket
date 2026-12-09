@@ -597,6 +597,7 @@ html[data-work="light"] .shell .ai-blog-checks { border: 1px solid #deddd8 !impo
 html[data-work="light"] .shell .mosaic-tile { background: #ffffff !important; }
 html[data-work="light"] .shell .co-line img, html[data-work="light"] .shell .co-line-ph { background: #ffffff !important; }
 @media (max-width: 760px) { html[data-work="light"] .shell .co-place { box-shadow: 0 8px 24px rgba(20,20,30,0.122) !important; } }
+html[data-work="light"] .shell .calls-outcomes .btn.good { border-color: #27af49 !important; }
 html[data-work="light"] .shell .cc { --cc-bg: #fbfbfb !important; --cc-card: #f5f5f6 !important; --cc-card-2: #f0f1f2 !important; --cc-line: #e5e7e9 !important; --cc-line-2: #d8dbde !important; --cc-ink: #121417 !important; --cc-sub: #3b424b !important; --cc-muted: #616973 !important; --cc-accent: #141416 !important; --cc-accent-2: #141416 !important; --cc-accent-soft: #e3e2e6 !important; --cc-ok: #36a075 !important; --cc-warn: #b47e20 !important; --cc-bad: #91211a !important; --s1: #2068b6 !important; --s2: #b65320 !important; --s3: #20b69a !important; --s4: #b68420 !important; --s5: #141416 !important; }
 html[data-work="light"] .shell .cc-found { box-shadow: 0 18px 40px -16px #ffffff !important; }
 html[data-work="light"] .shell .cc-tip { box-shadow: 0 8px 20px -10px #ffffff !important; }

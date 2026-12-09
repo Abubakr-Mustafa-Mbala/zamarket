@@ -38,6 +38,8 @@ import Blog from './Blog'
 import Launchpad from './Launchpad'
 import Coupons from './Coupons'
 import CampaignControl from './CampaignControl'
+import Calls from './Calls'
+import CarPosts from './CarPosts'
 import { Campaigns, AdRequests, SpendAndSources } from '../admin/Growth'
 
 // Tools about money going out (spend, coupons, referral rewards) are for the founder.
@@ -46,7 +48,7 @@ function useToolOk() { const { seesMoney } = useAuth(); return (t) => seesMoney 
 const MONEY_SECTIONS = ['spend', 'coupons', 'referrals']
 
 const SECTIONS = [
-  ['', 'Overview'], ['overview', 'Marketing performance'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['inquiries', 'Inquiries'], ['sales', 'Sales'], ['partners', 'Affiliates & sellers'], ['role', 'Your role'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['discovery', 'Lead discovery'], ['abm', 'Business accounts (ABM)'], ['seo-engine', 'SEO and backlinks'], ['briefing', 'Briefing and results'], ['campaigns', 'Campaigns'], ['campaign-control', 'Acquisition plans'], ['content', 'Content'],
+  ['', 'Overview'], ['overview', 'Marketing performance'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['calls', 'Today\'s calls'], ['car-posts', 'Car posts'], ['inquiries', 'Inquiries'], ['sales', 'Sales'], ['partners', 'Affiliates & sellers'], ['role', 'Your role'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['discovery', 'Lead discovery'], ['abm', 'Business accounts (ABM)'], ['seo-engine', 'SEO and backlinks'], ['briefing', 'Briefing and results'], ['campaigns', 'Campaigns'], ['campaign-control', 'Acquisition plans'], ['content', 'Content'],
   ['magnets', 'Lead magnets'], ['referrals', 'Referrals'], ['requests', 'Vendor requests'], ['spend', 'Ad spend'],
 ]
 
@@ -56,7 +58,7 @@ export default function MarketingHub() {
   const { seesMoney } = useAuth()
   if (!SECTIONS.some(([k]) => k === section)) return <Navigate to="/admin/marketing" replace />
   if (!seesMoney && MONEY_SECTIONS.includes(section)) return <Navigate to="/admin/marketing" replace />
-  const Page = { '': Command, overview: Performance, growth: GrowthDesk, giveaways: Giveaways, start: StartHere, 'front-page': FrontPage, featured: Featured, proof: Proof, creatives: Creatives, funnels: Funnels, blog: Blog, launch: Launchpad, coupons: Coupons, seo: Seo, coverage: Coverage, today: Today, inquiries: Inquiries, sales: Sales, partners: MkPartners, role: MyRole, leads: Leads, wanted: Wanted, discovery: Discovery, abm: Abm, 'seo-engine': SeoEngine, briefing: Briefing, campaigns: Campaigns, 'campaign-control': CampaignControl, content: Content, magnets: Magnets, referrals: Referrals, requests: AdRequests, spend: SpendAndSources }[section]
+  const Page = { '': Command, overview: Performance, growth: GrowthDesk, giveaways: Giveaways, start: StartHere, 'front-page': FrontPage, featured: Featured, proof: Proof, creatives: Creatives, funnels: Funnels, blog: Blog, launch: Launchpad, coupons: Coupons, seo: Seo, coverage: Coverage, today: Today, calls: Calls, 'car-posts': CarPosts, inquiries: Inquiries, sales: Sales, partners: MkPartners, role: MyRole, leads: Leads, wanted: Wanted, discovery: Discovery, abm: Abm, 'seo-engine': SeoEngine, briefing: Briefing, campaigns: Campaigns, 'campaign-control': CampaignControl, content: Content, magnets: Magnets, referrals: Referrals, requests: AdRequests, spend: SpendAndSources }[section]
   if (!section) return <Page />
   const heading = SECTIONS.find(([k]) => k === section)[1]
   const where = workspaceOfSection(section)
@@ -110,6 +112,8 @@ const SECTION_HELP = {
   inquiries: 'The number to grow: inquiries per day, where they came from (Google ads, Facebook, search, WhatsApp…), what each channel cost per inquiry, and who to call today.',
   briefing: 'The acquisition machine in one place: the daily briefing, every paid sale traced to the engine that brought it, earnings, costs and the automatic jobs.',
   'seo-engine': 'Bringing in people who search: landing pages on real stock, keywords, daily page checks, Search Console, backlinks.',
+  calls: 'Businesses the machine found, in the order worth ringing today. Tap to call, one tap to record what happened.',
+  'car-posts': 'Every car ready to post in the Facebook car groups and on Marketplace, with a tagged link so visits are counted.',
   abm: 'Businesses worth winning, found and researched by the machine: scores with reasons, briefs, approved messages, follow-ups.',
   discovery: 'The machine that goes out and finds buyers: campaigns, what it found and why, posts you paste, runs and spending.',
   campaigns: 'Every ad, post and message gets a short link so results are counted.',

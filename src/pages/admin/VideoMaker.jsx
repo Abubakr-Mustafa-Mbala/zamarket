@@ -1,3 +1,4 @@
+import { forBioApps } from '../../lib/captionFor'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
@@ -1068,7 +1069,7 @@ function MyVideos({ videos, copy, toast, kit }) {
                       {v.status === 'ready' && <button type="button" className="vx-btn primary" onClick={() => save(v)}>Save or share</button>}
                       {v.status === 'ready' && <button type="button" className={`vx-btn outline ${nasheedFor === v.id ? 'on' : ''}`} disabled={!!adding} onClick={() => setNasheedFor(nasheedFor === v.id ? null : v.id)}>{v.plain ? '♪ Change the nasheed' : '♪ Add a nasheed'}</button>}
                       {v.status === 'ready' && v.plain && <button type="button" className="vx-btn outline" disabled={!!adding} onClick={() => dropSound(v)}>{adding?.id === v.id && !nasheedFor ? `Taking it off… ${Math.round(adding.p * 100)}%` : 'Remove the background sound'}</button>}
-                      {v.status === 'ready' && v.caption && <button type="button" className="vx-btn outline" onClick={() => copy(v.caption, 'Caption')}>Copy caption</button>}
+                      {v.status === 'ready' && v.caption && <><button type="button" className="vx-btn outline" onClick={() => copy(forBioApps(v.caption), 'Caption for TikTok and Instagram')}>Copy for TikTok / Instagram</button><button type="button" className="vx-btn outline" onClick={() => copy(v.caption, 'Caption for Facebook and WhatsApp')}>Copy for Facebook / WhatsApp</button></>}
                       {v.status === 'failed' && v.spec && !v.slow && <button type="button" className="vx-btn outline" onClick={() => retryVideo(v.id)}>Try again</button>}
                       {(v.status === 'making' || v.status === 'waiting') && <button type="button" className="vx-btn outline" onClick={() => cancelVideo(v.id)}>Cancel</button>}
                       {!['making', 'waiting', 'stopping'].includes(v.status) && <button type="button" className="vx-btn ghost" disabled={adding?.id === v.id} onClick={() => { if (window.confirm('Delete this video from this phone?')) removeVideo(v.id) }}>Delete</button>}
@@ -1514,7 +1515,7 @@ function PhotoSlides({ script, assets, slug, caption, copy, close }) {
             <div className="vx-myvideo-actions">
               {canShareAll() ? <button type="button" className="vx-btn primary big" onClick={shareAll}>Share all {pics.length}</button> : null}
               <button type="button" className={`vx-btn ${canShareAll() ? 'outline' : 'primary big'}`} onClick={saveAll}>Save all {pics.length} to the phone</button>
-              {caption && <button type="button" className="vx-btn outline" onClick={() => copy(caption, 'Caption')}>Copy caption</button>}
+              {caption && <><button type="button" className="vx-btn outline" onClick={() => copy(forBioApps(caption), 'Caption for TikTok and Instagram')}>Copy for TikTok / Instagram</button><button type="button" className="vx-btn outline" onClick={() => copy(caption, 'Caption for Facebook and WhatsApp')}>Copy for Facebook / WhatsApp</button></>}
             </div>
           </>
         )}
