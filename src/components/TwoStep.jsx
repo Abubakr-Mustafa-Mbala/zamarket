@@ -40,9 +40,24 @@ export default function TwoStep() {
     const c = code.replace(/\D/g, '')
     if (c.length !== 6 || busy) return
     setBusy(true); setErr('')
-    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: setup.id, code: c })
+    // Challenge, then verify, so a failure says which step went wrong.
+    const ch = await supabase.auth.mfa.challenge({ factorId: setup.id })
+    if (ch.error) {
+      setBusy(false)
+      setErr(/not found|factor/i.test(ch.error.message)
+        ? 'This set-up was replaced by a newer one (opened in another window or tab). Refresh this page, tap Turn on once, and scan the new code.'
+        : `Could not check the code: ${ch.error.message}`)
+      setCode(''); return
+    }
+    const { error } = await supabase.auth.mfa.verify({ factorId: setup.id, challengeId: ch.data.id, code: c })
     setBusy(false)
-    if (error) { setErr('That code did not match. Wait for the next code in the app and try again.'); setCode(''); return }
+    if (error) {
+      const m = String(error.message || '')
+      setErr(/invalid|incorrect|expired|code/i.test(m)
+        ? `That code did not match (${m}). Check the phone's date and time are set to automatic, then type the newest code.`
+        : `Could not turn it on: ${m}`)
+      setCode(''); return
+    }
     setSetup(null); setCode('')
     setMsg('Two-step sign-in is on. From now on you will be asked for a code from the app when you sign in.')
     load()
