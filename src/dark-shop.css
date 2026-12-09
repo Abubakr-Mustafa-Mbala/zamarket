@@ -69,3 +69,11 @@ html:not([data-theme="light"]) .shop .co-form .field input, html:not([data-theme
 html:not([data-theme="light"]) .shop .co-form .field input::placeholder, html:not([data-theme="light"]) .shop .co-form .field textarea::placeholder { color:#8E8E93 !important; }
 html:not([data-theme="light"]) .shop .co-form .field input:focus, html:not([data-theme="light"]) .shop .co-form .field select:focus, html:not([data-theme="light"]) .shop .co-form .field textarea:focus { border-color:#A78BFA !important; box-shadow:0 0 0 3px rgba(167,139,250,.25) !important; outline:none !important; }
 html:not([data-theme="light"]) .shop .co-preorder { background:#1C1C1E !important; border:1px solid #3A3A3C !important; }
+/* Typing boxes must look like boxes in dark mode: a visible outline, a clear placeholder and a violet ring while typing. */
+html:not([data-work="light"]) .shell :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]), select, textarea),
+html:not([data-theme="light"]) .shop :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]), select, textarea) { background:#141416 !important; border:1px solid #48484A !important; color:#fff !important; }
+html:not([data-work="light"]) .shell :is(input, textarea)::placeholder, html:not([data-theme="light"]) .shop :is(input, textarea)::placeholder { color:#8E8E93 !important; opacity:1 !important; }
+html:not([data-work="light"]) .shell :is(input, select, textarea):hover:not(:focus), html:not([data-theme="light"]) .shop :is(input, select, textarea):hover:not(:focus) { border-color:#636366 !important; }
+html:not([data-work="light"]) .shell :is(input, select, textarea):focus, html:not([data-theme="light"]) .shop :is(input, select, textarea):focus { border-color:#A78BFA !important; box-shadow:0 0 0 3px rgba(167,139,250,.25) !important; outline:none !important; }
+html:not([data-work="light"]) .shell :is(input, select, textarea):disabled, html:not([data-theme="light"]) .shop :is(input, select, textarea):disabled { border-style:dashed !important; color:#8E8E93 !important; }
+html:not([data-theme="light"]) .shop .shop-search :is(input, select) { background:transparent !important; border:0 !important; box-shadow:none !important; }
