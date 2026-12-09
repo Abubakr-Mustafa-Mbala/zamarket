@@ -3276,6 +3276,10 @@ html[data-theme="light"] .shop .co-form .field:has(:required) > label::after {
 html[data-theme="light"] .calls-outcomes .btn.good {
     border-color: #27af49 !important
 }
+html[data-theme="light"] .shop .vx-banner {
+    background: var(--coal, #f2f2f3) !important;
+    border: 1px solid var(--line, #e7e7e8) !important
+}
 
 /* Hand-tuned light-mode details */
 html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { color-scheme: light; color: var(--ink); }

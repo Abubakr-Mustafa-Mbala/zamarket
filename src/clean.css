@@ -102,11 +102,6 @@ body, .shop { font-family: var(--font); letter-spacing: 0; }
 .shop .bottom-bar a.on::before { background: var(--ink) !important; border-radius: 0; }
 
 /* Motors: a plain page title instead of a coloured banner */
-.shop .vx-banner { background: none !important; border: 0 !important; box-shadow: none !important; min-height: 0 !important; padding: 8px 0 0 !important; display: block !important; }
-.shop .vx-banner::before, .shop .vx-banner::after { display: none !important; }
-.shop .vx-banner-car { display: none !important; }
-.shop .vx-banner h1 { font-size: 1.75rem; font-weight: 500; color: var(--ink); margin: 0; }
-.shop .vx-banner p { color: var(--muted); margin: 4px 0 0; }
 
 /* Information pages: sections separated by a thin line, not stacked boxes */
 .shop .about .card, .shop .about-cols > *, .shop .about-contact > *, .shop .about-cta > *, .shop .how-page .card, .shop .how-page section.card,
@@ -133,8 +128,6 @@ body, .shop { font-family: var(--font); letter-spacing: 0; }
 .shop .vx-viewall { color: var(--ink) !important; text-decoration: underline; text-underline-offset: 4px; }
 .shop .vx-viewall svg { display: none; }
 .shop .vx-btn.outline { border-color: var(--line-strong) !important; color: var(--ink) !important; background: transparent !important; }
-.shop .vx-banner { padding: 8px 16px 0 !important; }
-@media (min-width: 900px) { .shop .vx-banner { padding: 16px 0 0 !important; } }
 .shop .page-head h1, .shop .page-head h2 { font-family: var(--font) !important; font-weight: 500 !important; letter-spacing: -0.01em; }
 .shop .header-account svg, .shop .header-account-label svg { color: var(--ink) !important; }
 
@@ -300,3 +293,14 @@ a.mosaic-tile:hover img { transform: scale(1.03); }
 .carpost h3 { margin: 0; font-size: 1.05rem; }
 .carpost-text { white-space: pre-wrap; font: inherit; font-size: .9rem; line-height: 1.5; margin: 0; padding: 12px; border-radius: 12px; background: var(--coal-2); max-height: 220px; overflow: auto; }
 @media (max-width: 600px) { .carpost { grid-template-columns: 1fr; } .carpost img { width: 100%; } .calls-log { grid-template-columns: 1fr; } }
+
+/* Motors banner: a calm grey strip with the newest car's photo fading in on the right. */
+.shop .vx-banner { position: relative; display: flex !important; align-items: center; height: 132px; margin: 12px 0 4px !important; padding: 0 28px !important; border-radius: 18px !important; overflow: hidden; background: var(--coal, #1C1C1E) !important; border: 1px solid var(--line, #2C2C2E) !important; box-shadow: none !important; }
+.shop .vx-banner::before, .shop .vx-banner::after { display: none !important; }
+.shop .vx-banner-copy { position: relative; z-index: 2; max-width: 60%; gap: 4px; }
+.shop .vx-banner h1 { font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 700; color: var(--ink); margin: 0; white-space: normal; }
+.shop .vx-banner p { color: var(--muted); margin: 0; font-size: clamp(.85rem, 1.6vw, 1rem); }
+.shop .vx-banner-car { display: flex !important; position: absolute; right: 0; top: 0; bottom: 0; width: 55%; z-index: 1; }
+.shop .vx-banner-car img { width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.6) 30%, #000 65%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.6) 30%, #000 65%); filter: none; }
+.shop .vx-banner-svg { max-width: 220px; margin-right: 16px; }
+@media (max-width: 760px) { .shop .vx-banner { height: 92px; margin: 8px 12px 4px !important; padding: 0 16px !important; border-radius: 14px !important; } .shop .vx-banner-copy { max-width: 58%; } .shop .vx-banner h1 { font-size: 1.15rem; white-space: nowrap; } .shop .vx-banner p { font-size: .76rem; line-height: 1.3; } .shop .vx-banner-car { width: 50%; } .shop .vx-banner-car img { -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.5) 40%, #000 75%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.5) 40%, #000 75%); } }
