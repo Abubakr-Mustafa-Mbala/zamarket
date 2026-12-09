@@ -126,70 +126,97 @@ function PayoutRequests() {
   )
 }
 
+// One careful step for anything that moves money or takes it away. Reject and
+// restore need a written reason (kept in the audit log); paying needs a
+// second look at the amount. Closing the box changes nothing.
+function Decide({ ask, onClose, onDone }) {
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const needs = !!ask.reason
+  const go = async () => { setBusy(true); const ok = await onDone(reason.trim()); setBusy(false); if (ok) onClose() }
+  return (
+    <Modal title={ask.title} onClose={onClose}>
+      <div className="stack-sm">
+        <p>{ask.text}</p>
+        {needs && <Field label={ask.reason} hint="Required. It is saved with the record."><textarea className="input" rows={3} autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder={ask.placeholder || ''} /></Field>}
+        <div className="btn-row">
+          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className={`btn ${ask.danger ? 'danger' : 'primary'}`} disabled={busy || (needs && reason.trim().length < 4)} onClick={go}>{busy ? 'Saving…' : ask.confirm}</button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+const OPEN_C = ['pending', 'verified', 'approved']
+const commissionReady = (c) => (!c.order || c.order.status === 'completed') && (!c.eligible_at || new Date(c.eligible_at) <= new Date())
+
 function Commissions() {
   const toast = useToast()
   const [filter, setFilter] = useState('open')
+  const [ask, setAsk] = useState(null)
   const { data, loading, reload } = useData(() => q(supabase.from('commissions').select('*,reseller:resellers(full_name,phone),order:orders(order_number,status)').order('created_at', { ascending: false }).limit(300)), [])
-  const rows = (data || []).filter((c) => (filter === 'open' ? ['pending', 'verified', 'approved'].includes(c.status) : filter === 'paid' ? c.status === 'paid' : ['rejected', 'reversed'].includes(c.status)))
-  const move = async (c, status) => {
-    const { error } = await supabase.rpc('set_commission_status', { p_id: c.id, p_status: status, p_reason: status === 'rejected' ? window.prompt('Reason?') || 'Rejected' : null })
-    if (error) return toast(error.message, true)
-    toast(`Commission ${status}`); reload()
+  const rows = (data || []).filter((c) => (filter === 'open' ? OPEN_C.includes(c.status) : filter === 'paid' ? c.status === 'paid' : ['rejected', 'reversed'].includes(c.status)))
+  const move = async (c, status, reason) => {
+    const { error } = await supabase.rpc('set_commission_status', { p_id: c.id, p_status: status, p_reason: reason || null })
+    if (error) { toast(error.message, true); return false }
+    toast({ paid: 'Marked as paid', rejected: 'Commission rejected', pending: 'Commission restored to Open' }[status] || 'Saved'); reload(); return true
   }
+  const who = (c) => c.reseller?.full_name || 'the affiliate'
   return (
     <div className="stack">
       <div className="segmented"><button className={filter === 'open' ? 'on' : ''} onClick={() => setFilter('open')}>Open</button><button className={filter === 'paid' ? 'on' : ''} onClick={() => setFilter('paid')}>Paid</button><button className={filter === 'void' ? 'on' : ''} onClick={() => setFilter('void')}>Rejected</button></div>
-      <p className="tiny muted">Pending → Verified (after the grace period, if not refunded) → Approved → Paid. Refunds reverse unpaid commissions automatically.</p>
+      <p className="tiny muted">A commission is ready to pay once the order is completed and the wait for refunds has passed. Refunded orders cancel unpaid commissions by themselves.</p>
       {loading ? <Loading /> : (
         <Table rows={rows} empty="No commissions in this view" cols={[
-          { key: 'reseller', label: 'Affiliate', render: (c) => <div><div className="strong">{c.reseller?.full_name}</div><div className="tiny muted">#{c.order?.order_number} · order {title(c.order?.status)}</div></div> },
+          { key: 'reseller', label: 'Affiliate', render: (c) => <div><div className="strong">{who(c)}</div><div className="tiny muted">#{c.order?.order_number} · order {title(c.order?.status)}</div>{c.notes && !OPEN_C.includes(c.status) && <div className="tiny muted">Reason: {c.notes}</div>}</div> },
           { key: 'amount', label: 'Amount', num: true, render: (c) => money(c.amount) },
-          { key: 'status', label: 'Status', render: (c) => <Badge status={c.status} /> },
-          { key: 'eligible_at', label: 'Eligible', render: (c) => <span className={new Date(c.eligible_at) > new Date() ? 'warn tiny' : 'tiny'}>{datetime(c.eligible_at)}</span> },
+          { key: 'status', label: 'Status', render: (c) => OPEN_C.includes(c.status) ? <span className={commissionReady(c) ? 'ok strong tiny' : 'muted tiny'}>{commissionReady(c) ? 'Ready to pay' : c.order && c.order.status !== 'completed' ? 'After the order is completed' : `Ready ${datetime(c.eligible_at)}`}</span> : <Badge status={c.status} /> },
           { key: 'x', label: '', render: (c) => (
             <div className="btn-row">
-              {c.status === 'pending' && <button className="btn sm" disabled={new Date(c.eligible_at) > new Date()} onClick={() => move(c, 'verified')}>Verify</button>}
-              {c.status === 'verified' && <button className="btn sm" onClick={() => move(c, 'approved')}>Approve</button>}
-              {c.status === 'approved' && <button className="btn sm primary" onClick={() => move(c, 'paid')}>Mark paid</button>}
-              {['pending', 'verified', 'approved'].includes(c.status) && <button className="btn sm danger" onClick={() => move(c, 'rejected')}>Reject</button>}
+              {OPEN_C.includes(c.status) && <button className="btn sm primary" disabled={!commissionReady(c)} onClick={() => setAsk({ c, status: 'paid', title: 'Mark as paid', text: `Confirm you have sent ${money(c.amount)} to ${who(c)} for order #${c.order?.order_number}. Paid commissions cannot be changed.`, confirm: `Yes, ${money(c.amount)} is paid` })}>Mark paid</button>}
+              {OPEN_C.includes(c.status) && <button className="btn sm ghost" onClick={() => setAsk({ c, status: 'rejected', danger: true, title: 'Reject this commission?', text: `${who(c)} will not be paid ${money(c.amount)} for order #${c.order?.order_number}. You can restore it later from Rejected.`, reason: 'Why is it rejected?', placeholder: 'e.g. Test order, or the customer was the affiliate themselves', confirm: 'Reject' })}>Reject</button>}
+              {c.status === 'rejected' && <button className="btn sm" onClick={() => setAsk({ c, status: 'pending', title: 'Restore this commission?', text: `${money(c.amount)} for ${who(c)} goes back to Open and follows the normal steps again.`, reason: 'Why is it restored?', placeholder: 'e.g. Rejected by mistake', confirm: 'Restore' })}>Restore</button>}
             </div>
           ) },
         ]} />
       )}
+      {ask && <Decide ask={ask} onClose={() => setAsk(null)} onDone={(r) => move(ask.c, ask.status, r)} />}
     </div>
   )
 }
 
+const OPEN_S = ['pending', 'eligible', 'approved']
+const payoutReady = (s) => s.order?.status === 'completed'
+
 function Settlements() {
   const toast = useToast()
   const [filter, setFilter] = useState('open')
+  const [ask, setAsk] = useState(null)
   const { data, loading, reload } = useData(() => q(supabase.from('settlements').select('*,vendor:vendors(business_name,payout_info),order:orders(order_number,status)').order('created_at', { ascending: false }).limit(300)), [])
-  const rows = (data || []).filter((s) => (filter === 'open' ? ['pending', 'eligible', 'approved'].includes(s.status) : filter === 'paid' ? s.status === 'paid' : s.status === 'cancelled'))
-  const move = async (s, status) => {
-    const { error } = await supabase.rpc('set_settlement_status', { p_id: s.id, p_status: status })
-    if (error) return toast(error.message, true)
-    toast(`Payout ${status}`); reload()
+  const rows = (data || []).filter((s) => (filter === 'open' ? OPEN_S.includes(s.status) : filter === 'paid' ? s.status === 'paid' : s.status === 'cancelled'))
+  const move = async (s, status, reason) => {
+    const { error } = await supabase.rpc('set_settlement_status', { p_id: s.id, p_status: status, p_reason: reason || null })
+    if (error) { toast(error.message, true); return false }
+    toast('Marked as paid'); reload(); return true
   }
   return (
     <div className="stack">
       <div className="segmented"><button className={filter === 'open' ? 'on' : ''} onClick={() => setFilter('open')}>Open</button><button className={filter === 'paid' ? 'on' : ''} onClick={() => setFilter('paid')}>Paid</button><button className={filter === 'void' ? 'on' : ''} onClick={() => setFilter('void')}>Cancelled</button></div>
-      <p className="tiny muted">Vendor is paid gross minus the marketplace fee once the order is completed and past the return window.</p>
+      <p className="tiny muted">The vendor gets the sale minus our fee. It is ready to pay as soon as the order is completed. Cancelled or refunded orders cancel the payout by themselves.</p>
       {loading ? <Loading /> : (
         <Table rows={rows} empty="No payouts in this view" cols={[
           { key: 'vendor', label: 'Vendor', render: (s) => <div><div className="strong">{s.vendor?.business_name}</div><div className="tiny muted">#{s.order?.order_number}{s.vendor?.payout_info ? ` · ${s.vendor.payout_info}` : ''}</div></div> },
           { key: 'gross', label: 'Sale', num: true, render: (s) => money(s.gross) },
           { key: 'marketplace_fee', label: 'Our fee', num: true, render: (s) => money(s.marketplace_fee) },
           { key: 'net_payable', label: 'Pay vendor', num: true, render: (s) => <span className="strong">{money(s.net_payable)}</span> },
-          { key: 'status', label: 'Status', render: (s) => <Badge status={s.status} /> },
-          { key: 'x', label: '', render: (s) => (
-            <div className="btn-row">
-              {s.status === 'pending' && <button className="btn sm" onClick={() => move(s, 'eligible')}>Mark eligible</button>}
-              {s.status === 'eligible' && <button className="btn sm" onClick={() => move(s, 'approved')}>Approve</button>}
-              {s.status === 'approved' && <button className="btn sm primary" onClick={() => move(s, 'paid')}>Mark paid</button>}
-            </div>
+          { key: 'status', label: 'Status', render: (s) => OPEN_S.includes(s.status) ? <span className={payoutReady(s) ? 'ok strong tiny' : 'muted tiny'}>{payoutReady(s) ? 'Ready to pay' : `After the order is completed (now ${title(s.order?.status)})`}</span> : <Badge status={s.status} /> },
+          { key: 'x', label: '', render: (s) => OPEN_S.includes(s.status) && (
+            <button className="btn sm primary" disabled={!payoutReady(s)} onClick={() => setAsk({ s, title: 'Mark as paid', text: `Confirm you have sent ${money(s.net_payable)} to ${s.vendor?.business_name}${s.vendor?.payout_info ? ` (${s.vendor.payout_info})` : ''} for order #${s.order?.order_number}. Paid payouts cannot be changed.`, confirm: `Yes, ${money(s.net_payable)} is paid` })}>Mark paid</button>
           ) },
         ]} />
       )}
+      {ask && <Decide ask={ask} onClose={() => setAsk(null)} onDone={() => move(ask.s, 'paid')} />}
     </div>
   )
 }

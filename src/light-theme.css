@@ -2730,6 +2730,12 @@ html[data-theme="light"] .vx-card {
     --vx-ok: #2ca067;
     --vx-warn: #96631a
 }
+html[data-theme="light"] .vx-btn.danger {
+    color: #821717
+}
+html[data-theme="light"] .vx-btn.danger:hover {
+    border-color: #821717
+}
 html[data-theme="light"] .vx-card:hover {
     border-color: #dad8de
 }

@@ -51,6 +51,8 @@
 .vx-btn.wa { background: var(--vx-wa); color: var(--vx-wa-ink); }
 .vx-btn.ghost { background: transparent; color: var(--vx-text); border-color: var(--vx-line); }
 .vx-btn.ghost:hover { border-color: var(--vx-accent); }
+.vx-btn.danger { color: #FF6B6B; }
+.vx-btn.danger:hover { border-color: #FF6B6B; }
 .vx-btn.big { min-height: 52px; font-size: 1rem; width: 100%; }
 .vx-link { background: none; border: 0; padding: 0; color: var(--vx-accent); font: inherit; font-weight: 600; cursor: pointer; }
 

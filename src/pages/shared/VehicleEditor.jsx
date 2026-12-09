@@ -56,6 +56,8 @@ function Step({ n, title, note, children, className = '' }) {
   )
 }
 
+const REMOVED = 'Removed from the list'
+
 export default function VehicleEditor() {
   const { id } = useParams()
   const isNew = !id || id === 'new'
@@ -206,6 +208,29 @@ export default function VehicleEditor() {
     toast(status === 'suspended' ? 'On hold. Hidden from the showroom.' : 'Sent back to the seller')
   }
   const sold = row.status === 'out_of_stock'
+  // A duplicate or mistaken listing can be removed. If nothing refers to it,
+  // it is deleted; if enquiries or orders already point at it, it is taken out
+  // of the list and kept in the records instead. Live cars must be put on hold
+  // first, so nothing disappears from the showroom by one stray click.
+  const removeListing = async () => {
+    const { count } = await supabase.from('deals').select('id', { count: 'exact', head: true }).eq('product_id', row.id)
+    const keep = (count || 0) > 0
+    if (!window.confirm(keep
+      ? `Remove "${row.name}"? It has ${count} enquir${count === 1 ? 'y' : 'ies'} on record, so it is taken out of your list and kept in the records rather than deleted.`
+      : `Delete "${row.name}"? Use this for a duplicate or a listing made by mistake. This cannot be undone.`)) return
+    setBusy('removing')
+    let error = null
+    if (keep) ({ error } = await supabase.from('products').update({ status: 'suspended', rejection_reason: REMOVED }).eq('id', row.id))
+    else {
+      const res = await supabase.rpc('delete_product', { p_id: row.id })
+      error = res.error
+      if (!error && res.data?.archived) ({ error } = await supabase.from('products').update({ rejection_reason: REMOVED }).eq('id', row.id))
+    }
+    setBusy('')
+    if (error) return toast(error.message, true)
+    toast(keep ? 'Removed from the list. Kept in the records.' : 'Listing deleted')
+    nav(base)
+  }
 
   return (
     <div className="vx vx-form">
@@ -382,6 +407,7 @@ export default function VehicleEditor() {
             </>
           )}
         {!isNew && (live || sold) && <a className="vx-btn ghost" href={`/p/${row.slug || row.id}`} target="_blank" rel="noreferrer">View</a>}
+        {!isNew && !live && !isMarketer && <button type="button" className="vx-btn ghost danger" disabled={!!busy} onClick={removeListing}>{busy === 'removing' ? 'Removing…' : 'Remove listing'}</button>}
       </div>
     </div>
   )
@@ -411,8 +437,9 @@ export function VehicleList() {
     q.then(({ data, error: e }) => { if (e) setError(e.message); else setRows(data || []) })
   }, [vendorId])
 
-  const list = (rows || []).filter((r) => show === 'all' || (show === 'live' ? r.status === 'published' : show === 'sold' ? r.status === 'out_of_stock' : !['published', 'out_of_stock'].includes(r.status)))
-  const count = (k) => (rows || []).filter((r) => (k === 'live' ? r.status === 'published' : k === 'sold' ? r.status === 'out_of_stock' : !['published', 'out_of_stock'].includes(r.status))).length
+  const kept = (rows || []).filter((r) => r.rejection_reason !== REMOVED)
+  const list = kept.filter((r) => show === 'all' || (show === 'live' ? r.status === 'published' : show === 'sold' ? r.status === 'out_of_stock' : !['published', 'out_of_stock'].includes(r.status)))
+  const count = (k) => kept.filter((r) => (k === 'live' ? r.status === 'published' : k === 'sold' ? r.status === 'out_of_stock' : !['published', 'out_of_stock'].includes(r.status))).length
 
   return (
     <div className="vx vx-form">
@@ -421,7 +448,7 @@ export function VehicleList() {
         <div className="btn-row">{!vendorId && <Link className="vx-btn ghost" to="/admin/traffic">Views and enquiries</Link>}<Link className="vx-btn ghost" to="/motors" target="_blank">Open the showroom</Link><Link className="vx-btn primary" to={`${base}/new`}>List a vehicle</Link></div>
       </div>
       <div className="vx-tabs">
-        {[['all', `All${rows ? ` (${rows.length})` : ''}`], ['live', `Live (${count('live')})`], ['other', `Drafts and review (${count('other')})`], ['sold', `Sold (${count('sold')})`]].map(([k, l]) => (
+        {[['all', `All${rows ? ` (${kept.length})` : ''}`], ['live', `Live (${count('live')})`], ['other', `Drafts and review (${count('other')})`], ['sold', `Sold (${count('sold')})`]].map(([k, l]) => (
           <button type="button" key={k} className={show === k ? 'on' : ''} onClick={() => setShow(k)}>{l}</button>
         ))}
       </div>
