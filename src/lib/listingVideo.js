@@ -388,7 +388,7 @@ function drawScene(ctx, slides, imgs, i, local) {
   if (look === 'menu') return drawMenu(ctx, s, Array.isArray(imgs[i]) ? imgs[i] : [], local)
   if (look === 'route') return drawRoute(ctx, s, local)
   if (look === 'tour') return drawTour(ctx, slides, img, i, local)
-  if (look === 'specs') { if (img) { ctx.save(); ctx.globalAlpha = 0.55; fill(ctx, img, 0, 0, W, H, 1.08); ctx.restore() } drawSpecs(ctx, s, local); return }
+  if (look === 'specs') { if (img) { ctx.save(); ctx.globalAlpha = 0.9; fill(ctx, img, 0, 0, W, H, 1.08); ctx.restore() } drawSpecs(ctx, s, local); return }
   if (!img) { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1C1C1E'); g.addColorStop(1, '#000000'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
 
   if (look === 'hero') {
@@ -1394,6 +1394,16 @@ export function tourScenes(title, match, images, { extra = [], most = 18, specs 
 }
 
 // A specifications card that grows into view, the rows arriving one by one.
+function frost(ctx, x, y, w, h, r, alpha = 1) {
+  if (!('filter' in ctx) || alpha <= 0) return
+  try {
+    ctx.save(); roundRect(ctx, x, y, w, h, r); ctx.clip()
+    ctx.globalAlpha = alpha; ctx.filter = 'blur(26px)'
+    ctx.drawImage(ctx.canvas, x, y, w, h, x, y, w, h)
+    ctx.restore()
+  } catch { ctx.restore() }
+}
+
 function drawSpecs(ctx, s, local) {
   ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, 0, W, H)
   const grow = Math.min(1, local / 0.6)
@@ -1402,11 +1412,15 @@ function drawSpecs(ctx, s, local) {
   const rowH = 118
   const cardH = 190 + rows.length * rowH
   const top = Math.max(230, (H - cardH) / 2)
+  // Frosted glass: the car stays visible through the card, softly blurred,
+  // with a light tint so every word still reads clearly.
+  frost(ctx, 56, top, W - 112, cardH, 40, grow)
   ctx.save()
   ctx.translate(W / 2, top + cardH / 2); ctx.scale(scale, scale); ctx.translate(-W / 2, -(top + cardH / 2))
   ctx.globalAlpha = grow
-  ctx.fillStyle = 'rgba(28,28,30,.94)'; roundRect(ctx, 56, top, W - 112, cardH, 40); ctx.fill()
-  ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 3; roundRect(ctx, 56, top, W - 112, cardH, 40); ctx.stroke()
+  ctx.fillStyle = 'rgba(20,20,22,.52)'; roundRect(ctx, 56, top, W - 112, cardH, 40); ctx.fill()
+  ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 3; roundRect(ctx, 56, top, W - 112, cardH, 40); ctx.stroke()
+  ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 10
   ctx.textBaseline = 'middle'
   ctx.fillStyle = '#AEAEB2'; ctx.font = '800 44px Inter, Arial, sans-serif'; ctx.fillText((s.kicker || 'Specifications').toUpperCase(), 110, top + 90)
   if (s.note) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = '600 32px Inter, Arial, sans-serif'; ctx.fillText(s.note, 110, top + 140) }
