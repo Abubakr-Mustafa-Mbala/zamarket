@@ -171,7 +171,7 @@ export default function Inquiries() {
           ? <p className="small muted">{social.error ? <span className="warn-text">Last try: {social.error}. </span> : null}Not connected yet. Once META_ACCESS_TOKEN is on Netlify, your Page's and Instagram's posts (reach, views, likes, shares) and your Meta ad spend arrive here every 6 hours. Only your own accounts are read.</p>
           : <>
               <p className="small muted">{[social.page && `Page: ${social.page}`, social.instagram && `Instagram: @${social.instagram}`, social.ad_account && `Ads: ${social.ad_account}`].filter(Boolean).join(' · ')}{social.ok_at ? ` · last read ${datetime(social.ok_at)}` : ''}</p>
-              {Object.entries(social.parts || {}).filter(([, v]) => !String(v).startsWith('ok')).map(([k, v]) => <p key={k} className="small warn-text">{k === 'ads_currency' ? '' : `${k}: `}{v}</p>)}
+              {Object.entries(social.parts || {}).filter(([, v]) => !String(v).startsWith('ok') && !String(v).startsWith('Not connected')).map(([k, v]) => <p key={k} className="small warn-text">{k === 'ads_currency' ? '' : `${k}: `}{v}</p>)}
               {social.error && <p className="small warn-text">{social.error}</p>}
               <div className="disc-scroll"><table className="table"><thead><tr><th>Post</th><th>Views</th><th>Reach</th><th>Likes</th><th>Shares</th><th>Saves</th></tr></thead><tbody>
                 {(r.posts || []).length === 0 && <tr><td colSpan={6} className="muted">No posts in the last 30 days.</td></tr>}

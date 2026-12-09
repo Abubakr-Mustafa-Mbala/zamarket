@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase, q } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import { Loading, Empty, CopyLine, Badge, useToast } from '../../components/ui'
+import { useAuth } from '../../lib/auth'
 
 // Plain checks that decide whether a page can be found and whether anyone clicks it.
 function check(p) {
@@ -46,6 +47,8 @@ const TIPS = [
 
 export default function Seo() {
   const toast = useToast()
+  const { settings } = useAuth()
+  const verified = String(settings?.search_console_verified) === 'true'
   const [open, setOpen] = useState(null)
   const [notifyPath, setNotifyPath] = useState('')
   const [notifying, setNotifying] = useState(false)
@@ -89,27 +92,33 @@ export default function Seo() {
         <div className="kpi"><span className="kpi-l">Need work</span><span className="kpi-v">{rows.length - clean}</span><span className="kpi-s">listed below</span></div>
       </div>
 
-      <section className="card stack-sm">
-        <h3>Get ZaMarket discovered on Google and other search engines</h3>
-        <p className="small muted">After deploying and verifying your site, submit the same sitemap to each webmaster service. Submission helps discovery, not guaranteed ranking.</p>
-        <ol className="week">
-          <li>Verify <strong>zamarket.shop</strong> in <a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Google Search Console</a> using a DNS record or verification tag.</li>
-          <li>Verify the site in <a href="https://www.bing.com/webmasters" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools</a> (you can import verification from Google).</li>
-          <li>Submit this sitemap in both tools: <CopyLine text={`${site}/sitemap.xml`} /></li>
-          <li>Check your most important product and article pages with URL Inspection. Request indexing for priority pages when needed; repeated submissions do not force ranking.</li>
-          <li>Only if ZaMarket has an eligible customer-facing business location, create a Google Business Profile using your real name, location and contact details.</li>
-        </ol>
-        <p className="tiny muted">The sitemap paginates published listings and articles. It is generated from live data; it does not submit URLs by itself. IndexNow notifications for newly published articles are optional and require INDEXNOW_KEY configured in Netlify.</p>
-      </section>
+      {verified ? (
+        <section className="card stack-sm">
+          <h3>Search engines</h3>
+          <div className="mini-table">
+            <div className="mini-row"><span className="grow"><strong>Google Search Console</strong></span><span className="ok strong">Verified</span></div>
+            <div className="mini-row"><span className="grow"><strong>Sitemap</strong><small className="muted">{site}/sitemap.xml</small></span><span className="ok strong">Live</span></div>
+            <div className="mini-row"><span className="grow"><strong>Bing and IndexNow</strong><small className="muted">New blog posts are sent automatically</small></span><span className="ok strong">On</span></div>
+          </div>
+        </section>
+      ) : (
+        <section className="card stack-sm">
+          <h3>Get ZaMarket discovered on Google and other search engines</h3>
+          <ol className="week">
+            <li>Verify <strong>zamarket.shop</strong> in <a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Google Search Console</a>.</li>
+            <li>Submit this sitemap there and in <a href="https://www.bing.com/webmasters" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools</a>: <CopyLine text={`${site}/sitemap.xml`} /></li>
+            <li>Then switch on "Verified in Google Search Console" in <Link to="/admin/settings">Settings</Link>, and these steps go away.</li>
+          </ol>
+        </section>
+      )}
 
       <section className="card stack-sm">
-        <h3>Notify Bing and other IndexNow search engines</h3>
-        <p className="small muted">After deploying and configuring INDEXNOW_KEY, submit a recently published or changed product, seller or blog page. This does not notify Google or guarantee indexing.</p>
+        <h3>Tell Bing about a page now</h3>
+        <p className="small muted">For a product, store or page you just changed. Blog posts are sent on their own.</p>
         <div className="btn-row wrap">
           <input className="input" style={{ flex: '1 1 320px' }} aria-label="Published page URL" placeholder="https://zamarket.shop/blog/your-guide" value={notifyPath} onChange={e => setNotifyPath(e.target.value)} />
-          <button type="button" className="btn primary" disabled={notifying} onClick={notifyIndexNow}>{notifying ? 'Submitting…' : 'Notify IndexNow'}</button>
+          <button type="button" className="btn primary" disabled={notifying} onClick={notifyIndexNow}>{notifying ? 'Sending…' : 'Send to Bing'}</button>
         </div>
-        <p className="tiny muted">This feature needs a real Netlify INDEXNOW_KEY and a working public key URL. Never put secret keys in browser code. Google discovery still requires a sitemap and Search Console.</p>
       </section>
 
       <section className="stack-sm">
@@ -160,7 +169,6 @@ export default function Seo() {
           <Link className="btn" to="/admin/marketing/launch">Create promotional posts</Link>
           <a className="btn" href="https://search.google.com/test/rich-results" rel="noopener noreferrer" target="_blank">Check product rich results</a>
         </div>
-        <p className="tiny muted">The local checks above inspect product content; they cannot confirm search-engine indexing, search position, Core Web Vitals, or actual results shown by Google/Bing. Check those separately in Search Console, Bing Webmaster Tools, and your analytics.</p>
       </section>
     </div>
   )

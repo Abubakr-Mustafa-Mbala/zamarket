@@ -191,13 +191,7 @@ export default function Growth() {
             <span className={verified ? 'ok strong' : 'muted'}>{verified ? 'Verified' : 'Not verified'}</span>
           </div>
         </div>
-        <p className="tiny muted">
-          Neither of these feeds figures into this page — their numbers live in their own
-          dashboards, and Analytics misses anyone using an ad blocker. The figures above
-          come from the order records, which miss nobody. Switch Analytics on by pasting
-          your measurement ID in <Link to="/admin/settings">Settings</Link>; with it empty,
-          no Google script is loaded at all.
-        </p>
+        {!ga && <p className="tiny muted">Switch Analytics on by pasting your measurement ID in <Link to="/admin/settings">Settings</Link>.</p>}
       </div>
     </div>
   )

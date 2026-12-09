@@ -35,13 +35,15 @@ export default function Briefing() {
   const [busy, setBusy] = useState('')
   const [goal, setGoal] = useState(null)
   const { data, error, loading, reload } = useData(async () => {
-    const [b, r, jobs] = await Promise.all([
+    const [b, r, jobs, abm] = await Promise.all([
       supabase.rpc('get_briefing', { p_day: day }),
       supabase.rpc('acquisition_revenue', { p_days: days }),
       supabase.from('automation_jobs').select('*').order('key'),
+      supabase.rpc('mk_abm_profiles'),
     ])
     for (const x of [b, r]) if (x.error) throw new Error(/does not exist|schema cache/i.test(x.error.message) ? 'Run SQL 50 in Supabase to switch this on.' : x.error.message)
-    return { brief: b.data, rev: r.data || {}, jobs: jobs.data || [] }
+    const stopped = (abm.data || []).filter((p) => p.status === 'active' && String(p.last_error || '').startsWith('Stopped: '))
+    return { brief: b.data, rev: r.data || {}, jobs: jobs.data || [], stopped }
   }, [day, days])
 
   if (loading && !data) return <Loading />
@@ -90,6 +92,9 @@ export default function Briefing() {
               </span>
             </div>
             <p className="small muted">Made {datetime(b.made_at)}. Emailed to the founders each morning (once email is switched on) and on the bell.</p>
+            {data.stopped.length > 0 && <div className="stack-sm" role="status">
+              {data.stopped.map((p) => <p key={p.id} className="small warn-text"><b>{p.name}</b> is not running. {p.last_error.slice(9)} <Link to="/admin/marketing/abm">Open ABM</Link></p>)}
+            </div>}
             <pre className="brief-body">{b.body}</pre>
             <BriefingLinks d={b.data} />
           </div>)}

@@ -173,6 +173,7 @@ export default function Abm() {
           {data.profiles.map((p) => (
             <div key={p.id} className="wanted-card">
               <div className="wanted-top"><b>{p.name}</b><span className="small muted">{p.status === 'active' ? `next step ${datetime(p.next_run_at)}` : 'Paused'}</span></div>
+              {p.status === 'active' && String(p.last_error || '').startsWith('Stopped: ') && <p className="small warn-text">{p.last_error}</p>}
               <p className="small">{p.area} · {p.kinds.length} kinds of business · every {p.every_hours} h{seesMoney ? ` · research up to US$${Number(p.max_cost_month_usd).toFixed(2)}/month` : ''}</p>
               <p className="small muted">Ask for: {p.roles.join(', ') || '—'}</p>
               {p.offer === 'lunch' && <div className={`abm-auto ${p.auto_email ? 'on' : ''}`}>
