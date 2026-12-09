@@ -37,7 +37,7 @@ export default function Dashboard() {
       <button className="btn primary" onClick={reload}>Try again</button>
     </div>
   )
-  const s = data.s
+  const s = data.s || {}
   // Profit uses the same rules as the books: vendors' money is theirs, and
   // only completed orders count. Never shown below zero; a shortfall is said.
   const p = data.parts

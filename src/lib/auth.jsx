@@ -105,10 +105,21 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let alive = true
     if (!session) { setNeedsCode(false); return undefined }
-    supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) => {
-      if (alive) setNeedsCode(!!data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2')
-    }).catch(() => {})
-    return () => { alive = false }
+    // Ask the server which phones are set up, not the copy saved in this
+    // browser: a session signed in before two-step was switched on (or set
+    // up from another device) would otherwise skip the code and then be
+    // refused by the database.
+    const check = async () => {
+      try {
+        const [{ data: lvl }, { data: f }] = await Promise.all([supabase.auth.mfa.getAuthenticatorAssuranceLevel(), supabase.auth.mfa.listFactors()])
+        const hasPhone = (f?.totp || []).some((x) => x.status === 'verified')
+        if (alive) setNeedsCode(!!lvl && lvl.currentLevel !== 'aal2' && (lvl.nextLevel === 'aal2' || hasPhone))
+      } catch { /* offline: try again on the next change */ }
+    }
+    check()
+    const onShow = () => { if (document.visibilityState === 'visible') check() }
+    document.addEventListener('visibilitychange', onShow)
+    return () => { alive = false; document.removeEventListener('visibilitychange', onShow) }
   }, [session])
 
   const codeDone = async () => {
