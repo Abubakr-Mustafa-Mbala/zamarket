@@ -2396,12 +2396,12 @@ html[data-theme="light"] .journal-editor-settings .journal-theme-night {
     }
 }
 html[data-theme="light"] .ln {
-    --ln-bg: #f8f8f9;
-    --ln-panel: #efeef1;
-    --ln-panel-2: #e8e7eb;
-    --ln-line: #141416;
-    --ln-text: #141217;
-    --ln-muted: #141416;
+    --ln-bg: #ffffff;
+    --ln-panel: #f2f2f3;
+    --ln-panel-2: #e7e7e8;
+    --ln-line: #dededf;
+    --ln-text: #141414;
+    --ln-muted: #4d4d51;
     --ln-accent: #141416;
     --ln-accent-2: #141416;
     --ln-accent-ink: #141414;
@@ -2427,10 +2427,10 @@ html[data-theme="light"] .ln-hero-facts strong {
     color: #141414
 }
 html[data-theme="light"] .ln-trust li:first-child {
-    background: linear-gradient(160deg, rgba(20,20,30,0.070), var(--ln-panel))
+    border-color: #dbdbdc
 }
 html[data-theme="light"] .ln-dish-photo {
-    background: #ffffff
+    background: #fafafa
 }
 html[data-theme="light"] .ln-dish-photo em {
     background: rgba(255,255,255,0.7);
@@ -2440,17 +2440,16 @@ html[data-theme="light"] .ln-left.out {
     color: #822617
 }
 html[data-theme="light"] .ln-proof button {
-    background: #ffffff
+    background: #fafafa
 }
 html[data-theme="light"] .ln-kinds button.on {
-    background: rgba(20,20,30,0.070)
+    background: rgba(255,255,255,0.07)
 }
 html[data-theme="light"] .ln-pick.on .ln-pick-main {
-    background: rgba(20,20,30,0.070)
+    background: rgba(255,255,255,0.07)
 }
 html[data-theme="light"] .ln-aff {
-    border-color: #141416;
-    background: linear-gradient(160deg, rgba(20,20,30,0.060), var(--ln-panel))
+    border-color: #dbdbdc
 }
 html[data-theme="light"] .ln-sheet {
     background: rgba(255,255,255,0.72)
@@ -2462,22 +2461,22 @@ html[data-theme="light"] .ln-index-head p {
     color: #765423
 }
 html[data-theme="light"] .ln-index-photo {
-    background: #f3f1f1
+    background: #f2f2f3
 }
 @media (max-width: 760px) {
     html[data-theme="light"] .ln-sticky {
-        background: #f7f7f6;
+        background: #f2f2f3;
         box-shadow: 0 -10px 28px rgba(20,20,30,0.140)
     }
 }
 html[data-theme="light"] .ln-dish-row img, html[data-theme="light"] .ln-dish-row .ph {
-    background: #ffffff
+    background: #fafafa
 }
 html[data-theme="light"] .ln-dish-row small.bad {
     color: #822617
 }
 html[data-theme="light"] .ln-savebar {
-    background: rgba(239,238,241,0.97)
+    background: rgba(242,242,243,0.97)
 }
 html[data-theme="light"] .ln-pill {
     background: rgba(44,129,75,0.15)
@@ -2511,22 +2510,19 @@ html[data-theme="light"] .ln-tiers {
     border: 1px solid rgba(44,129,75,0.35)
 }
 html[data-theme="light"] .ln-request {
-    background: rgba(20,20,30,0.070)
+    background: rgba(255,255,255,0.07)
 }
 html[data-theme="light"] .ln-weeks button.on {
-    background: rgba(20,20,30,0.060)
+    background: rgba(255,255,255,0.07)
 }
 html[data-theme="light"] .ln-package.on {
-    background: rgba(20,20,30,0.070)
+    background: rgba(255,255,255,0.07)
 }
 html[data-theme="light"] .ln-seg button.on {
-    background: rgba(20,20,30,0.090)
-}
-html[data-theme="light"] .ln-offer {
-    background: radial-gradient(90% 60% at 100% 0%, rgba(20,20,30,0.175), transparent 70%), radial-gradient(70% 50% at 0% 100%, rgba(20,20,30,0.090), transparent 70%), var(--ln-bg)
+    background: rgba(255,255,255,0.07)
 }
 html[data-theme="light"] .ln-offer-fade {
-    background: linear-gradient(180deg, rgba(20,20,30,0.275) 0%, rgba(20,20,30,0.100) 30%, rgba(248,248,249,0.82) 62%, var(--ln-bg) 100%)
+    background: linear-gradient(180deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.2) 30%, rgba(255,255,255,0.82) 62%, var(--ln-bg) 100%)
 }
 html[data-theme="light"] .ln-offer-zm {
     color: #141414
@@ -2547,37 +2543,37 @@ html[data-theme="light"] .ln-offer h2 span {
     background: #141416
 }
 html[data-theme="light"] .ln-offer-head > p {
-    color: #131217;
+    color: #121217;
     text-shadow: 0 2px 12px rgba(20,20,30,0.175)
 }
 html[data-theme="light"] .ln-offer-chips li {
-    border: 1px solid rgba(20,20,30,0.225);
-    background: rgba(239,238,241,0.7)
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(242,242,243,0.72)
 }
 html[data-theme="light"] .ln-offer-chips svg {
-    color: #141416
+    color: #141414
 }
 html[data-theme="light"] .ln-offer-panel {
-    background: rgba(20,20,30,0.275)
+    background: #f2f2f3
 }
 html[data-theme="light"] .ln-offer h3 > svg {
-    color: #141416
+    color: #141414
 }
 html[data-theme="light"] .ln-pill {
-    background: rgba(20,20,30,0.125);
-    border: 1px solid rgba(20,20,30,0.200);
-    color: #141217
+    background: #e7e7e8;
+    border: 1px solid #dbdbdc;
+    color: #141414
 }
 html[data-theme="light"] .ln-offer-day em {
-    background: #edecee;
-    color: #201d25
+    background: #ffffff;
+    color: #141414
 }
 html[data-theme="light"] .ln-offer-ico {
     color: #141414
 }
 html[data-theme="light"] .ln-plan-card.is-main {
     border-color: #141416;
-    box-shadow: 0 0 0 1px #141416 inset, 0 12px 30px rgba(20,20,22,0.25)
+    box-shadow: 0 0 0 1px #141416 inset, 0 12px 30px rgba(20,20,30,0.122)
 }
 html[data-theme="light"] .ln-plan-card.is-main .ln-radio {
     border-color: #141416
@@ -2590,14 +2586,14 @@ html[data-theme="light"] .ln-best {
     color: #161d19
 }
 html[data-theme="light"] .ln-offer-trust {
-    background: rgba(20,20,30,0.225)
+    background: #f2f2f3
 }
 html[data-theme="light"] .ln-offer-trust svg {
-    color: #141416
+    color: #141414
 }
 @media (min-width: 760px) {
     html[data-theme="light"] .ln-offer-fade {
-        background: linear-gradient(90deg, var(--ln-bg) 30%, rgba(248,248,249,0.65) 48%, rgba(20,20,30,0.040) 75%), linear-gradient(180deg, transparent 70%, var(--ln-bg))
+        background: linear-gradient(90deg, var(--ln-bg) 30%, rgba(255,255,255,0.65) 48%, rgba(255,255,255,0) 75%), linear-gradient(180deg, transparent 70%, var(--ln-bg))
     }
 }
 html[data-theme="light"] .ln-tag {
@@ -2605,13 +2601,13 @@ html[data-theme="light"] .ln-tag {
     color: #151318
 }
 html[data-theme="light"] .ln-kdays button.on {
-    background: rgba(20,20,30,0.080)
+    background: rgba(255,255,255,0.07)
 }
 html[data-theme="light"] .dc-warm {
     background: #f8f7f9
 }
 html[data-theme="light"] .dc-glow {
-    background: linear-gradient(180deg, rgba(20,20,30,0.050), rgba(20,20,30,0.175))
+    background: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.35))
 }
 html[data-theme="light"] .dc-plate {
     background: #f9f8f7;
@@ -2621,7 +2617,7 @@ html[data-theme="light"] .dc-p4 {
     box-shadow: 0 14px 30px rgba(20,20,30,0.175), 0 0 0 3px rgba(255,255,255,0.18)
 }
 html[data-theme="light"] .ln-said button {
-    background: #ffffff
+    background: #fafafa
 }
 html[data-theme="light"] .ln-wall.is-framed button {
     background: #f0f0ee;
@@ -2669,7 +2665,7 @@ html[data-theme="light"] .ln-order {
     --ln-gold-soft: rgba(150,112,27,0.28)
 }
 html[data-theme="light"] .ln-package.on {
-    background: linear-gradient(160deg, rgba(150,112,27,0.12), rgba(20,20,30,0.050))
+    background: rgba(150,112,27,0.08)
 }
 html[data-theme="light"] .ln-menu {
     background: #f2f1f3;

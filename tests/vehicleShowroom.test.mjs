@@ -126,7 +126,8 @@ test('a vehicle post uses only the listing facts and the link', async () => {
   assert.match(t, /2016 Toyota Hilux 2\.8 GD-6 for sale/)
   assert.match(t, /K185,000 \(negotiable\)/)
   assert.match(t, /2016 · 98,000 km · Manual · Diesel/)
-  assert.match(t, /📍 Lusaka/)
+  assert.match(t, /Location: Lusaka/)
+  assert.doesNotMatch(t, /\p{Extended_Pictographic}/u)
   assert.match(t, /\/r\/ann\/hilux$/)
 })
 

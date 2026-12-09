@@ -41,7 +41,6 @@ html:not([data-theme="light"]) .shop .journal-article-v2 .journal-feature-hero {
 html:not([data-theme="light"]) .shop .journal-article-v2 .journal-feature-hero .post-cover { background: #2c2c2c !important; }
 html:not([data-theme="light"]) .shop .journal-editor-settings .journal-theme-night { background: #242424 !important; }
 html:not([data-theme="light"]) .shop .dc-warm { background: #1c1c1c !important; }
-html:not([data-theme="light"]) .shop .dc-glow { background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.08)) !important; }
 html:not([data-theme="light"]) .shop .vx { --vx-bg: #1c1c1c !important; --vx-panel: #242424 !important; --vx-panel-2: #2c2c2c !important; --vx-line: #2c2c2c !important; --vx-muted: #8e8e93 !important; }
 html:not([data-theme="light"]) .shop .vx-card { --vx-bg: #1c1c1c !important; --vx-panel: #242424 !important; --vx-panel-2: #2c2c2c !important; --vx-line: #2c2c2c !important; --vx-muted: #8e8e93 !important; }
 html:not([data-theme="light"]) .shop .vx-card:hover { border-color: #3a3a3a !important; }

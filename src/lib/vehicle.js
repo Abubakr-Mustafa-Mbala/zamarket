@@ -218,13 +218,16 @@ export function vehiclePostText(p, v, link) {
   const title = vehicleTitle(v, p?.name)
   const note = priceNote(v)
   const price = Number(p?.price) > 0 ? `K${Math.round(Number(p.price)).toLocaleString('en-ZM')}${note ? ` (${note.toLowerCase()})` : ''}` : ''
+  const facts = factLine(v, 4) || ''
+  const specs = [v?.engine, v?.drive, v?.body].filter((x) => x && !facts.includes(x)).join(' · ')
+  const feats = standoutFeatures(v, 5)
   const lines = [
-    `🚗 ${title} for sale`,
-    price && `💰 ${price}`,
-    factLine(v, 4) && `📋 ${factLine(v, 4)}`,
-    [v?.engine, v?.drive, v?.body].filter(Boolean).join(' · ') && `⚙️ ${[v?.engine, v?.drive, v?.body].filter(Boolean).join(' · ')}`,
-    standoutFeatures(v, 5).length ? `✅ ${standoutFeatures(v, 5).join(', ')}` : '',
-    v?.location && `📍 ${v.location}`,
+    `${title} for sale`,
+    price && `Price: ${price}`,
+    facts || null,
+    specs || null,
+    feats.length ? `Features: ${feats.join(', ')}` : null,
+    v?.location && `Location: ${v.location}`,
     '',
     'All the photos and details, and ask on WhatsApp:',
     link || '',

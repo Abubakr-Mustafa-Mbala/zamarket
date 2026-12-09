@@ -48,7 +48,7 @@ const WHATSAPP = [
 
 const SOCIAL = [
   { name: 'Plain', body: (f) => `${f.name} — ${f.price}.${f.offer ? `\n${f.offer}.` : ''}\n${f.delivery}.\n\nOrder: ${f.link}` },
-  { name: 'Benefits', body: (f) => `${f.name}, ${f.price}${f.benefits.length ? `\n\n${f.benefits.map((b) => `✓ ${b}`).join('\n')}` : ''}\n\n${f.delivery}.\nOrder here: ${f.link}` },
+  { name: 'Benefits', body: (f) => `${f.name}, ${f.price}${f.benefits.length ? `\n\n${f.benefits.map((b) => `- ${b}`).join('\n')}` : ''}\n\n${f.delivery}.\nOrder here: ${f.link}` },
   { name: 'Deal', body: (f) => `${f.save ? `SAVE ${f.save}` : f.offer || 'Available now'}\n\n${f.name}${f.normal ? ` — was ${f.normal}, now ${f.price}` : ` — ${f.price}`}\n${f.delivery}.\n\n${f.link}` },
   { name: 'Question', body: (f) => `Looking for ${f.name.toLowerCase()} in Lusaka?\n\n${f.price}${f.offer ? `. ${f.offer}` : ''}. ${f.delivery}.\n\n${f.link}` },
 ]
@@ -64,7 +64,7 @@ const ENQUIRY = [
   { name: 'Enquiry, short', body: (f) => `${f.name} — ${f.price}. Details and enquiries: ${f.link}` },
 ]
 const COURSE = [
-  { name: 'Course', body: (f) => `${f.name}\nFrom ${f.price}${f.benefits.length ? `\n\n${f.benefits.map((b) => `✓ ${b}`).join('\n')}` : ''}\n\nBook your place: ${f.link}` },
+  { name: 'Course', body: (f) => `${f.name}\nFrom ${f.price}${f.benefits.length ? `\n\n${f.benefits.map((b) => `- ${b}`).join('\n')}` : ''}\n\nBook your place: ${f.link}` },
   { name: 'Course, question', body: (f) => `Want to learn ${f.name.toLowerCase().replace(/^learn /, '')}?\n\nFrom ${f.price}. Flexible times.\nBook here: ${f.link}` },
 ]
 

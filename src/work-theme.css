@@ -153,46 +153,19 @@
 .shell .gc-ws-tabs a.active { background: linear-gradient(90deg, #3a3a3a, #3a3a3a) !important; }
 .shell .gc-ws-screen-head { background: linear-gradient(150deg, color-mix(in srgb, var(--t) 34%, #1c1c1c) 0%, #1c1c1c 80%) !important; }
 .shell .journal-editor-settings .journal-theme-night { background: #242424 !important; color: #ebebeb !important; }
-.shell .ln { --ln-bg: #1c1c1c !important; --ln-panel: #242424 !important; --ln-panel-2: #2c2c2c !important; --ln-line: #2c2c2e !important; --ln-muted: #8e8e93 !important; --ln-accent: #636366 !important; --ln-accent-2: #a1a1a6 !important; }
+.shell .ln { --ln-accent: #636366 !important; --ln-accent-2: #a1a1a6 !important; }
 .shell .ln-hero-shade { background: linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.08) 35%, rgba(28,28,28,0.94) 100%) !important; }
-.shell .ln-trust li:first-child { background: linear-gradient(160deg, rgba(255,255,255,0.08), var(--ln-panel)) !important; }
-.shell .ln-kinds button.on { background: rgba(255,255,255,0.08) !important; }
-.shell .ln-pick.on .ln-pick-main { background: rgba(255,255,255,0.08) !important; }
-.shell .ln-aff { border-color: #484848 !important; background: linear-gradient(160deg, rgba(255,255,255,0.08), var(--ln-panel)) !important; }
-.shell .ln-savebar { background: rgba(36,36,36,0.97) !important; }
-.shell .ln-request { background: rgba(255,255,255,0.08) !important; }
-.shell .ln-weeks button.on { background: rgba(255,255,255,0.08) !important; }
-.shell .ln-package.on { background: rgba(255,255,255,0.08) !important; }
-.shell .ln-seg button.on { background: rgba(255,255,255,0.08) !important; }
-.shell .ln-offer { background: radial-gradient(90% 60% at 100% 0%, rgba(255,255,255,0.08), transparent 70%), radial-gradient(70% 50% at 0% 100%, rgba(255,255,255,0.08), transparent 70%), var(--ln-bg) !important; }
-.shell .ln-offer-fade { background: linear-gradient(180deg, rgba(28,28,28,0.55) 0%, rgba(255,255,255,0.08) 30%, rgba(28,28,28,0.82) 62%, var(--ln-bg) 100%) !important; }
 .shell .ln-offer h2 span { background: #ebebeb !important; }
 .shell .ln-offer-head > p { color: #ebebeb !important; }
-.shell .ln-offer-chips li { border: 1px solid rgba(72,72,72,0.45) !important; background: rgba(36,36,36,0.7) !important; }
-.shell .ln-offer-chips svg { color: #ebebeb !important; }
-.shell .ln-offer-panel { background: rgba(36,36,36,0.55) !important; }
-.shell .ln-offer h3 > svg { color: #ebebeb !important; }
-.shell .ln-pill { background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(72,72,72,0.4) !important; color: #ebebeb !important; }
-.shell .ln-offer-day em { background: #3a3a3a !important; color: #787878 !important; }
-.shell .ln-plan-card.is-main { border-color: #484848 !important; box-shadow: 0 0 0 1px rgba(0,0,0,.45) inset, 0 12px 30px rgba(0,0,0,0.25) !important; }
+.shell .ln-plan-card.is-main { border-color: #484848 !important; box-shadow: 0 0 0 1px rgba(0,0,0,.45) inset, 0 12px 30px rgba(0,0,0,.35) !important; }
 .shell .ln-plan-card.is-main .ln-radio { border-color: #484848 !important; }
 .shell .ln-plan-card.is-main .ln-radio::after { background: #3a3a3a !important; }
-.shell .ln-offer-trust { background: rgba(36,36,36,0.45) !important; }
-.shell .ln-offer-trust svg { color: #ebebeb !important; }
-@media (min-width: 760px) { .shell .ln-offer-fade { background: linear-gradient(90deg, var(--ln-bg) 30%, rgba(28,28,28,0.65) 48%, rgba(255,255,255,0.00) 75%), linear-gradient(180deg, transparent 70%, var(--ln-bg)) !important; } }
 .shell .ln-tag { background: rgba(255,255,255,0.08) !important; color: #ebebeb !important; }
-.shell .ln-kdays button.on { background: rgba(255,255,255,0.08) !important; }
 .shell .dc-warm { background: #1c1c1c !important; }
-.shell .dc-glow { background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.08)) !important; }
-.shell .ln-hero.has-collage .ln-hero-shade { background: linear-gradient(180deg, rgba(255,255,255,0.00) 30%, rgba(28,28,28,0.75) 62%, rgba(28,28,28,0.97) 100%) !important; }
-@media (min-width: 900px) { .shell .ln-hero.has-collage .ln-hero-shade { background: linear-gradient(90deg, var(--ln-bg) 30%, rgba(28,28,28,0.6) 46%, rgba(255,255,255,0.00) 62%) !important; } }
-@media (max-width: 899px) { .shell .ln-hero.has-collage .ln-hero-shade { background: linear-gradient(180deg, rgba(255,255,255,0.00) 0, rgba(255,255,255,0.00) 300px, var(--ln-bg) 360px) !important; } }
-.shell .ln-thumb-move { background: rgba(28,28,28,0.82) !important; }
 .shell .ln-tag-shop { color: var(--ln-muted, #ebebeb) !important; }
 .shell .ln-review-quote { color: #ebebeb !important; }
 .shell .ln-review-more { color: #ebebeb !important; }
 .shell .ln-reviews-dots span.on { background: var(--ln-accent, #3a3a3a) !important; }
-.shell .ln-package.on { background: linear-gradient(160deg, rgba(242, 195, 91, .12), rgba(255,255,255,0.08)) !important; }
 .shell .ln-menu { background: #242424 !important; box-shadow: inset 0 0 0 4px rgba(0,0,0,.45), inset 0 0 0 5px rgba(242, 195, 91, .14) !important; }
 .shell .ln-mrow.on { background: rgba(255,255,255,0.08) !important; }
 .shell .ln-mrow-photo { background: #242424 !important; }
@@ -785,28 +758,28 @@ html[data-work="light"] .shell .journal-editor-settings .journal-theme-stone { b
 html[data-work="light"] .shell .journal-editor-settings .journal-theme-sage { background: #eeeeec !important; color: #28342e !important; }
 html[data-work="light"] .shell .journal-editor-settings .journal-theme-cocoa { background: #6b4e2e !important; color: #ffffff !important; }
 html[data-work="light"] .shell .journal-editor-settings .journal-theme-night { background: #edecef !important; color: #171215 !important; border-color: #dbd8de !important; }
-html[data-work="light"] .shell .ln { --ln-bg: #f8f8f9 !important; --ln-panel: #efeef1 !important; --ln-panel-2: #e8e7eb !important; --ln-line: #141416 !important; --ln-text: #141217 !important; --ln-muted: #141416 !important; --ln-accent: #141416 !important; --ln-accent-2: #141416 !important; --ln-accent-ink: #141414 !important; --ln-ok: #21b557 !important; --ln-warn: #9a7c1b !important; }
+html[data-work="light"] .shell .ln { --ln-bg: #ffffff !important; --ln-panel: #f2f2f3 !important; --ln-panel-2: #e7e7e8 !important; --ln-line: #dededf !important; --ln-text: #141414 !important; --ln-muted: #4d4d51 !important; --ln-accent: #141416 !important; --ln-accent-2: #141416 !important; --ln-accent-ink: #141414 !important; --ln-ok: #21b557 !important; --ln-warn: #9a7c1b !important; }
 html[data-work="light"] .shell .ln-btn.primary { box-shadow: 0 10px 30px rgba(20,20,30,0.122) !important; }
 html[data-work="light"] .shell .ln-btn.ghost { background: rgba(255,255,255,0.06) !important; border-color: rgba(255,255,255,0.22) !important; }
 html[data-work="light"] .shell .ln-hero-copy > p { color: #765423 !important; }
 html[data-work="light"] .shell .ln-hero-facts li { background: rgba(255,255,255,0.45) !important; border: 1px solid rgba(255,255,255,0.18) !important; color: #765423 !important; }
 html[data-work="light"] .shell .ln-hero-facts strong { color: #141414 !important; }
-html[data-work="light"] .shell .ln-trust li:first-child { background: linear-gradient(160deg, rgba(20,20,30,0.070), var(--ln-panel)) !important; }
-html[data-work="light"] .shell .ln-dish-photo { background: #ffffff !important; }
+html[data-work="light"] .shell .ln-trust li:first-child { border-color: #dbdbdc !important; }
+html[data-work="light"] .shell .ln-dish-photo { background: #fafafa !important; }
 html[data-work="light"] .shell .ln-dish-photo em { background: rgba(255,255,255,0.7) !important; color: #141414 !important; }
 html[data-work="light"] .shell .ln-left.out { color: #822617 !important; }
-html[data-work="light"] .shell .ln-proof button { background: #ffffff !important; }
-html[data-work="light"] .shell .ln-kinds button.on { background: rgba(20,20,30,0.070) !important; }
-html[data-work="light"] .shell .ln-pick.on .ln-pick-main { background: rgba(20,20,30,0.070) !important; }
-html[data-work="light"] .shell .ln-aff { border-color: #141416 !important; background: linear-gradient(160deg, rgba(20,20,30,0.060), var(--ln-panel)) !important; }
+html[data-work="light"] .shell .ln-proof button { background: #fafafa !important; }
+html[data-work="light"] .shell .ln-kinds button.on { background: rgba(255,255,255,0.07) !important; }
+html[data-work="light"] .shell .ln-pick.on .ln-pick-main { background: rgba(255,255,255,0.07) !important; }
+html[data-work="light"] .shell .ln-aff { border-color: #dbdbdc !important; }
 html[data-work="light"] .shell .ln-sheet { background: rgba(255,255,255,0.72) !important; }
 html[data-work="light"] .shell .ln-done-tick { color: #171e1a !important; }
 html[data-work="light"] .shell .ln-index-head p { color: #765423 !important; }
-html[data-work="light"] .shell .ln-index-photo { background: #f3f1f1 !important; }
-@media (max-width: 760px) { html[data-work="light"] .shell .ln-sticky { background: #f7f7f6 !important; box-shadow: 0 -10px 28px rgba(20,20,30,0.140) !important; } }
-html[data-work="light"] .shell .ln-dish-row img, html[data-work="light"] .shell .ln-dish-row .ph { background: #ffffff !important; }
+html[data-work="light"] .shell .ln-index-photo { background: #f2f2f3 !important; }
+@media (max-width: 760px) { html[data-work="light"] .shell .ln-sticky { background: #f2f2f3 !important; box-shadow: 0 -10px 28px rgba(20,20,30,0.140) !important; } }
+html[data-work="light"] .shell .ln-dish-row img, html[data-work="light"] .shell .ln-dish-row .ph { background: #fafafa !important; }
 html[data-work="light"] .shell .ln-dish-row small.bad { color: #822617 !important; }
-html[data-work="light"] .shell .ln-savebar { background: rgba(239,238,241,0.97) !important; }
+html[data-work="light"] .shell .ln-savebar { background: rgba(242,242,243,0.97) !important; }
 html[data-work="light"] .shell .ln-pill { background: rgba(44,129,75,0.15) !important; }
 html[data-work="light"] .shell .ln-pill.wait { background: rgba(150,99,26,0.15) !important; }
 html[data-work="light"] .shell .ln-hero-copy .ln-eyebrow { text-shadow: 0 1px 6px rgba(20,20,30,0.210) !important; }
@@ -816,40 +789,39 @@ html[data-work="light"] .shell .ln-shop-banner-copy p { color: #141414 !importan
 html[data-work="light"] .shell .ln-shop-chips span { background: rgba(255,255,255,0.18) !important; color: #141414 !important; }
 html[data-work="light"] .shell .ln-shop-photo em { background: rgba(255,255,255,0.6) !important; color: #141414 !important; }
 html[data-work="light"] .shell .ln-tiers { background: rgba(44,129,75,0.12) !important; border: 1px solid rgba(44,129,75,0.35) !important; }
-html[data-work="light"] .shell .ln-request { background: rgba(20,20,30,0.070) !important; }
-html[data-work="light"] .shell .ln-weeks button.on { background: rgba(20,20,30,0.060) !important; }
-html[data-work="light"] .shell .ln-package.on { background: rgba(20,20,30,0.070) !important; }
-html[data-work="light"] .shell .ln-seg button.on { background: rgba(20,20,30,0.090) !important; }
-html[data-work="light"] .shell .ln-offer { background: radial-gradient(90% 60% at 100% 0%, rgba(20,20,30,0.175), transparent 70%), radial-gradient(70% 50% at 0% 100%, rgba(20,20,30,0.090), transparent 70%), var(--ln-bg) !important; }
-html[data-work="light"] .shell .ln-offer-fade { background: linear-gradient(180deg, rgba(20,20,30,0.275) 0%, rgba(20,20,30,0.100) 30%, rgba(248,248,249,0.82) 62%, var(--ln-bg) 100%) !important; }
+html[data-work="light"] .shell .ln-request { background: rgba(255,255,255,0.07) !important; }
+html[data-work="light"] .shell .ln-weeks button.on { background: rgba(255,255,255,0.07) !important; }
+html[data-work="light"] .shell .ln-package.on { background: rgba(255,255,255,0.07) !important; }
+html[data-work="light"] .shell .ln-seg button.on { background: rgba(255,255,255,0.07) !important; }
+html[data-work="light"] .shell .ln-offer-fade { background: linear-gradient(180deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.2) 30%, rgba(255,255,255,0.82) 62%, var(--ln-bg) 100%) !important; }
 html[data-work="light"] .shell .ln-offer-zm { color: #141414 !important; }
 html[data-work="light"] .shell .ln-offer-brand i { background: rgba(255,255,255,0.35) !important; }
 html[data-work="light"] .shell .ln-offer-vname { color: #141414 !important; }
 html[data-work="light"] .shell .ln-badge { color: #171512 !important; }
 html[data-work="light"] .shell .ln-offer h2 { text-shadow: 0 4px 24px rgba(20,20,30,0.158) !important; }
 html[data-work="light"] .shell .ln-offer h2 span { background: #141416 !important; }
-html[data-work="light"] .shell .ln-offer-head > p { color: #131217 !important; text-shadow: 0 2px 12px rgba(20,20,30,0.175) !important; }
-html[data-work="light"] .shell .ln-offer-chips li { border: 1px solid rgba(20,20,30,0.225) !important; background: rgba(239,238,241,0.7) !important; }
-html[data-work="light"] .shell .ln-offer-chips svg { color: #141416 !important; }
-html[data-work="light"] .shell .ln-offer-panel { background: rgba(20,20,30,0.275) !important; }
-html[data-work="light"] .shell .ln-offer h3 > svg { color: #141416 !important; }
-html[data-work="light"] .shell .ln-pill { background: rgba(20,20,30,0.125) !important; border: 1px solid rgba(20,20,30,0.200) !important; color: #141217 !important; }
-html[data-work="light"] .shell .ln-offer-day em { background: #edecee !important; color: #201d25 !important; }
+html[data-work="light"] .shell .ln-offer-head > p { color: #121217 !important; text-shadow: 0 2px 12px rgba(20,20,30,0.175) !important; }
+html[data-work="light"] .shell .ln-offer-chips li { border: 1px solid rgba(255,255,255,0.18) !important; background: rgba(242,242,243,0.72) !important; }
+html[data-work="light"] .shell .ln-offer-chips svg { color: #141414 !important; }
+html[data-work="light"] .shell .ln-offer-panel { background: #f2f2f3 !important; }
+html[data-work="light"] .shell .ln-offer h3 > svg { color: #141414 !important; }
+html[data-work="light"] .shell .ln-pill { background: #e7e7e8 !important; border: 1px solid #dbdbdc !important; color: #141414 !important; }
+html[data-work="light"] .shell .ln-offer-day em { background: #ffffff !important; color: #141414 !important; }
 html[data-work="light"] .shell .ln-offer-ico { color: #141414 !important; }
-html[data-work="light"] .shell .ln-plan-card.is-main { border-color: #141416 !important; box-shadow: 0 0 0 1px #141416 inset, 0 12px 30px rgba(20,20,22,0.25) !important; }
+html[data-work="light"] .shell .ln-plan-card.is-main { border-color: #141416 !important; box-shadow: 0 0 0 1px #141416 inset, 0 12px 30px rgba(20,20,30,0.122) !important; }
 html[data-work="light"] .shell .ln-plan-card.is-main .ln-radio { border-color: #141416 !important; }
 html[data-work="light"] .shell .ln-plan-card.is-main .ln-radio::after { background: #141416 !important; color: #ffffff !important; }
 html[data-work="light"] .shell .ln-best { background: #20b657 !important; color: #161d19 !important; }
-html[data-work="light"] .shell .ln-offer-trust { background: rgba(20,20,30,0.225) !important; }
-html[data-work="light"] .shell .ln-offer-trust svg { color: #141416 !important; }
-@media (min-width: 760px) { html[data-work="light"] .shell .ln-offer-fade { background: linear-gradient(90deg, var(--ln-bg) 30%, rgba(248,248,249,0.65) 48%, rgba(20,20,30,0.040) 75%), linear-gradient(180deg, transparent 70%, var(--ln-bg)) !important; } }
+html[data-work="light"] .shell .ln-offer-trust { background: #f2f2f3 !important; }
+html[data-work="light"] .shell .ln-offer-trust svg { color: #141414 !important; }
+@media (min-width: 760px) { html[data-work="light"] .shell .ln-offer-fade { background: linear-gradient(90deg, var(--ln-bg) 30%, rgba(255,255,255,0.65) 48%, rgba(255,255,255,0) 75%), linear-gradient(180deg, transparent 70%, var(--ln-bg)) !important; } }
 html[data-work="light"] .shell .ln-tag { background: rgba(20,20,30,0.110) !important; color: #151318 !important; }
-html[data-work="light"] .shell .ln-kdays button.on { background: rgba(20,20,30,0.080) !important; }
+html[data-work="light"] .shell .ln-kdays button.on { background: rgba(255,255,255,0.07) !important; }
 html[data-work="light"] .shell .dc-warm { background: #f8f7f9 !important; }
-html[data-work="light"] .shell .dc-glow { background: linear-gradient(180deg, rgba(20,20,30,0.050), rgba(20,20,30,0.175)) !important; }
+html[data-work="light"] .shell .dc-glow { background: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.35)) !important; }
 html[data-work="light"] .shell .dc-plate { background: #f9f8f7 !important; box-shadow: 0 24px 50px rgba(20,20,30,0.193), 0 0 0 3px rgba(255,255,255,0.08) !important; }
 html[data-work="light"] .shell .dc-p4 { box-shadow: 0 14px 30px rgba(20,20,30,0.175), 0 0 0 3px rgba(255,255,255,0.18) !important; }
-html[data-work="light"] .shell .ln-said button { background: #ffffff !important; }
+html[data-work="light"] .shell .ln-said button { background: #fafafa !important; }
 html[data-work="light"] .shell .ln-wall.is-framed button { background: #f0f0ee !important; box-shadow: 0 6px 18px rgba(20,20,30,0.087) !important; }
 html[data-work="light"] .shell .ln-wall.is-framed img { background: #f9fafa !important; }
 html[data-work="light"] .shell .ln-tag-shop { background: rgba(255,255,255,0.08) !important; color: var(--ln-muted, #403b4b) !important; }
@@ -863,7 +835,7 @@ html[data-work="light"] .shell .ln-review-more { color: #141416 !important; }
 html[data-work="light"] .shell .ln-reviews-dots span { background: rgba(255,255,255,0.25) !important; }
 html[data-work="light"] .shell .ln-reviews-dots span.on { background: var(--ln-accent, #141416) !important; color: #ffffff !important; }
 html[data-work="light"] .shell .ln-order { --ln-gold: #96701b !important; --ln-gold-soft: rgba(150,112,27,0.28) !important; }
-html[data-work="light"] .shell .ln-package.on { background: linear-gradient(160deg, rgba(150,112,27,0.12), rgba(20,20,30,0.050)) !important; }
+html[data-work="light"] .shell .ln-package.on { background: rgba(150,112,27,0.08) !important; }
 html[data-work="light"] .shell .ln-menu { background: #f2f1f3 !important; box-shadow: inset 0 0 0 4px #f2f1f3, inset 0 0 0 5px rgba(150,112,27,0.14) !important; }
 html[data-work="light"] .shell .ln-mrow { border-bottom: 1px dashed rgba(150,112,27,0.18) !important; }
 html[data-work="light"] .shell .ln-mrow.on { background: rgba(20,20,30,0.040) !important; }

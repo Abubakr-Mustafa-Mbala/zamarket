@@ -73,7 +73,7 @@ export default function CarPosts() {
                 <button type="button" className="btn primary" onClick={() => copy(post, 'Facebook post')}>Copy for Facebook</button>
                 <button type="button" className="btn" onClick={() => copy(forBioApps(post), 'TikTok / Instagram post')}>Copy for TikTok / Instagram</button>
                 <Link className="btn" to="/admin/videos">Make the video</Link>
-                <button type="button" className="btn" onClick={() => mark(p.id)}>{last === today() ? 'Posted ✓' : 'Mark posted'}</button>
+                <button type="button" className="btn" onClick={() => mark(p.id)}>{last === today() ? 'Posted' : 'Mark posted'}</button>
               </div>
             </div>
           </article>

@@ -77,3 +77,17 @@ html:not([data-work="light"]) .shell :is(input, select, textarea):hover:not(:foc
 html:not([data-work="light"]) .shell :is(input, select, textarea):focus, html:not([data-theme="light"]) .shop :is(input, select, textarea):focus { border-color:#A78BFA !important; box-shadow:0 0 0 3px rgba(167,139,250,.25) !important; outline:none !important; }
 html:not([data-work="light"]) .shell :is(input, select, textarea):disabled, html:not([data-theme="light"]) .shop :is(input, select, textarea):disabled { border-style:dashed !important; color:#8E8E93 !important; }
 html:not([data-theme="light"]) .shop .shop-search :is(input, select) { background:transparent !important; border:0 !important; box-shadow:none !important; }
+/* A slimmer side menu: narrower, tighter rows, smaller brand, so the work area gets the space. */
+.shell { --nav-w: 216px; }
+.shell .sidenav { padding: 14px 10px 10px !important; }
+.shell .workspace-brand { gap: 9px !important; padding: 0 6px 12px !important; }
+.shell .workspace-mark { width: 32px !important; height: 32px !important; flex: 0 0 32px !important; border-radius: 9px !important; font-size: 1.05rem !important; }
+.shell .workspace-brand strong { font-size: .98rem !important; }
+.shell .workspace-brand small { font-size: .5rem !important; }
+.shell .workspace-sidenav-label { padding: 10px 8px 4px !important; font-size: .7rem !important; }
+.shell .sidenav .group { padding: 12px 10px 4px !important; font-size: .6rem !important; }
+.shell .sidenav-links { padding-bottom: 12px !important; }
+.shell .sidenav-links a { min-height: 30px !important; padding: 6px 9px !important; gap: 9px !important; font-size: .8rem !important; border-radius: 8px !important; }
+.shell .sidenav-links a .nav-icon, .shell .sidenav-links a svg { width: 15px !important; height: 15px !important; }
+.shell .workspace-sidenav-footer { padding: 8px 4px 0 !important; }
+.shell .workspace-sidenav-footer :is(a, button) { padding: 7px 9px !important; font-size: .76rem !important; }

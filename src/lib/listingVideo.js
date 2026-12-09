@@ -246,7 +246,7 @@ function marketScript(item, link) {
     slides.push({ type: 'msteps', kicker: 'Start today', line: 'Three steps', items: [['Apply', 'About one minute, no sign-in'], ['Get trained', 'In the ZaMarket academy'], ['Share and earn', 'On completed sales']], say: 'Apply in about a minute. Get trained. Then share, and earn.' })
     end = { cta: 'Apply to be an affiliate', foot: 'Earnings depend on completed sales' }
     endSay = 'Apply on zamarket dot shop slash affiliates.'
-    caption = ['Earn with ZaMarket: become an affiliate', '✓ Share real products from local sellers with your own link', '✓ Commission on every completed sale you bring in', '✓ Your dashboard shows what each product pays before you share it', '✓ Training in our academy, ready-made posters and captions', '✓ No shop, no stock: just your phone', 'Earnings depend on completed sales and are not guaranteed. Applications are reviewed.', `Apply: ${link || 'https://zamarket.shop/affiliates'}`, '#ZaMarket #Zambia #Lusaka #EarnOnline'].join('\n')
+    caption = ['Earn with ZaMarket: become an affiliate', '- Share real products from local sellers with your own link', '- Commission on every completed sale you bring in', '- Your dashboard shows what each product pays before you share it', '- Training in our academy, ready-made posters and captions', '- No shop, no stock: just your phone', 'Earnings depend on completed sales and are not guaranteed. Applications are reviewed.', `Apply: ${link || 'https://zamarket.shop/affiliates'}`, '#ZaMarket #Zambia #Lusaka #EarnOnline'].join('\n')
   } else if (item.topic === 'sellers') {
     slides.push({ type: 'mwall', photos: wall, kicker: 'For businesses in Zambia', lines: ['More customers,', 'less work.'], sub: 'Your shop on ZaMarket', say: 'Run a business in Lusaka? Here is how ZaMarket brings you more customers, without more work.' })
     slides.push({ type: 'mbig', kicker: 'You set the price', lines: ['Ask K500.', 'Receive K500.'], sub: 'Nothing is taken from what you ask', say: 'You decide what you want for each product. Ask for K500, and you receive the full K500. Nothing is taken from it.' })
@@ -256,7 +256,7 @@ function marketScript(item, link) {
     slides.push({ type: 'msteps', kicker: 'How to start', line: 'Three steps', items: [['Apply', 'Every application is reviewed'], ['Add your products', 'Photos, prices, details'], ['Get orders', 'An alert for each one']], say: 'Apply, add your products, and start getting orders.' })
     end = { cta: 'Apply to sell on ZaMarket', foot: 'Applications are reviewed' }
     endSay = 'Apply on zamarket dot shop.'
-    caption = ['Sell on ZaMarket', '✓ You set the price, and receive exactly what you ask', '✓ Your products on your own shop page', '✓ Trained affiliates share your products', '✓ An alert for every order; we confirm and deliver', 'Applications are reviewed.', `Apply: ${link || 'https://zamarket.shop/apply/vendor'}`, '#ZaMarket #Lusaka #SmallBusinessZambia #ShopLocal'].join('\n')
+    caption = ['Sell on ZaMarket', '- You set the price, and receive exactly what you ask', '- Your products on your own shop page', '- Trained affiliates share your products', '- An alert for every order; we confirm and deliver', 'Applications are reviewed.', `Apply: ${link || 'https://zamarket.shop/apply/vendor'}`, '#ZaMarket #Lusaka #SmallBusinessZambia #ShopLocal'].join('\n')
   } else {
     slides.push({ type: 'mwall', photos: wall, kicker: 'Online marketplace', lines: ['Lusaka’s marketplace,', 'in your pocket.'], sub: 'zamarket.shop', say: 'This is ZaMarket: Lusaka’s online marketplace, right in your pocket.' })
     if (tiles.length > 1) slides.push(tileScene('Shop, cars and lunch', `${tiles.map((x) => x[0] === 'Shop' ? 'shop from local sellers' : x[0] === 'Motors' ? 'find a car' : 'order your weekly lunch').join(', ')}, all in one place.`.replace(/^./, (c) => c.toUpperCase())))
@@ -265,7 +265,7 @@ function marketScript(item, link) {
     slides.push({ type: 'msteps', kicker: 'How it works', line: 'Three steps', items: [['Find it', 'On zamarket.shop'], ['Order', 'In a few taps'], ['Get it', 'Delivered in Lusaka']], say: 'Find it, order it, get it.' })
     end = { cta: 'Visit zamarket.shop', foot: [products.length && 'Shop', cars.length && 'Motors', lunch.length && 'Lunch'].filter(Boolean).join(' · ') }
     endSay = 'Visit zamarket dot shop.'
-    caption = ['ZaMarket: Lusaka’s online marketplace', products.length ? '✓ Products from local sellers, delivered in Lusaka' : '', cars.length ? '✓ Cars for sale on ZaMarket Motors' : '', lunch.length ? '✓ Weekly lunch to your office or door' : '', link || 'https://zamarket.shop', '#ZaMarket #Lusaka #Zambia #ShopLocal'].filter(Boolean).join('\n')
+    caption = ['ZaMarket: Lusaka’s online marketplace', products.length ? '- Products from local sellers, delivered in Lusaka' : '', cars.length ? '- Cars for sale on ZaMarket Motors' : '', lunch.length ? '- Weekly lunch to your office or door' : '', link || 'https://zamarket.shop', '#ZaMarket #Lusaka #Zambia #ShopLocal'].filter(Boolean).join('\n')
   }
   const out = slides.map((x) => ({ kicker: '', line: (x.lines || []).join(' ') || '', sub: '', ...x, photo: x.photo || x.photos?.[0] || null }))
   return { slides: out, voice: [...out.map((x) => x.say), endSay].join(' '), caption, endSay, end }
@@ -298,7 +298,7 @@ function finish(slides, photos, voice, caption, most = 9) {
 function captionFor(title, price, note, points, link, tags) {
   return [
     `${title}${price ? ` · ${price}` : ''}${note ? ` (${note.toLowerCase()})` : ''}`,
-    ...points.slice(0, 4).map((p) => `✓ ${p}`),
+    ...points.slice(0, 4).map((p) => `- ${p}`),
     link ? `See it and ask: ${link}` : '',
     tags.join(' '),
   ].filter(Boolean).join('\n')
@@ -373,7 +373,7 @@ function drawScene(ctx, slides, imgs, i, local) {
   const still = MOTION === 'still' || MOTION === 'whole'
   PUSH = MOTION === 'whole' ? ease(p) : 0
   const soft = MOTION === 'gentle'
-  ctx.fillStyle = '#0E1013'; ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H)
   if (look === 'collage') { const list = imgs[i]; drawCollage(ctx, Array.isArray(list) ? list.filter(Boolean) : [list].filter(Boolean), s, local); return wordsBottom(ctx, s, local, { gradient: false }) }
   if (look === 'offer') return drawOffer(ctx, s, Array.isArray(imgs[i]) ? imgs[i].filter(Boolean) : [], local)
   if (look === 'howto') return drawHowto(ctx, s, local)
@@ -389,7 +389,7 @@ function drawScene(ctx, slides, imgs, i, local) {
   if (look === 'route') return drawRoute(ctx, s, local)
   if (look === 'tour') return drawTour(ctx, slides, img, i, local)
   if (look === 'specs') { if (img) { ctx.save(); ctx.globalAlpha = 0.55; fill(ctx, img, 0, 0, W, H, 1.08); ctx.restore() } drawSpecs(ctx, s, local); return }
-  if (!img) { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#241E45'); g.addColorStop(1, '#0E1013'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
+  if (!img) { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1C1C1E'); g.addColorStop(1, '#000000'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
 
   if (look === 'hero') {
     if (img) { if (still) drawWhole(ctx, img, s); else fill(ctx, img, 0, 0, W, H, soft ? 1.02 + 0.05 * p : 1.12 - 0.08 * ease(p)) }
@@ -415,7 +415,7 @@ function drawScene(ctx, slides, imgs, i, local) {
 
   if (look === 'card') {
     // The photo in a tilted card that settles, over a soft blur of itself.
-    if (img) { ctx.drawImage(backdrop(img), 0, 0, W, H); ctx.fillStyle = 'rgba(14,16,19,.5)'; ctx.fillRect(0, 0, W, H) }
+    if (img) { ctx.drawImage(backdrop(img), 0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, W, H) }
     const k = ease(local / 0.7)
     const cw = W - 150; const ch = H * 0.5; const cx = 75; const cy = 250
     ctx.save()
@@ -433,7 +433,7 @@ function drawScene(ctx, slides, imgs, i, local) {
     // Zooming out to reveal, darker edges, the feature in a badge.
     if (img) { if (still) drawWhole(ctx, img, s); else fill(ctx, img, 0, 0, W, H, soft ? 1.06 - 0.04 * p : 1.35 - 0.3 * ease(p * 1.2)) }
     const v = ctx.createRadialGradient(W / 2, H * 0.42, W * 0.25, W / 2, H * 0.5, H * 0.75)
-    v.addColorStop(0, 'rgba(14,16,19,0)'); v.addColorStop(1, 'rgba(14,16,19,.85)')
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.85)')
     ctx.fillStyle = v; ctx.fillRect(0, 0, W, H)
     const k = back((local - 0.15) / 0.55)
     if (k <= 0) return
@@ -444,8 +444,8 @@ function drawScene(ctx, slides, imgs, i, local) {
     const bh = 70 + lines.length * lh + (s.sub ? 70 : 0)
     const bx = (W - bw) / 2; const by = H - 380 - bh
     ctx.translate(W / 2, by + bh / 2); ctx.scale(0.8 + 0.2 * k, 0.8 + 0.2 * k); ctx.translate(-W / 2, -(by + bh / 2))
-    ctx.fillStyle = 'rgba(14,16,19,.82)'; roundRect(ctx, bx, by, bw, bh, 44); ctx.fill()
-    ctx.strokeStyle = '#8A6CFF'; ctx.lineWidth = 4; roundRect(ctx, bx, by, bw, bh, 44); ctx.stroke()
+    ctx.fillStyle = 'rgba(0,0,0,.82)'; roundRect(ctx, bx, by, bw, bh, 44); ctx.fill()
+    ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 4; roundRect(ctx, bx, by, bw, bh, 44); ctx.stroke()
     // Tick in a circle
     ctx.fillStyle = '#8A6CFF'; ctx.beginPath(); ctx.arc(bx + 92, by + bh / 2, 46, 0, Math.PI * 2); ctx.fill()
     ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
@@ -453,7 +453,7 @@ function drawScene(ctx, slides, imgs, i, local) {
     ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'
     const ty = by + 35 + lh / 2
     lines.forEach((l, j) => ctx.fillText(l, bx + 168, ty + j * lh))
-    if (s.sub) { ctx.fillStyle = '#C9BCFF'; ctx.font = '800 46px Inter, Arial, sans-serif'; ctx.fillText(wrapText(ctx, s.sub, bw - 200)[0] || '', bx + 168, ty + lines.length * lh + 6) }
+    if (s.sub) { ctx.fillStyle = '#D1D1D6'; ctx.font = '800 46px Inter, Arial, sans-serif'; ctx.fillText(wrapText(ctx, s.sub, bw - 200)[0] || '', bx + 168, ty + lines.length * lh + 6) }
     ctx.restore()
     if (no && feats.length > 1) counter(ctx, no, feats.length, W - 72, 230, local, 'right')
     return
@@ -466,7 +466,7 @@ function drawScene(ctx, slides, imgs, i, local) {
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, ph); ctx.clip()
     if (img) { if (still) { ctx.drawImage(backdrop(img), 0, 0, W, ph); fit(ctx, img, 40, 190, W - 80, ph - 220) } else fill(ctx, img, 0, 0, W, ph, soft ? 1.04 : 1.08, (0.5 - p) * 80) }
     ctx.restore()
-    ctx.fillStyle = '#15181C'; ctx.fillRect(0, ph, W, H - ph)
+    ctx.fillStyle = '#1C1C1E'; ctx.fillRect(0, ph, W, H - ph)
     const sweep = ease((local - 0.1) / 0.5)
     ctx.fillStyle = '#8A6CFF'; ctx.fillRect(0, ph - 5, W * sweep, 10)
     let y = ph + 120
@@ -523,7 +523,7 @@ function popLines(ctx, rows, { x = 72, y, local, start = 0.25, from = 110, to = 
 // A moving wall of the shop's real photos, three columns drifting in
 // opposite directions, the headline big in the middle.
 function drawWall(ctx, s, imgs, local) {
-  ctx.fillStyle = '#0E1013'; ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H)
   const colW = 360; const tileH = 460; const g = 18
   if (imgs.length) {
     for (let c = 0; c < 3; c += 1) {
@@ -537,16 +537,16 @@ function drawWall(ctx, s, imgs, local) {
     }
   }
   const veil = ctx.createLinearGradient(0, 0, 0, H)
-  veil.addColorStop(0, 'rgba(14,16,19,.55)'); veil.addColorStop(0.42, 'rgba(14,16,19,.86)'); veil.addColorStop(0.62, 'rgba(14,16,19,.9)'); veil.addColorStop(1, 'rgba(14,16,19,.6)')
+  veil.addColorStop(0, 'rgba(0,0,0,.55)'); veil.addColorStop(0.42, 'rgba(0,0,0,.86)'); veil.addColorStop(0.62, 'rgba(0,0,0,.9)'); veil.addColorStop(1, 'rgba(0,0,0,.6)')
   ctx.fillStyle = veil; ctx.fillRect(0, 0, W, H)
   const glow = ctx.createRadialGradient(W / 2, 900, 40, W / 2, 900, 700)
-  glow.addColorStop(0, 'rgba(138,108,255,.35)'); glow.addColorStop(1, 'rgba(138,108,255,0)')
+  glow.addColorStop(0, 'rgba(255,255,255,.05)'); glow.addColorStop(1, 'rgba(255,255,255,0)')
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H)
   if (local < 0.18) { ctx.fillStyle = `rgba(255,255,255,${0.4 * (1 - local / 0.18)})`; ctx.fillRect(0, 0, W, H) }
   // The logo, big, popping in.
   const k = back(local / 0.45)
   if (k > 0) { ctx.save(); ctx.translate(W / 2, 560); ctx.scale(k, k); brandMark(ctx, -80, -80, 160); ctx.restore() }
-  ctx.save(); ctx.globalAlpha = ease((local - 0.15) / 0.35); ctx.textAlign = 'center'; ctx.fillStyle = '#A892FF'; ctx.font = '800 40px Inter, Arial, sans-serif'
+  ctx.save(); ctx.globalAlpha = ease((local - 0.15) / 0.35); ctx.textAlign = 'center'; ctx.fillStyle = '#AEAEB2'; ctx.font = '800 40px Inter, Arial, sans-serif'
   ctx.fillText(String(s.kicker || '').toUpperCase(), W / 2, 760); ctx.restore()
   const lines = s.lines?.length ? s.lines : [s.line || '']
   const r = popLines(ctx, lines.map((t, i) => [t, i === lines.length - 1 ? '#A892FF' : '#fff']), { y: 900, local, start: 0.35, from: 104, to: 60, align: 'center' })
@@ -556,8 +556,8 @@ function drawWall(ctx, s, imgs, local) {
       ctx.save(); ctx.font = '700 40px Inter, Arial, sans-serif'
       const w = ctx.measureText(s.sub).width + 64
       ctx.translate(W / 2, r.y + 40); ctx.scale(kk, kk)
-      ctx.fillStyle = 'rgba(14,16,19,.85)'; roundRect(ctx, -w / 2, 0, w, 84, 42); ctx.fill()
-      ctx.strokeStyle = '#8A6CFF'; ctx.lineWidth = 4; roundRect(ctx, -w / 2, 0, w, 84, 42); ctx.stroke()
+      ctx.fillStyle = 'rgba(0,0,0,.85)'; roundRect(ctx, -w / 2, 0, w, 84, 42); ctx.fill()
+      ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 4; roundRect(ctx, -w / 2, 0, w, 84, 42); ctx.stroke()
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.sub, 0, 44)
       ctx.restore()
     }
@@ -567,13 +567,13 @@ function drawWall(ctx, s, imgs, local) {
 // Big statement: short lines landing one after another, the last in violet.
 function drawBig(ctx, s, local) {
   const g = ctx.createLinearGradient(0, 0, W, H)
-  g.addColorStop(0, '#241E45'); g.addColorStop(0.55, '#15181C'); g.addColorStop(1, '#0E1013')
+  g.addColorStop(0, '#1C1C1E'); g.addColorStop(0.55, '#1C1C1E'); g.addColorStop(1, '#000000')
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
   // A slow violet light moving behind.
   const lx = W * (0.3 + 0.4 * Math.sin(local * 0.6)); const glow = ctx.createRadialGradient(lx, 760, 30, lx, 760, 640)
-  glow.addColorStop(0, 'rgba(138,108,255,.28)'); glow.addColorStop(1, 'rgba(138,108,255,0)')
+  glow.addColorStop(0, 'rgba(255,255,255,.04)'); glow.addColorStop(1, 'rgba(255,255,255,0)')
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H)
-  ctx.save(); ctx.globalAlpha = ease((local - 0.05) / 0.35); ctx.fillStyle = '#A892FF'; ctx.font = '800 42px Inter, Arial, sans-serif'; ctx.textAlign = 'left'
+  ctx.save(); ctx.globalAlpha = ease((local - 0.05) / 0.35); ctx.fillStyle = '#AEAEB2'; ctx.font = '800 42px Inter, Arial, sans-serif'; ctx.textAlign = 'left'
   ctx.fillText(String(s.kicker || '').toUpperCase(), 72, 660); ctx.restore()
   // A violet bar that grows under the kicker.
   ctx.fillStyle = '#8A6CFF'; roundRect(ctx, 72, 690, 140 * ease((local - 0.1) / 0.5), 10, 5); ctx.fill()
@@ -594,7 +594,7 @@ function drawShopPhone(ctx, s, imgs, local) {
   ctx.fillStyle = '#05060a'; roundRect(ctx, P.x, P.y, P.w, P.h, P.r); ctx.fill(); ctx.shadowColor = 'transparent'
   const sx = P.x + 22; const sy = P.y + 22; const sw = P.w - 44; const sh = P.h - 44
   ctx.save(); roundRect(ctx, sx, sy, sw, sh, P.r - 20); ctx.clip()
-  ctx.fillStyle = '#0E1013'; ctx.fillRect(sx, sy, sw, sh)
+  ctx.fillStyle = '#000000'; ctx.fillRect(sx, sy, sw, sh)
   // The grid, scrolling up.
   const cw = (sw - 60) / 2; const ch = cw + 110
   const scroll = Math.max(0, local - 0.6) * 90
@@ -602,14 +602,14 @@ function drawShopPhone(ctx, s, imgs, local) {
     const col = i % 2; const row = Math.floor(i / 2)
     const x = sx + 20 + col * (cw + 20); const y = sy + 150 + row * (ch + 20) - scroll
     if (y > sy + sh || y + ch < sy) continue
-    ctx.fillStyle = '#15181C'; roundRect(ctx, x, y, cw, ch, 22); ctx.fill()
+    ctx.fillStyle = '#1C1C1E'; roundRect(ctx, x, y, cw, ch, 22); ctx.fill()
     const img = imgs.length ? imgs[i % imgs.length] : null
     if (img) { ctx.save(); roundRect(ctx, x, y, cw, cw, 22); ctx.clip(); fill(ctx, img, x, y, cw, cw); ctx.restore() }
     ctx.fillStyle = 'rgba(255,255,255,.22)'; roundRect(ctx, x + 18, y + cw + 26, cw * 0.7, 18, 9); ctx.fill()
     ctx.fillStyle = 'rgba(168,146,255,.55)'; roundRect(ctx, x + 18, y + cw + 62, cw * 0.38, 18, 9); ctx.fill()
   }
   // The shop's bar on top.
-  ctx.fillStyle = '#15181C'; ctx.fillRect(sx, sy, sw, 130)
+  ctx.fillStyle = '#1C1C1E'; ctx.fillRect(sx, sy, sw, 130)
   brandMark(ctx, sx + 30, sy + 40, 54)
   ctx.font = '900 44px Inter, Arial, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'
   ctx.fillStyle = '#A892FF'; ctx.fillText('Za', sx + 100, sy + 68); ctx.fillStyle = '#fff'; ctx.fillText('Market', sx + 100 + ctx.measureText('Za').width, sy + 68)
@@ -638,15 +638,15 @@ function drawTiles(ctx, s, imgs, local) {
     ctx.save(); ctx.globalAlpha = k; ctx.translate((1 - k) * (j % 2 ? -160 : 160), 0)
     ctx.save(); roundRect(ctx, 56, y, W - 112, h, 36); ctx.clip()
     const img = t.pi >= 0 ? imgs[t.pi] : null
-    if (img) fill(ctx, img, 56, y, W - 112, h, 1.05 + 0.04 * Math.min(1, local / SLIDE)); else { ctx.fillStyle = '#241E45'; ctx.fillRect(56, y, W - 112, h) }
+    if (img) fill(ctx, img, 56, y, W - 112, h, 1.05 + 0.04 * Math.min(1, local / SLIDE)); else { ctx.fillStyle = '#1C1C1E'; ctx.fillRect(56, y, W - 112, h) }
     const gr = ctx.createLinearGradient(0, y + h * 0.35, 0, y + h)
-    gr.addColorStop(0, 'rgba(14,16,19,0)'); gr.addColorStop(1, 'rgba(14,16,19,.92)')
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.92)')
     ctx.fillStyle = gr; ctx.fillRect(56, y, W - 112, h)
     ctx.restore()
-    ctx.strokeStyle = 'rgba(138,108,255,.6)'; ctx.lineWidth = 3; roundRect(ctx, 56, y, W - 112, h, 36); ctx.stroke()
+    ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 3; roundRect(ctx, 56, y, W - 112, h, 36); ctx.stroke()
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
     ctx.fillStyle = '#fff'; ctx.font = '900 72px Inter, Arial, sans-serif'; ctx.fillText(t.label, 96, y + h - 92)
-    ctx.fillStyle = '#C9BCFF'; ctx.font = '600 38px Inter, Arial, sans-serif'; ctx.fillText(t.sub, 96, y + h - 40, W - 192)
+    ctx.fillStyle = '#D1D1D6'; ctx.font = '600 38px Inter, Arial, sans-serif'; ctx.fillText(t.sub, 96, y + h - 40, W - 192)
     ctx.restore()
   })
 }
@@ -658,7 +658,7 @@ function drawSteps(ctx, s, local) {
   const items = (s.items || []).slice(0, 3)
   const top = 640; const gapY = 330
   const lineK = ease((local - 0.4) / (0.5 + items.length * 0.35))
-  ctx.strokeStyle = 'rgba(138,108,255,.5)'; ctx.lineWidth = 8
+  ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 8
   ctx.beginPath(); ctx.moveTo(150, top + 70); ctx.lineTo(150, top + 70 + (items.length - 1) * gapY * lineK); ctx.stroke()
   items.forEach(([title, sub], j) => {
     const k = back((local - 0.35 - j * 0.45) / 0.4)
@@ -672,22 +672,22 @@ function drawSteps(ctx, s, local) {
     ctx.save(); ctx.globalAlpha = t; ctx.translate((1 - t) * 60, 0); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
     const f = fitText(ctx, title, W - 300, { from: 76, to: 48, lines: 1 })
     ctx.fillStyle = '#fff'; ctx.fillText(f.lines[0] || '', 260, y + 70)
-    ctx.fillStyle = '#C9BCFF'; ctx.font = '600 40px Inter, Arial, sans-serif'; ctx.fillText(sub || '', 260, y + 135, W - 320)
+    ctx.fillStyle = '#D1D1D6'; ctx.font = '600 40px Inter, Arial, sans-serif'; ctx.fillText(sub || '', 260, y + 135, W - 320)
     ctx.restore()
   })
 }
 
 // ---- Lunch: the 12:30 opening, the week menu, the delivery --------------------
-function scene(ctx, top = '#241E45') {
+function scene(ctx, top = '#1C1C1E') {
   const g = ctx.createLinearGradient(0, 0, W * 0.3, H)
-  g.addColorStop(0, top); g.addColorStop(1, '#0E1013')
+  g.addColorStop(0, top); g.addColorStop(1, '#000000')
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
 }
 function heading(ctx, s, local, y = 300) {
   ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
   const k = ease((local - 0.05) / 0.45)
   ctx.globalAlpha = k
-  ctx.fillStyle = '#A892FF'; ctx.font = '800 40px Inter, Arial, sans-serif'; ctx.fillText(String(s.kicker || '').toUpperCase(), 72 + (1 - k) * 40, y)
+  ctx.fillStyle = '#AEAEB2'; ctx.font = '800 40px Inter, Arial, sans-serif'; ctx.fillText(String(s.kicker || '').toUpperCase(), 72 + (1 - k) * 40, y)
   const f = fitText(ctx, s.line || '', W - 144, { from: 76, to: 52, lines: 2 })
   ctx.fillStyle = '#fff'
   f.lines.forEach((l, j) => ctx.fillText(l, 72, y + 92 + j * Math.round(f.size * 1.18)))
@@ -707,12 +707,12 @@ function drawHookFood(ctx, s, img, local) {
     fill(ctx, img, 0, 0, W, H, z)
   } else scene(ctx)
   const g = ctx.createLinearGradient(0, H * 0.38, 0, H)
-  g.addColorStop(0, 'rgba(14,16,19,0)'); g.addColorStop(0.55, 'rgba(14,16,19,.78)'); g.addColorStop(1, 'rgba(14,16,19,.95)')
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.55, 'rgba(0,0,0,.78)'); g.addColorStop(1, 'rgba(0,0,0,.95)')
   ctx.fillStyle = g; ctx.fillRect(0, H * 0.38, W, H * 0.62)
   if (local < 0.18) { ctx.fillStyle = `rgba(255,255,255,${0.45 * (1 - local / 0.18)})`; ctx.fillRect(0, 0, W, H) }
   ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
   const k0 = ease((local - 0.15) / 0.35)
-  ctx.globalAlpha = k0; ctx.fillStyle = '#A892FF'; ctx.font = '800 42px Inter, Arial, sans-serif'
+  ctx.globalAlpha = k0; ctx.fillStyle = '#AEAEB2'; ctx.font = '800 42px Inter, Arial, sans-serif'
   ctx.fillText(String(s.kicker || '').toUpperCase(), 72, 1150)
   ctx.globalAlpha = 1
   // The two headline lines, word by word.
@@ -745,8 +745,8 @@ function drawHookFood(ctx, s, img, local) {
       ctx.font = '700 40px Inter, Arial, sans-serif'
       const w = Math.min(W - 144, ctx.measureText(s.sub).width + 64)
       ctx.save(); ctx.translate(72, y + 20); ctx.scale(k, k)
-      ctx.fillStyle = 'rgba(14,16,19,.82)'; roundRect(ctx, 0, 0, w, 84, 42); ctx.fill()
-      ctx.strokeStyle = '#8A6CFF'; ctx.lineWidth = 4; roundRect(ctx, 0, 0, w, 84, 42); ctx.stroke()
+      ctx.fillStyle = 'rgba(0,0,0,.82)'; roundRect(ctx, 0, 0, w, 84, 42); ctx.fill()
+      ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 4; roundRect(ctx, 0, 0, w, 84, 42); ctx.stroke()
       ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(s.sub, 32, 44, w - 64)
       ctx.restore()
     }
@@ -782,7 +782,7 @@ function drawHookBusy(ctx, s, img, local) {
   const k = ease((local - T) / 0.5)
   ctx.save(); ctx.translate(0, (1 - k) * H)
   if (img) fill(ctx, img, 0, 0, W, H, 1.04 + 0.05 * Math.min(1, (local - T) / SLIDE))
-  else scene(ctx, '#15181C')
+  else scene(ctx, '#1C1C1E')
   ctx.restore()
   if (k > 0.6) wordsBottom(ctx, s, local - T - 0.2, { bar: true })
 }
@@ -796,7 +796,7 @@ function drawClock(ctx, s, img, local) {
   const mins = 40 + 50 * run // 11:40 → 12:30
   ctx.save()
   ctx.globalAlpha = ease(local / 0.3)
-  ctx.fillStyle = 'rgba(21,24,28,.92)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = 'rgba(28,28,30,.92)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill()
   ctx.strokeStyle = '#8A6CFF'; ctx.lineWidth = 12; ctx.stroke()
   for (let h = 0; h < 12; h += 1) {
     const a = h / 12 * Math.PI * 2; const r1 = h % 3 ? R - 40 : R - 58
@@ -814,7 +814,7 @@ function drawClock(ctx, s, img, local) {
   const q = ease((local - T * 0.55) / 0.4)
   ctx.globalAlpha = q
   const f = fitText(ctx, s.ask || 'What’s for lunch today?', W - 160, { weight: 800, from: 68, to: 48, lines: 2 })
-  ctx.fillStyle = '#C9BCFF'
+  ctx.fillStyle = '#D1D1D6'
   f.lines.forEach((l, j) => ctx.fillText(l, cx, cy + R + 320 + j * Math.round(f.size * 1.2)))
   ctx.restore()
   if (local <= T) return
@@ -822,7 +822,7 @@ function drawClock(ctx, s, img, local) {
   const k = ease((local - T) / 0.55)
   ctx.save(); ctx.translate(0, (1 - k) * H)
   if (img) fill(ctx, img, 0, 0, W, H, 1.04 + 0.05 * Math.min(1, (local - T) / SLIDE))
-  else scene(ctx, '#15181C')
+  else scene(ctx, '#1C1C1E')
   ctx.restore()
   if (k > 0.6) wordsBottom(ctx, s, local - T - 0.25, { bar: true })
 }
@@ -840,7 +840,7 @@ function drawMenu(ctx, s, imgs, local) {
     const open = d.open !== false && d.dish
     ctx.save(); ctx.globalAlpha = k * (open ? 1 : 0.42); ctx.translate((1 - k) * 90, 0)
     ctx.fillStyle = 'rgba(255,255,255,.06)'; roundRect(ctx, 56, y, W - 112, rowH, 34); ctx.fill()
-    ctx.strokeStyle = open ? 'rgba(138,108,255,.45)' : 'rgba(255,255,255,.12)'; ctx.lineWidth = 3; roundRect(ctx, 56, y, W - 112, rowH, 34); ctx.stroke()
+    ctx.strokeStyle = open ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.12)'; ctx.lineWidth = 3; roundRect(ctx, 56, y, W - 112, rowH, 34); ctx.stroke()
     // Day
     ctx.fillStyle = open ? '#8A6CFF' : 'rgba(255,255,255,.15)'; roundRect(ctx, 86, y + rowH / 2 - 40, 132, 80, 40); ctx.fill()
     ctx.fillStyle = '#fff'; ctx.font = '900 38px Inter, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
@@ -889,12 +889,12 @@ function drawRoute(ctx, s, local) {
   ctx.beginPath(); ctx.moveTo(A.x + 60, A.y - 40); ctx.quadraticCurveTo(C.x, C.y, B.x - 60, B.y - 60); ctx.stroke()
   ctx.setLineDash([])
   // The kitchen: a small house
-  ctx.fillStyle = '#15181C'; ctx.strokeStyle = '#A892FF'; ctx.lineWidth = 7; ctx.lineJoin = 'round'
+  ctx.fillStyle = '#1C1C1E'; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 7; ctx.lineJoin = 'round'
   ctx.beginPath(); ctx.moveTo(A.x - 110, A.y - 60); ctx.lineTo(A.x, A.y - 160); ctx.lineTo(A.x + 110, A.y - 60); ctx.lineTo(A.x + 110, A.y + 90); ctx.lineTo(A.x - 110, A.y + 90); ctx.closePath(); ctx.fill(); ctx.stroke()
   ctx.fillStyle = '#8A6CFF'; roundRect(ctx, A.x - 32, A.y + 6, 64, 84, 10); ctx.fill()
   // The office: a tall building with windows
   const arrived = ease((local - 2.2) / 0.4)
-  ctx.fillStyle = '#15181C'; roundRect(ctx, B.x - 110, B.y - 260, 220, 350, 14); ctx.fill(); ctx.stroke()
+  ctx.fillStyle = '#1C1C1E'; roundRect(ctx, B.x - 110, B.y - 260, 220, 350, 14); ctx.fill(); ctx.stroke()
   for (let r = 0; r < 5; r += 1) for (let c = 0; c < 3; c += 1) {
     ctx.fillStyle = `rgba(168,146,255,${0.25 + 0.55 * arrived})`
     roundRect(ctx, B.x - 80 + c * 58, B.y - 230 + r * 60, 42, 38, 6); ctx.fill()
@@ -924,9 +924,9 @@ function drawRoute(ctx, s, local) {
     const x = 56 + j * ((W - 112) / 2 + 10); const w = (W - 112) / 2 - 10; const y = 1300
     ctx.save(); ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 40)
     ctx.fillStyle = 'rgba(255,255,255,.07)'; roundRect(ctx, x, y, w, 200, 30); ctx.fill()
-    ctx.strokeStyle = 'rgba(138,108,255,.45)'; ctx.lineWidth = 3; roundRect(ctx, x, y, w, 200, 30); ctx.stroke()
+    ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 3; roundRect(ctx, x, y, w, 200, 30); ctx.stroke()
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
-    ctx.fillStyle = '#A892FF'; ctx.font = '800 32px Inter, Arial, sans-serif'; ctx.fillText(label.toUpperCase(), x + 34, y + 62)
+    ctx.fillStyle = '#AEAEB2'; ctx.font = '800 32px Inter, Arial, sans-serif'; ctx.fillText(label.toUpperCase(), x + 34, y + 62)
     const f = fitText(ctx, value, w - 68, { from: 54, to: 32, lines: 2 })
     ctx.fillStyle = '#fff'
     f.lines.forEach((l, i) => ctx.fillText(l, x + 34, y + 128 + i * Math.round(f.size * 1.15)))
@@ -945,10 +945,10 @@ function drawRoute(ctx, s, local) {
 // ---- The weekly lunch offer card (like the poster) ---------------------------
 function drawOffer(ctx, s, photos, local) {
   const g = ctx.createLinearGradient(0, 0, W * 0.4, H)
-  g.addColorStop(0, '#15181C'); g.addColorStop(1, '#241E45')
+  g.addColorStop(0, '#1C1C1E'); g.addColorStop(1, '#1C1C1E')
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
   const glow = ctx.createRadialGradient(W * 0.85, H * 0.1, 10, W * 0.85, H * 0.1, W * 0.8)
-  glow.addColorStop(0, 'rgba(138,108,255,.35)'); glow.addColorStop(1, 'rgba(138,108,255,0)')
+  glow.addColorStop(0, 'rgba(255,255,255,.05)'); glow.addColorStop(1, 'rgba(255,255,255,0)')
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H)
   const pad = 64
   const t = (d) => ease((local - d) / 0.45)
@@ -986,10 +986,10 @@ function drawOffer(ctx, s, photos, local) {
     const boxH = 70 + rows.length * 66
     ctx.save(); ctx.globalAlpha = a
     ctx.fillStyle = 'rgba(255,255,255,.07)'; roundRect(ctx, pad, y, W - pad * 2, boxH, 28); ctx.fill()
-    ctx.font = '800 28px Inter, Arial, sans-serif'; ctx.fillStyle = '#A892FF'; ctx.fillText(s.next ? 'NEXT WEEK’S MENU' : 'THIS WEEK’S MENU', pad + 30, y + 48)
+    ctx.font = '800 28px Inter, Arial, sans-serif'; ctx.fillStyle = '#AEAEB2'; ctx.fillText(s.next ? 'NEXT WEEK’S MENU' : 'THIS WEEK’S MENU', pad + 30, y + 48)
     rows.forEach((r, k) => {
       const ry = y + 104 + k * 66
-      ctx.font = '800 36px Inter, Arial, sans-serif'; ctx.fillStyle = '#A892FF'; ctx.fillText(r.label, pad + 30, ry)
+      ctx.font = '800 36px Inter, Arial, sans-serif'; ctx.fillStyle = '#AEAEB2'; ctx.fillText(r.label, pad + 30, ry)
       ctx.font = '600 36px Inter, Arial, sans-serif'; ctx.fillStyle = '#fff'
       ctx.fillText(wrapText(ctx, r.dish, W - pad * 2 - 190)[0] || '', pad + 130, ry)
     })
@@ -1044,7 +1044,7 @@ function chip(ctx, x, y, w, h, on, r = 22) {
   ctx.strokeStyle = on ? '#8A6CFF' : 'rgba(255,255,255,.16)'; ctx.lineWidth = on ? 4 : 2; roundRect(ctx, x, y, w, h, r); ctx.stroke()
 }
 function drawHowto(ctx, s, local) {
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#241E45'); g.addColorStop(1, '#0E1013')
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1C1C1E'); g.addColorStop(1, '#000000')
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
   const steps = s.steps || 5
   // Step heading above the phone
@@ -1053,7 +1053,7 @@ function drawHowto(ctx, s, local) {
   ctx.globalAlpha = a
   ctx.fillStyle = '#8A6CFF'; ctx.beginPath(); ctx.arc(110, 300, 46, 0, Math.PI * 2); ctx.fill()
   ctx.fillStyle = '#fff'; ctx.font = '900 52px Inter, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(s.step), 110, 318)
-  ctx.textAlign = 'left'; ctx.font = '800 30px Inter, Arial, sans-serif'; ctx.fillStyle = '#A892FF'; ctx.fillText(`HOW TO BOOK · STEP ${s.step} OF ${steps}`, 180, 282)
+  ctx.textAlign = 'left'; ctx.font = '800 30px Inter, Arial, sans-serif'; ctx.fillStyle = '#AEAEB2'; ctx.fillText(`HOW TO BOOK · STEP ${s.step} OF ${steps}`, 180, 282)
   { const f = fitText(ctx, s.line || '', W - 240, { from: 58, to: 36, lines: 1 }); ctx.fillStyle = '#fff'; ctx.fillText(f.lines[0] || '', 180, 345) }
   if (s.sub) { ctx.font = '600 34px Inter, Arial, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillText(wrapText(ctx, s.sub, W - 240)[0] || '', 180, 400) }
   ctx.restore()
@@ -1065,12 +1065,12 @@ function drawHowto(ctx, s, local) {
   ctx.fillStyle = '#05060a'; roundRect(ctx, P.x, P.y, P.w, P.h + 200, P.r); ctx.fill()
   ctx.shadowColor = 'transparent'
   ctx.save(); roundRect(ctx, P.x + 22, P.y + 22, P.w - 44, P.h + 200, P.r - 20); ctx.clip()
-  ctx.fillStyle = '#0E1013'; ctx.fillRect(P.x + 22, P.y + 22, P.w - 44, P.h + 200)
+  ctx.fillStyle = '#000000'; ctx.fillRect(P.x + 22, P.y + 22, P.w - 44, P.h + 200)
   // The screen is drawn larger than life, so every word reads on a phone.
   ctx.translate(P.x + 22, P.y + 22); ctx.scale(ZOOM, ZOOM)
   const sx = 0; const sy = 0; const sw = (P.w - 44) / ZOOM
   // Site bar
-  ctx.fillStyle = '#15181C'; ctx.fillRect(sx, sy, sw, 110)
+  ctx.fillStyle = '#1C1C1E'; ctx.fillRect(sx, sy, sw, 110)
   brandMark(ctx, sx + 30, sy + 30, 50)
   ctx.font = '800 36px Inter, Arial, sans-serif'; ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText('ZaMarket', sx + 92, sy + 56)
   ctx.font = '600 24px Inter, Arial, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillText('Weekly lunch', sx + sw - 180, sy + 56)
@@ -1185,7 +1185,7 @@ function counter(ctx, no, total, x, y, local, align) {
 function wordsAt(ctx, s, local, y, { plain = false } = {}) {
   ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
   const k = ease((local - 0.15) / 0.5)
-  if (s.kicker) { ctx.globalAlpha = k; ctx.fillStyle = '#A892FF'; ctx.font = '800 40px Inter, Arial, sans-serif'; ctx.fillText(s.kicker.toUpperCase(), 72 + (1 - k) * 40, y); y += 84 }
+  if (s.kicker) { ctx.globalAlpha = k; ctx.fillStyle = '#AEAEB2'; ctx.font = '800 40px Inter, Arial, sans-serif'; ctx.fillText(s.kicker.toUpperCase(), 72 + (1 - k) * 40, y); y += 84 }
   ctx.globalAlpha = 1
   const { lines, size } = fitText(ctx, s.line || '', W - 144, { from: plain ? 84 : 80, to: 50, lines: 3 })
   const lh = Math.round(size * 1.22)
@@ -1195,7 +1195,7 @@ function wordsAt(ctx, s, local, y, { plain = false } = {}) {
     ctx.fillStyle = '#fff'; ctx.fillText(l, 72, y + (1 - r) * lh)
     ctx.restore(); y += lh
   })
-  if (s.sub) { const r = ease((local - 0.45) / 0.5); ctx.globalAlpha = r; ctx.fillStyle = '#C9BCFF'; ctx.font = '800 56px Inter, Arial, sans-serif'; ctx.fillText(s.sub, 72, y + 10) }
+  if (s.sub) { const r = ease((local - 0.45) / 0.5); ctx.globalAlpha = r; ctx.fillStyle = '#D1D1D6'; ctx.font = '800 56px Inter, Arial, sans-serif'; ctx.fillText(s.sub, 72, y + 10) }
   ctx.restore()
 }
 
@@ -1204,7 +1204,7 @@ function wordsBottom(ctx, s, local, { gradient = true, bar = false } = {}) {
   if (!(s.line || s.kicker)) return
   if (gradient) {
     const g = ctx.createLinearGradient(0, H * 0.45, 0, H)
-    g.addColorStop(0, 'rgba(14,16,19,0)'); g.addColorStop(0.45, 'rgba(14,16,19,.72)'); g.addColorStop(1, 'rgba(14,16,19,.96)')
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.45, 'rgba(0,0,0,.72)'); g.addColorStop(1, 'rgba(0,0,0,.96)')
     ctx.fillStyle = g; ctx.fillRect(0, H * 0.45, W, H * 0.55)
   }
   const fitted = fitText(ctx, s.line || '', W - 144, { from: 80, to: 50, lines: 3 })
@@ -1218,7 +1218,7 @@ function drawChrome(ctx, t, total) {
   ctx.save(); ctx.textAlign = 'left'
   ctx.font = '800 44px Inter, Arial, sans-serif'; ctx.textBaseline = 'middle'
   const za = ctx.measureText('Za').width; const bw = ctx.measureText('ZaMarket').width
-  ctx.fillStyle = 'rgba(14,16,19,.6)'; roundRect(ctx, 48, 70, bw + 160, 84, 42); ctx.fill()
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; roundRect(ctx, 48, 70, bw + 160, 84, 42); ctx.fill()
   brandMark(ctx, 70, 82, 60)
   ctx.fillStyle = '#A892FF'; ctx.fillText('Za', 146, 113)
   ctx.fillStyle = '#fff'; ctx.fillText('Market', 146 + za, 113)
@@ -1230,7 +1230,7 @@ function drawChrome(ctx, t, total) {
 
 export function drawFrame(ctx, t, slides, imgs, end) {
   const total = slides.length * SLIDE
-  ctx.fillStyle = '#0E1013'; ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H)
   if (t >= total) {
     const first = imgs?.[0]
     drawEnd(ctx, t - total, end, Array.isArray(first) ? first[0] || null : first || null)
@@ -1267,7 +1267,7 @@ export function drawFrame(ctx, t, slides, imgs, end) {
 
 // Up to four photos in a grid, each arriving in turn and drifting gently.
 function drawCollage(ctx, imgs, s, local) {
-  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#241E45'); g.addColorStop(1, '#0E1013')
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1C1C1E'); g.addColorStop(1, '#000000')
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
   if (!imgs.length) return
   const words = s.line || s.kicker
@@ -1310,7 +1310,7 @@ function backdrop(img) {
 
 function drawWhole(ctx, img, s) {
   ctx.drawImage(backdrop(img), 0, 0, W, H)
-  ctx.fillStyle = 'rgba(14,16,19,.55)'; ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H)
   const words = s.line || s.kicker || s.type
   const top = 200; const bottom = words ? H - 600 : H - 200
   const k = Math.min((W - 96) / img.width, (bottom - top) / img.height) * (1 + 0.06 * PUSH)
@@ -1326,7 +1326,7 @@ function drawTour(ctx, slides, img, i, local) {
   const p = Math.min(1, local / SLIDE)
   if (!img) return
   ctx.drawImage(backdrop(img), 0, 0, W, H)
-  ctx.fillStyle = 'rgba(14,16,19,.62)'; ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, 0, W, H)
   const words = !!(s.line || s.kicker)
   const top = 190; const bottom = words ? H - 400 : H - 170
   const k = Math.min((W - 40) / img.width, (bottom - top) / img.height) * (1 + 0.035 * ease(p))
@@ -1346,7 +1346,7 @@ function drawTour(ctx, slides, img, i, local) {
   if (a <= 0) return
   ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
   let ty = Math.min(H - 300, y + dh + 120) + (1 - a) * 30
-  if (s.kicker) { ctx.font = '800 36px Inter, Arial, sans-serif'; ctx.fillStyle = '#A892FF'; ctx.fillText(s.kicker.toUpperCase(), W / 2, ty); ty += 78 }
+  if (s.kicker) { ctx.font = '800 36px Inter, Arial, sans-serif'; ctx.fillStyle = '#AEAEB2'; ctx.fillText(s.kicker.toUpperCase(), W / 2, ty); ty += 78 }
   if (s.line) {
     const { lines, size } = fitText(ctx, s.line, W - 140, { from: 64, to: 42, lines: 2 })
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'
@@ -1395,7 +1395,7 @@ export function tourScenes(title, match, images, { extra = [], most = 18, specs 
 
 // A specifications card that grows into view, the rows arriving one by one.
 function drawSpecs(ctx, s, local) {
-  ctx.fillStyle = 'rgba(14,16,19,.62)'; ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, 0, W, H)
   const grow = Math.min(1, local / 0.6)
   const scale = 0.9 + 0.1 * (1 - Math.pow(1 - grow, 3))
   const rows = s.rows || []
@@ -1405,10 +1405,10 @@ function drawSpecs(ctx, s, local) {
   ctx.save()
   ctx.translate(W / 2, top + cardH / 2); ctx.scale(scale, scale); ctx.translate(-W / 2, -(top + cardH / 2))
   ctx.globalAlpha = grow
-  ctx.fillStyle = 'rgba(21,24,28,.94)'; roundRect(ctx, 56, top, W - 112, cardH, 40); ctx.fill()
-  ctx.strokeStyle = 'rgba(138,108,255,.6)'; ctx.lineWidth = 3; roundRect(ctx, 56, top, W - 112, cardH, 40); ctx.stroke()
+  ctx.fillStyle = 'rgba(28,28,30,.94)'; roundRect(ctx, 56, top, W - 112, cardH, 40); ctx.fill()
+  ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 3; roundRect(ctx, 56, top, W - 112, cardH, 40); ctx.stroke()
   ctx.textBaseline = 'middle'
-  ctx.fillStyle = '#A892FF'; ctx.font = '800 44px Inter, Arial, sans-serif'; ctx.fillText((s.kicker || 'Specifications').toUpperCase(), 110, top + 90)
+  ctx.fillStyle = '#AEAEB2'; ctx.font = '800 44px Inter, Arial, sans-serif'; ctx.fillText((s.kicker || 'Specifications').toUpperCase(), 110, top + 90)
   if (s.note) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = '600 32px Inter, Arial, sans-serif'; ctx.fillText(s.note, 110, top + 140) }
   rows.forEach(([label, value], i) => {
     const appear = Math.min(1, Math.max(0, (local - 0.35 - i * 0.22) / 0.3))
@@ -1429,7 +1429,7 @@ function drawSpecs(ctx, s, local) {
 
 function drawEnd(ctx, t, end, hero = null) {
   const g = ctx.createLinearGradient(0, 0, W, H)
-  g.addColorStop(0, '#241E45'); g.addColorStop(1, '#0E1013')
+  g.addColorStop(0, '#1C1C1E'); g.addColorStop(1, '#000000')
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
   const a = Math.min(1, t / 0.4)
   ctx.save(); ctx.globalAlpha = a
@@ -1446,17 +1446,17 @@ function drawEnd(ctx, t, end, hero = null) {
     fill(ctx, hero, 0, 0, W, PH, 1.03 + 0.04 * Math.min(1, t / 6))
     ctx.restore()
     const fade = ctx.createLinearGradient(0, 420, 0, PH)
-    fade.addColorStop(0, 'rgba(14,16,19,0)'); fade.addColorStop(0.7, 'rgba(14,16,19,.82)'); fade.addColorStop(1, '#0E1013')
+    fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(0.7, 'rgba(0,0,0,.82)'); fade.addColorStop(1, '#000000')
     ctx.fillStyle = fade; ctx.fillRect(0, 420, W, PH - 420)
-    ctx.fillStyle = '#0E1013'; ctx.fillRect(0, PH, W, H - PH)
+    ctx.fillStyle = '#000000'; ctx.fillRect(0, PH, W, H - PH)
     const top = ctx.createLinearGradient(0, 0, 0, 260)
-    top.addColorStop(0, 'rgba(14,16,19,.55)'); top.addColorStop(1, 'rgba(14,16,19,0)')
+    top.addColorStop(0, 'rgba(0,0,0,.55)'); top.addColorStop(1, 'rgba(0,0,0,0)')
     ctx.fillStyle = top; ctx.fillRect(0, 0, W, 260)
     // The logo and name, big and centred: the last thing people see.
     ctx.textAlign = 'left'; ctx.font = '900 80px Inter, Arial, sans-serif'
     const za = ctx.measureText('Za').width; const bw = ctx.measureText('ZaMarket').width
     const mark = 92; const lw = mark + 24 + bw; const lx = (W - lw) / 2
-    ctx.fillStyle = 'rgba(14,16,19,.7)'; roundRect(ctx, lx - 40, 70, lw + 80, 140, 70); ctx.fill()
+    ctx.fillStyle = 'rgba(0,0,0,.7)'; roundRect(ctx, lx - 40, 70, lw + 80, 140, 70); ctx.fill()
     brandMark(ctx, lx, 94, mark)
     ctx.fillStyle = '#A892FF'; ctx.fillText('Za', lx + mark + 24, 142)
     ctx.fillStyle = '#fff'; ctx.fillText('Market', lx + mark + 24 + za, 142)
@@ -1472,7 +1472,7 @@ function drawEnd(ctx, t, end, hero = null) {
       do { ctx.font = `900 ${size}px Inter, Arial, sans-serif`; size -= 4 } while (size > 52 && ctx.measureText(end.price).width > W - 120)
       ctx.fillStyle = '#A892FF'; ctx.fillText(end.price, W / 2, 900)
     }
-    ctx.fillStyle = '#C9BCFF'; ctx.font = '700 46px Inter, Arial, sans-serif'
+    ctx.fillStyle = '#D1D1D6'; ctx.font = '700 46px Inter, Arial, sans-serif'
     ctx.fillText(wrapText(ctx, end.cta || 'See it on ZaMarket', W - 140)[0], W / 2, 1010)
     if (end.qr) { ctx.fillStyle = '#fff'; roundRect(ctx, W / 2 - 190, 1075, 380, 380, 34); ctx.fill(); ctx.drawImage(end.qr, W / 2 - 162, 1103, 324, 324) }
     const y0 = end.qr ? 1540 : 1180
@@ -1480,7 +1480,7 @@ function drawEnd(ctx, t, end, hero = null) {
     let y = y0 + 78
     if (rest) {
       const lines = fitLink(ctx, rest, W - 120)
-      ctx.fillStyle = '#C9BCFF'
+      ctx.fillStyle = '#D1D1D6'
       lines.forEach((l, i) => ctx.fillText(l, W / 2, y + i * (lines.size + 12)))
       y += lines.length * (lines.size + 12) + 20
     }
@@ -1492,13 +1492,13 @@ function drawEnd(ctx, t, end, hero = null) {
   // Logo and name
   brandMark(ctx, W / 2 - 90, 190, 180)
   ctx.fillStyle = '#fff'; ctx.font = '900 92px Inter, Arial, sans-serif'; ctx.fillText('ZaMarket', W / 2, 450)
-  ctx.fillStyle = '#A892FF'; ctx.font = '700 48px Inter, Arial, sans-serif'
+  ctx.fillStyle = '#AEAEB2'; ctx.font = '700 48px Inter, Arial, sans-serif'
   wrapText(ctx, end.cta || 'See it on ZaMarket', W - 140).slice(0, end.price ? 1 : 2).forEach((l, i) => ctx.fillText(l, W / 2, 550 + i * 60))
   if (end.price) { ctx.fillStyle = '#fff'; ctx.font = '900 54px Inter, Arial, sans-serif'; ctx.fillText(end.price, W / 2, 620) }
   if (end.qr) { ctx.fillStyle = '#fff'; roundRect(ctx, W / 2 - 250, 680, 500, 500, 40); ctx.fill(); ctx.drawImage(end.qr, W / 2 - 215, 715, 430, 430) }
   // The link, big enough to read and type: the address on its own line, the
   // rest broken at / and - so it never runs off the screen.
-  ctx.fillStyle = '#C9BCFF'; ctx.font = '900 76px Inter, Arial, sans-serif'; ctx.fillText(site, W / 2, 1290)
+  ctx.fillStyle = '#D1D1D6'; ctx.font = '900 76px Inter, Arial, sans-serif'; ctx.fillText(site, W / 2, 1290)
   if (rest) {
     const lines = fitLink(ctx, rest, W - 120)
     ctx.fillStyle = '#fff'
@@ -1583,7 +1583,7 @@ export async function prepare(script, link) {
   const cache = new Map()
   await loadPhotos(script.slides.flatMap((x) => [x.photo, ...(x.photos || [])]), cache)
   const imgs = script.slides.map((x) => sceneImages(x, (u) => cache.get(u)))
-  const qr = link ? await qrImage(link, '#0E1013', '#ffffff') : null
+  const qr = link ? await qrImage(link, '#000000', '#ffffff') : null
   return { imgs, end: { qr, ...endText(script, link) } }
 }
 
@@ -1808,7 +1808,7 @@ export async function loadPhotos(urls, cache) {
   return cache
 }
 export async function endCard(script, link) {
-  const qr = link ? await qrImage(link, '#0E1013', '#ffffff') : null
+  const qr = link ? await qrImage(link, '#000000', '#ffffff') : null
   return { qr, ...endText(script, link) }
 }
 const endText = (script, link) => ({ link: String(link || '').replace(/^https?:\/\//, ''), cta: script.end?.cta || 'See it on ZaMarket', foot: script.end?.foot || '', title: script.end?.title || '', price: script.end?.price || '' })
@@ -2122,7 +2122,7 @@ export function drawCaptions(ctx, t, bites, until = Infinity) {
   const pop = Math.min(1, (t - b.s) / 0.12)
   const sc = 0.9 + 0.1 * (1 - (1 - pop) * (1 - pop))
   ctx.translate(W / 2, y); ctx.scale(sc, sc); ctx.translate(-W / 2, -y)
-  ctx.fillStyle = 'rgba(14,16,19,.78)'
+  ctx.fillStyle = 'rgba(0,0,0,.78)'
   roundRect(ctx, (W - tw) / 2 - 36, y - size * 0.95, tw + 72, size * 1.5, 28); ctx.fill()
   let x = (W - tw) / 2
   ctx.textBaseline = 'alphabetic'
