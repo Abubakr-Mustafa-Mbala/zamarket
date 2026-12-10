@@ -994,6 +994,17 @@ function AiCheck({ ai, again, toggle, isKept, car, guide, setGuide }) {
   )
 }
 
+// "2021 Toyota Fortuner - car advert 10 Dec 2026.mp4" instead of a long
+// number: the title, what kind of video it is, and the day it was made.
+const KIND_NAME = { vehicle: 'car advert', product: 'product advert', lunch: 'lunch advert', market: 'ZaMarket advert' }
+function videoFileName(v) {
+  const clean = (t) => String(t || '').replace(/[\\/:*?"<>|#%{}^~[\]`]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const title = clean(v.title || v.slug || 'ZaMarket video').slice(0, 70).trim()
+  const kind = KIND_NAME[v.kind] || 'video'
+  const day = new Date(v.createdAt || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  return `${title} - ${kind} ${day}.mp4`
+}
+
 // "My videos" folded into one bar: what is being made and how many are
 // ready. Tap it and the list opens on its own, with every video you made.
 function MyVideos({ videos, copy, toast, kit }) {
@@ -1004,9 +1015,12 @@ function MyVideos({ videos, copy, toast, kit }) {
   const making = videos.find((v) => v.status === 'making' || v.status === 'stopping')
   const waiting = videos.filter((v) => v.status === 'waiting').length
   const fresh = videos.filter((v) => v.status === 'ready' && !v.seen).length
+  // Phones get the share sheet (save to gallery, WhatsApp, TikTok); a PC
+  // downloads straight away. Either way the file carries the video's name.
   const save = async (v) => {
-    const file = new File([v.blob], `${String(v.slug || 'zamarket').slice(0, 40)}.mp4`, { type: 'video/mp4' })
-    if (canShareFile(file)) return shareFile(file)
+    const file = new File([v.blob], videoFileName(v), { type: 'video/mp4' })
+    const phone = window.matchMedia?.('(pointer: coarse)').matches
+    if (phone && canShareFile(file)) return shareFile(file)
     const a = document.createElement('a'); a.href = v.url; a.download = file.name; a.click()
   }
   const when = (t) => new Date(t).toLocaleString('en-ZM', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -1053,7 +1067,7 @@ function MyVideos({ videos, copy, toast, kit }) {
             <ul>
               {videos.map((v) => (
                 <li key={v.id} className={`vx-myvideo is-${v.status}`}>
-                  {v.url ? <video src={v.url} controls playsInline preload="metadata" /> : (
+                  {v.url ? <video src={v.url} controls controlsList="nodownload" playsInline preload="metadata" /> : (
                     <div className="vx-myvideo-wait">
                       {v.status === 'failed' ? <b>!</b> : <span className="vx-spin" />}
                       <small>{v.status === 'making' ? `${Math.round((v.progress || 0) * 100)}%` : v.status === 'waiting' ? 'Waiting' : v.status === 'stopping' ? 'Stopping' : 'Stopped'}</small>
