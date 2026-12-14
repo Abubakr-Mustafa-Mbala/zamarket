@@ -20,6 +20,7 @@ import './journal-v2.css'
 import './clean.css'
 import './shop-dark-auto.css'
 import './dark-shop.css'
+import './questions.css'
 import './light-theme.css'
 
 // Clear out anything an older version of the site left behind in this browser.

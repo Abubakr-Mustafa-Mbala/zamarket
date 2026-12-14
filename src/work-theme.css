@@ -1031,6 +1031,11 @@ html[data-work="light"] .shell .store-themed .btn.primary, html[data-work="light
 html[data-work="light"] .shell .recruit-kicker { color: #141416 !important; }
 html[data-work="light"] .shell .recruit-channel { border: 1px solid var(--border,rgba(20,20,30,0.090)) !important; }
 html[data-work="light"] .shell .recruit-caption { background: rgba(20,20,30,0.040) !important; }
+html[data-work="light"] .shell .ask-fab { box-shadow: 0 10px 30px -12px rgba(20,20,30,0.193) !important; }
+html[data-work="light"] .shell .ask-hint { box-shadow: 0 14px 34px -16px rgba(20,20,30,0.210) !important; }
+html[data-work="light"] .shell .ask-layer { background: rgba(255,255,255,0.25) !important; }
+html[data-work="light"] .shell .ask-panel { box-shadow: 0 30px 80px -30px rgba(20,20,30,0.245) !important; }
+html[data-work="light"] .shell .ask-err { color: #821717 !important; }
 html[data-work="light"] .shell .apply-steps li { background: rgba(255,255,255,0.03) !important; }
 html[data-work="light"] .shell .apply-steps li b { background: rgba(255,255,255,0.08) !important; }
 html[data-work="light"] .shell .apply-facts { background: rgba(255,255,255,0.03) !important; }

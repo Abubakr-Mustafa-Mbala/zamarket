@@ -31,6 +31,7 @@ export const WORKSPACES = [
     key: 'create', name: 'Create & promote', tone: 'pink', icon: 'megaphone',
     blurb: 'Make the videos, posters and posts, and track every link.',
     tools: [
+      { key: 'questions', name: 'Questions', to: '/admin/marketing/questions', icon: 'chat', desc: 'What people asked from the site: answer, send it to them, publish the useful ones.' },
       { key: 'car-posts', name: 'Car posts', to: '/admin/marketing/car-posts', icon: 'megaphone', desc: 'Each car ready for the Facebook car groups and Marketplace, with a tagged link.' },
       { key: 'videos', name: 'Video maker', to: '/admin/videos', icon: 'video', desc: 'MP4 videos for cars, products, lunch and the marketplace.' },
       { key: 'studio', name: 'Creative studio', to: '/admin/studio', icon: 'image', desc: 'Product posters and adverts in every size.' },

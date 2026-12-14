@@ -10,6 +10,7 @@ import { dateRules, checkDate, daysText, niceDate, LOCATION_TEXT, preorderText, 
 import { useShopInfo } from '../../lib/departments'
 import { trackBeginCheckout, trackPurchase } from '../../lib/analytics'
 import { useAuth } from '../../lib/auth'
+import { openAsk } from '../../lib/questions'
 import { withRef } from '../../lib/waRef'
 
 // What the customer will actually be charged for delivery.
@@ -124,6 +125,7 @@ export function Cart() {
       </div>
       <p className="small muted">Delivery in Lusaka District is added at checkout. For other areas we confirm the delivery cost with you by phone before anything is charged.</p>
       <Link className="btn primary block" to="/checkout">Continue to checkout</Link>
+      <p className="cart-ask">Questions before you order? Delivery time, paying on delivery, a discount… <button type="button" className="linklike" onClick={() => openAsk()}>Ask us</button></p>
     </div>
   )
 }

@@ -76,7 +76,7 @@ html:not([data-work="light"]) .shell :is(input, textarea)::placeholder, html:not
 html:not([data-work="light"]) .shell :is(input, select, textarea):hover:not(:focus), html:not([data-theme="light"]) .shop :is(input, select, textarea):hover:not(:focus) { border-color:#636366 !important; }
 html:not([data-work="light"]) .shell :is(input, select, textarea):focus, html:not([data-theme="light"]) .shop :is(input, select, textarea):focus { border-color:#A78BFA !important; box-shadow:0 0 0 3px rgba(167,139,250,.25) !important; outline:none !important; }
 html:not([data-work="light"]) .shell :is(input, select, textarea):disabled, html:not([data-theme="light"]) .shop :is(input, select, textarea):disabled { border-style:dashed !important; color:#8E8E93 !important; }
-html:not([data-theme="light"]) .shop .shop-search :is(input, select) { background:transparent !important; border:0 !important; box-shadow:none !important; }
+html:not([data-theme="light"]) .shop :is(.shop-search, .qa-search) :is(input, select) { background:transparent !important; border:0 !important; box-shadow:none !important; }
 /* A slimmer side menu: narrower, tighter rows, smaller brand, so the work area gets the space. */
 .shell { --nav-w: 216px; }
 .shell .sidenav { padding: 14px 10px 10px !important; }

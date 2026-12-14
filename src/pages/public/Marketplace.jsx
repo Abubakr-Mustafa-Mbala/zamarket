@@ -28,6 +28,9 @@ import OfferHighlights from '../../components/OfferHighlights'
 import VehicleCard from '../../components/vehicle/VehicleCard'
 import TrustPanel from '../../components/TrustPanel'
 import OfferingCard from '../../components/OfferingCard'
+import AskWidget from '../../components/AskWidget'
+import { ProductQuestions } from './Questions'
+import { setAskContext } from '../../lib/questions'
 import Icon from '../../lib/icons'
 import { detectChannel, rememberChannel } from '../../lib/channel'
 import { frontPageOrder, departmentShelves, justAdded, pickedForFront } from '../../lib/frontPage'
@@ -493,6 +496,7 @@ function ShopFooter({ user, home, giveaway }) {
         </FooterGroup>
         <FooterGroup title="ZaMarket">
           <Link to="/how-it-works">How ZaMarket works</Link>
+          <Link to="/questions">Questions and answers</Link>
           <Link to="/protection">If something goes wrong</Link>
           <Link to="/about">About us and contacts</Link>
         </FooterGroup>
@@ -673,6 +677,7 @@ export function PublicShell() {
         </ErrorBoundary>
       </main>
       <BottomBar />
+      <AskWidget raised={showBar} />
 
       <ShopFooter user={user} home={home} giveaway={activeGiveaway} />
 
@@ -1187,9 +1192,15 @@ export function ProductPage() {
     })
   }, [id, storeParam])
 
+  // A question asked from this page is about this product.
+  useEffect(() => {
+    setAskContext(p ? { id: p.id, name: p.name, car: p.offering_type === 'vehicle' } : null)
+    return () => setAskContext(null)
+  }, [p])
+
   if (p === null) return <Loading />
   if (!p) return <div className="empty-shop"><h2>This product isn't available</h2><p>It may have been removed or sold out.</p><Link to="/search" className="btn">Browse products</Link></div>
-  if ((p.offering_type && p.offering_type !== 'product') || Number(p.package_count) > 0 || (p.sales_model && p.sales_model !== 'buy')) return <OfferingPage p={p} reviews={reviews} />
+  if ((p.offering_type && p.offering_type !== 'product') || Number(p.package_count) > 0 || (p.sales_model && p.sales_model !== 'buy')) return <><OfferingPage p={p} reviews={reviews} /><ProductQuestions product={p} /></>
 
   const seo = productSeo(p)
   const scheduled = ['made_to_order', 'service'].includes(p.fulfilment)
@@ -1342,6 +1353,7 @@ export function ProductPage() {
           {p.faqs.map((f, i) => <div key={i} className="faq"><strong>{f.q}</strong><p>{f.a}</p></div>)}
         </section>
       )}
+      <ProductQuestions product={p} />
       <section className="pdp-section wide" id="reviews">
         <h2>Customer reviews</h2>
         {reviews.length === 0 ? <p className="muted">No reviews yet. Bought this? <Link to="/review">Rate your order</Link>.</p> : reviews.map((r) => (

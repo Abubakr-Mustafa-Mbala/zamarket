@@ -20,7 +20,7 @@ const RESERVED = new Set([
   'p', 'search', 'sellers', 'store', 'cart', 'checkout', 'order', 'rate', 'review',
   'login', 'reset-password', 'recover', 'account', 'apply', 'affiliates', 'grow', 'blog', 'admin', 'sell', 'vendor', 'go', 'r', 'v',
   'free', 'invite', 'saved', 'categories', 'about', 'how-it-works', 'protection',
-  'giveaways', 'motors', 'lunch', 'find', 'cars', 'buy',
+  'giveaways', 'motors', 'lunch', 'find', 'cars', 'buy', 'questions',
   'assets', 'favicon.ico', 'robots.txt', 'sitemap.xml',
 ])
 const PRIVATE = new Set(['admin', 'sell', 'vendor', 'cart', 'checkout', 'account', 'login', 'reset-password', 'recover', 'order', 'rate', 'invite', 'go', 'r', 'v', 'review', 'saved'])
@@ -237,6 +237,35 @@ export default async function handler(request, context) {
           .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
           .replace(/[#*`>]/g, '').replace(/\n+/g, ' ')
         initialContent = withLinks(fallback(post.title, plainBody || post.excerpt || '', canonical), await rpcLinks(base, key, 'article_links', post.slug), 'Shop what this article is about')
+      }
+    }
+  } else if (parts[0] === 'questions') {
+    if (parts.length === 1) {
+      title = `Questions and answers | ${SHOP}`
+      description = 'Real questions from people shopping on ZaMarket in Lusaka, answered by our team: delivery, payment, cars, food, selling and more.'
+      canonical = `${SITE}/questions`
+      initialContent = fallback('Questions and answers', description, `${SITE}/questions`)
+    } else if (parts.length === 2 && base && key) {
+      const result = await getOne(`public_questions?slug=eq.${encodeURIComponent(parts[1])}&select=slug,question,answer,topic,published_at,asked_at,video_url`, base, key)
+      if (result.ok && !result.item) robots = 'noindex,follow'
+      if (result.item) {
+        const qa = result.item
+        canonical = `${SITE}/questions/${encodeURIComponent(qa.slug)}`
+        title = fitTitle([`${qa.question} | ${SHOP}`, `${clip(qa.question, 60)} | ${SHOP}`])
+        description = clip(qa.answer, 155)
+        // One question with one accepted answer from the business.
+        schema = {
+          '@context': 'https://schema.org', '@type': 'QAPage',
+          mainEntity: {
+            '@type': 'Question', name: qa.question, text: qa.question, answerCount: 1,
+            dateCreated: qa.asked_at || undefined, author: { '@type': 'Person', name: 'A ZaMarket shopper' },
+            acceptedAnswer: {
+              '@type': 'Answer', text: qa.answer, url: canonical, dateCreated: qa.published_at || undefined,
+              author: { '@type': 'Organization', name: SHOP, url: SITE },
+            },
+          },
+        }
+        initialContent = fallback(qa.question, qa.answer, canonical)
       }
     }
   } else if (parts[0] === 'r' && parts.length === 3 && base && key) {

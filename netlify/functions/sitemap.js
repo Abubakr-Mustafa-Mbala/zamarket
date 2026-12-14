@@ -48,6 +48,7 @@ export default async function sitemap() {
     { loc: `${SITE}/how-it-works`, pri: '0.5' },
     { loc: `${SITE}/protection`, pri: '0.5' },
     { loc: `${SITE}/giveaways`, pri: '0.7' },
+    { loc: `${SITE}/questions`, pri: '0.7' },
   ]
 
   if (SB && KEY) {
@@ -75,6 +76,10 @@ export default async function sitemap() {
         urls.push({ loc: SITE + path, pri: p.offering_type === 'vehicle' ? '0.9' : '0.8', lastmod: p.created_at })
       }
       for (const v of vendors) if (validSlug(v.slug)) urls.push({ loc: `${SITE}/${v.slug}`, pri: '0.7' })
+      // Answered questions are optional too: before SQL 73 the view is missing.
+      try {
+        for (const q of await getAll('public_questions?select=slug,published_at&order=published_at.desc')) if (validSlug(q.slug)) urls.push({ loc: `${SITE}/questions/${q.slug}`, pri: '0.6', lastmod: q.published_at })
+      } catch { /* no questions yet */ }
       // Lunch plans are optional: a missing table must not empty the sitemap.
       try {
         for (const d of await getAll('meal_deals?select=slug&status=eq.published')) if (validSlug(d.slug)) urls.push({ loc: `${SITE}/lunch/${d.slug}`, pri: '0.7' })

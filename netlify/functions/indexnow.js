@@ -23,9 +23,11 @@ export default async function indexNow(request) {
   let table, filter
   if (parts[0] === 'blog' && parts.length === 2) {
     table = 'public_posts'; filter = `slug=eq.${encodeURIComponent(parts[1])}`
+  } else if (parts[0] === 'questions' && parts.length === 2) {
+    table = 'public_questions'; filter = `slug=eq.${encodeURIComponent(parts[1])}`
   } else if (parts[0] === 'p' && parts.length === 2) {
     table = 'public_products'; filter = `slug=eq.${encodeURIComponent(parts[1])}`
-  } else if (parts.length === 2 && parts[0] !== 'blog' && parts[0] !== 'p') {
+  } else if (parts.length === 2 && !['blog', 'p', 'questions'].includes(parts[0])) {
     table = 'public_products'; filter = `slug=eq.${encodeURIComponent(parts[1])}&vendor_slug=eq.${encodeURIComponent(parts[0])}`
   } else if (parts.length === 1 && !['admin', 'checkout', 'cart', 'login', 'search', 'account'].includes(parts[0])) {
     table = 'public_vendors'; filter = `slug=eq.${encodeURIComponent(parts[0])}`

@@ -25,6 +25,7 @@ const STAFF_NAV = [
   { to: '/admin', label: 'Dashboard', end: true },
   { to: '/admin/marketing/calls', label: 'Today\'s calls' },
   { to: '/admin/marketing/car-posts', label: 'Car posts' },
+  { to: '/admin/marketing/questions', label: 'Questions' },
   { to: '/admin/orders', label: 'Orders' },
   { to: '/admin/deals', label: 'Enquiries' },
   { to: '/admin/products', label: 'Products' },
