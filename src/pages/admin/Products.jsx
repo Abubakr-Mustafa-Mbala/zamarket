@@ -129,7 +129,7 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
   const DEPARTMENTS = useDepartments()
   const toast = useToast()
   const { settings, advanced, user, isStaff, isMarketer } = useAuth()
-  const [p, setP] = useState({ ...product, benefits_text: (product.benefits || []).join('\n'), images_text: (product.images || []).join('\n'), faqs_text: (product.faqs || []).map((f) => `${f.q} | ${f.a}`).join('\n'), seo_title: product.page?.seo?.title || '', seo_description: product.page?.seo?.description || '', fulfilment: product.fulfilment || 'in_stock', lead_time_days: product.lead_time_days ?? 0, time_slots_text: (product.time_slots || []).join(', '), service_location: product.service_location || 'at_seller', slot_capacity: product.slot_capacity ?? 1, order_days: product.order_days || [], options_text: (product.options || []).map((o) => `${o.name}: ${(o.choices || []).join(', ')}`).join('\n') })
+  const [p, setP] = useState({ ...product, benefits_text: (product.benefits || []).join('\n'), images_text: (product.images || []).join('\n'), faqs_text: (product.faqs || []).map((f) => `${f.q} | ${f.a}`).join('\n'), seo_title: product.page?.seo?.title || '', seo_description: product.page?.seo?.description || '', fulfilment: product.fulfilment || 'in_stock', lead_time_days: product.lead_time_days ?? 0, time_slots_text: (product.time_slots || []).join(', '), service_location: product.service_location || 'at_seller', slot_capacity: product.slot_capacity ?? 1, order_days: product.order_days || [], wakala_cost: product.fulfilment === 'wakala' && product.price != null ? Math.max(0, Number(product.price) - Number(product.wakala_fee || 0)) : '', options_text: (product.options || []).map((o) => `${o.name}: ${(o.choices || []).join(', ')}`).join('\n') })
   const [calc, setCalc] = useState({ mode: 'markup', value: settings.target_markup_pct ?? 50 })
   const [uploading, setUploading] = useState(false)
   const [removing, setRemoving] = useState(false)
@@ -143,7 +143,12 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
     { label: 'A browsing department', done: Boolean(p.category), tip: 'Choose the closest department so customers can find it.' },
     { label: 'A valid price', done: Number(takeHomePricing && vendorMode ? p.vendor_price : p.price) > 0, tip: 'Enter the amount you want to receive or the selling price shown.' },
     { label: 'A helpful description', done: (p.description || '').trim().length >= 30, tip: 'Explain the condition, specifications, size and what is included.' },
-    ...(p.fulfilment === 'pre_order' ? [{ label: 'How long the wait is', done: Number(p.preorder_days_max) > 0, tip: 'Buyers must know how many days it takes to arrive after they order.' }] : []),
+    ...(p.fulfilment === 'salam' ? [
+      { label: 'Exact description for order ahead', done: (p.salam_spec || '').trim().length >= 20, tip: 'Type, brand or model, size, colour, quantity and what is in the box, so there is no doubt what the buyer gets.' },
+      { label: 'Delivery days after payment', done: Number(p.salam_days) > 0, tip: 'A definite number of days, so the buyer gets a fixed date.' },
+      { label: 'You commit to deliver', done: Boolean(p.salam_commit), tip: 'Tick that you will deliver even if your supplier fails.' },
+    ] : []),
+    ...(p.fulfilment === 'wakala' ? [{ label: 'Item cost and service fee', done: Number(p.wakala_cost) > 0 && p.wakala_fee !== '' && p.wakala_fee != null, tip: 'The real price of the item from your supplier, and your fee for buying it.' }] : []),
     { label: 'At least one real product photo', done: Boolean((p.images_text || '').trim()), tip: 'Upload a clear photo of the actual item, not a misleading stock photo.' },
   ]
   const completedChecks = listingChecks.filter((check) => check.done).length
@@ -170,12 +175,12 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
       packaging_cost: p.packaging_cost === '' || p.packaging_cost == null ? null : n(p.packaging_cost),
       commission_type: p.commission_type || null, commission_value: p.commission_type ? n(p.commission_value) : null,
       fulfilment: p.fulfilment || 'in_stock',
-      // Pre-order details are only sent for pre-order items (or to clear them).
-      ...(p.fulfilment === 'pre_order' ? {
-        preorder_deposit: p.preorder_deposit === '' || p.preorder_deposit == null ? null : Math.min(n(p.preorder_deposit), n(p.price) || n(p.preorder_deposit)),
-        preorder_days_min: p.preorder_days_min === '' || p.preorder_days_min == null ? null : Math.max(0, parseInt(p.preorder_days_min) || 0),
-        preorder_days_max: Math.max(parseInt(p.preorder_days_min) || 0, parseInt(p.preorder_days_max) || 0) || null,
-      } : product.fulfilment === 'pre_order' ? { preorder_deposit: null, preorder_days_min: null, preorder_days_max: null } : {}),
+      // Selling what is not in stock yet: only the details of the chosen way are sent.
+      salam_days: p.fulfilment === 'salam' ? Math.max(1, parseInt(p.salam_days) || 0) || null : null,
+      salam_spec: p.fulfilment === 'salam' ? (p.salam_spec || '').trim() || null : null,
+      salam_commit: p.fulfilment === 'salam' ? Boolean(p.salam_commit) : false,
+      wakala_fee: p.fulfilment === 'wakala' ? Math.max(0, n(p.wakala_fee)) : null,
+      ...(p.fulfilment === 'wakala' ? { price: n(p.wakala_cost) + Math.max(0, n(p.wakala_fee)) } : {}),
       lead_time_days: SCHEDULED.includes(p.fulfilment) ? Math.max(0, parseInt(p.lead_time_days) || 0) : 0,
       order_days: SCHEDULED.includes(p.fulfilment) && p.order_days?.length && p.order_days.length < 7 ? p.order_days : null,
       daily_limit: SCHEDULED.includes(p.fulfilment) && p.daily_limit ? Math.max(1, parseInt(p.daily_limit)) : null,
@@ -196,6 +201,8 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
       if (p.owner_type === 'vendor') delete row.price
       if (!['draft', 'submitted', 'out_of_stock', 'published'].includes(row.status) || (row.status === 'published' && !['published', 'out_of_stock'].includes(product.status))) row.status = isNew ? 'draft' : product.status
     }
+    if (row.fulfilment === 'wakala') delete row.vendor_price
+    if (row.fulfilment === 'salam' && p.offering_type === 'vehicle') return toast('A car is one particular item, so it cannot be sold as order ahead. Use "We buy it for you" or "On request".', true)
     const res = isNew ? await supabase.from('products').insert(row) : await supabase.from('products').update(row).eq('id', p.id)
     if (res.error) return toast(res.error.message, true)
     toast({ published: 'Live in the marketplace', submitted: isMarketer ? 'Sent to the founder to set the commission and put it live' : 'Sent for review', suspended: 'On hold. Hidden from shoppers.', rejected: 'Sent back to the seller' }[status] || 'Saved')
@@ -259,7 +266,11 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
             </Field>
           )}
           <Field label="Status">{vendorMode || isMarketer ? <Badge status={p.status}>{PRODUCT_WORD[p.status]}</Badge> : <Select value={p.status} onChange={set('status')} options={['draft', 'submitted', 'approved', 'published', 'rejected', 'out_of_stock', 'suspended']} />}</Field>
-          {vendorMode && takeHomePricing ? (
+          {p.fulfilment === 'wakala' ? (
+            <Field label="Selling price" hint="Worked out from the item cost and your service fee below.">
+              <Input money value={(Number(p.wakala_cost) || 0) + (Number(p.wakala_fee) || 0)} readOnly disabled />
+            </Field>
+          ) : vendorMode && takeHomePricing ? (
             <Field label="What you want to receive" span
               hint="Type what you want in your pocket for one of these. ZaMarket works out the price the customer pays.">
               <Input money value={p.vendor_price} onChange={set('vendor_price')} required />
@@ -303,20 +314,24 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
           <div className="span card flat stack-sm">
             <div className="between">
               <h3>How is it sold?</h3>
-              <Segmented options={[['in_stock', 'Ready in stock'], ['made_to_order', 'Made to order'], ['pre_order', 'Pre-order'], ['service', 'Service / booking']]} value={p.fulfilment} onChange={set('fulfilment')} />
+              <Segmented options={[['in_stock', 'Ready in stock'], ['made_to_order', 'Made to order'], ['service', 'Service / booking'], ['salam', 'Order ahead'], ['wakala', 'We buy it for you'], ['request', 'On request']]} value={p.fulfilment} onChange={set('fulfilment')} />
             </div>
-            {p.fulfilment === 'pre_order' ? (
+            {p.fulfilment === 'salam' ? (
               <div className="form-grid">
-                <p className="small muted span">For items you don't have yet: you order it from your supplier when a buyer asks. Buyers see "Pre-order", the deposit and how long the wait is on the product, in the cart and at checkout.</p>
-                <Field label="Deposit to place the order (K, optional)" hint="Leave empty if no deposit. The rest is paid when it arrives."><Input type="number" min="0" value={p.preorder_deposit ?? ''} onChange={set('preorder_deposit')} placeholder="e.g. 2000" /></Field>
-                <Field label="Arrives in (days)" hint="Shortest and longest wait after the order, e.g. 14 to 21">
-                  <div className="row">
-                    <Input type="number" min="0" value={p.preorder_days_min ?? ''} onChange={set('preorder_days_min')} placeholder="14" />
-                    <span className="muted">to</span>
-                    <Input type="number" min="0" value={p.preorder_days_max ?? ''} onChange={set('preorder_days_max')} placeholder="21" />
-                  </div>
-                </Field>
-                <Field label="Choices customers pick (optional, one per line)" hint="e.g. Colour: Black, Blue" span><Textarea value={p.options_text} onChange={set('options_text')} rows={2} /></Field>
+                <p className="small muted span">Order ahead (salam): for items you don't have yet but can surely get. The buyer pays the <b>full price</b> up front, you supply exactly what is described by a fixed date, and you must deliver even if your supplier fails. If you can't, the buyer chooses to wait or gets a full refund. Not for one particular item such as a used car.</p>
+                <Field label="Exactly what the buyer gets" hint="Type, brand or model, size, colour, quantity, what is in the box. No room for doubt." span><Textarea rows={3} value={p.salam_spec || ''} onChange={set('salam_spec')} placeholder="e.g. Tecno Spark 20, 128 GB, 8 GB RAM, Gravity Black, new in sealed box with charger" /></Field>
+                <Field label="Delivered within (days after payment)" hint="Give a safe number. The buyer sees a fixed date, e.g. Friday 26 December."><Input type="number" min="1" max="365" value={p.salam_days ?? ''} onChange={set('salam_days')} placeholder="14" /></Field>
+                <label className="span row small"><input type="checkbox" checked={Boolean(p.salam_commit)} onChange={(e) => set('salam_commit')(e.target.checked)} /> I will deliver exactly this by the date, even if my supplier fails, or refund the buyer in full.</label>
+              </div>
+            ) : p.fulfilment === 'wakala' ? (
+              <div className="form-grid">
+                <p className="small muted span">We buy it for you (wakala): you buy the item on the customer's behalf. The item money is theirs, held only to buy it; your earning is the service fee. Show them the supplier's receipt, and refund the difference if it costs less. ZaMarket's percentage comes from the service fee only.</p>
+                <Field label="Item cost from your supplier (K)"><Input money value={p.wakala_cost} onChange={set('wakala_cost')} required /></Field>
+                <Field label="Your service fee (K)"><Input money value={p.wakala_fee ?? ''} onChange={set('wakala_fee')} required /></Field>
+              </div>
+            ) : p.fulfilment === 'request' ? (
+              <div className="form-grid">
+                <p className="small muted span">On request: buyers can't order or pay. They tap "Request this item" and leave their number. When enough people ask, buy it with your own money, then switch it to "Ready in stock" and tell them it's in (see Item requests).</p>
               </div>
             ) : SCHEDULED.includes(p.fulfilment) ? (
               <div className="form-grid">

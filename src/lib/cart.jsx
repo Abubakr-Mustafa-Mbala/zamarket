@@ -53,7 +53,7 @@ export function CartProvider({ children }) {
       price: Number(product.price), units: 1, normalValue: Number(product.normal_price || product.price),
       choices, note,
       fulfilment: product.fulfilment || 'in_stock', lead_time_days: product.lead_time_days || 0,
-      preorder_deposit: product.preorder_deposit ?? null, preorder_days_min: product.preorder_days_min ?? null, preorder_days_max: product.preorder_days_max ?? null, order_days: product.order_days || null,
+      salam_days: product.salam_days ?? null, salam_spec: product.salam_spec ?? null, wakala_fee: product.wakala_fee ?? null, order_days: product.order_days || null,
       time_slots: product.time_slots || null, service_location: product.service_location || null, duration_text: product.duration_text || null,
       vendor_name: product.vendor_name || null,
       // Needed at checkout: delivery is quoted from the sellers in the basket,
@@ -75,12 +75,12 @@ export function CartProvider({ children }) {
   const setQty = (key, qty) => setItems((cur) => (qty <= 0 ? cur.filter((x) => x.key !== key) : cur.map((x) => (x.key === key ? { ...x, qty } : x))))
   const clear = () => setItems([])
   // A seller may change how an item is sold after it went into the cart
-  // (e.g. made to order -> pre-order): checkout brings those details up to date.
+  // (e.g. in stock -> order ahead): checkout brings those details up to date.
   const refreshInfo = (fresh) => setItems((cur) => cur.map((x) => {
     const p = fresh[x.id]
     if (!p) return x
-    const next = { ...x, fulfilment: p.fulfilment || x.fulfilment, lead_time_days: p.lead_time_days ?? x.lead_time_days, preorder_deposit: p.preorder_deposit ?? null, preorder_days_min: p.preorder_days_min ?? null, preorder_days_max: p.preorder_days_max ?? null }
-    return ['fulfilment', 'lead_time_days', 'preorder_deposit', 'preorder_days_min', 'preorder_days_max'].some((k) => next[k] !== x[k]) ? next : x
+    const next = { ...x, fulfilment: p.fulfilment || x.fulfilment, lead_time_days: p.lead_time_days ?? x.lead_time_days, salam_days: p.salam_days ?? null, salam_spec: p.salam_spec ?? null, wakala_fee: p.wakala_fee ?? null }
+    return ['fulfilment', 'lead_time_days', 'salam_days', 'salam_spec', 'wakala_fee'].some((k) => next[k] !== x[k]) ? next : x
   }))
   const setRef = (code) => setTouch({ type: 'reseller', code })
   const setStoreRef = (slug) => { if (!(touch?.type === 'campaign' && touch.store === slug)) setTouch({ type: 'store', code: slug }) }

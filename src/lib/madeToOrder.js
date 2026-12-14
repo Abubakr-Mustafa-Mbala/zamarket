@@ -44,33 +44,85 @@ export const niceDate = (s) => (s ? parse(s).toLocaleDateString('en-GB', { weekd
 
 export const LOCATION_TEXT = { at_customer: 'At your place', at_seller: "At the seller's place", online: 'Online' }
 
-// Pre-order: the seller doesn't have it yet and orders it from a supplier
-// for the buyer. Buyers must see that, the wait and the deposit up front.
-export function preorderWait(p) {
-  const lo = Number(p?.preorder_days_min) || 0
-  const hi = Number(p?.preorder_days_max) || 0
-  if (!hi && !lo) return ''
-  const days = (x) => (x % 7 === 0 && x >= 14 ? `${x / 7} weeks` : `${x} day${x === 1 ? '' : 's'}`)
-  if (!lo || lo === hi) return `about ${days(hi || lo)}`
-  if (lo % 7 === 0 && hi % 7 === 0 && lo >= 7) return `${lo / 7}–${hi / 7} weeks`
-  return `${lo}–${hi} days`
+// Selling what is not in stock yet, in the three ways the Sheikh's ruling
+// allows (the deposit pre-order is gone):
+//   salam   "Order ahead": full price paid up front, exact description,
+//           delivered by a definite date, the seller is bound to deliver.
+//   wakala  "We buy it for you": the seller buys it as the customer's agent;
+//           the item money is held in trust, the service fee is the earning.
+//   request "Request this item": no money, no sale until it is in stock.
+export const AHEAD = ['salam', 'wakala', 'request']
+export const isAhead = (p) => AHEAD.includes(p?.fulfilment)
+export const AHEAD_NAME = { salam: 'Order ahead', wakala: 'We buy it for you', request: 'On request' }
+
+const days = (x) => (x % 7 === 0 && x >= 14 ? `${x / 7} weeks` : `${x} day${x === 1 ? '' : 's'}`)
+const addDays = (n, from = new Date()) => { const d = new Date(from); d.setDate(d.getDate() + n); return d }
+const longDate = (d) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+
+// "Friday 26 December": the date an order-ahead item arrives if paid today.
+export function deliverByDate(p, from = new Date()) {
+  const n = Number(p?.salam_days) || 0
+  return n ? longDate(addDays(n, from)) : ''
 }
-export function preorderShort(p) {
-  const w = preorderWait(p)
-  return w ? `Pre-order · arrives in ${w}` : 'Pre-order'
-}
-export function preorderText(p) {
-  const w = preorderWait(p)
-  const dep = Number(p?.preorder_deposit) || 0
-  return [
-    "Pre-order: not in stock yet. The seller orders it from their supplier for you.",
-    w ? `It arrives about ${w.replace(/^about /, '')} after you order.` : '',
-    dep ? `Pay a ${money(dep)} deposit to place the order. You pay the rest, and the sale is complete, when it arrives and you've checked it.` : "You pay, and the sale is complete, when it arrives and you've checked it.",
-  ].filter(Boolean).join(' ')
+export const itemCost = (p) => Math.max(0, (Number(p?.price) || 0) - (Number(p?.wakala_fee) || 0))
+
+export function aheadShort(p) {
+  if (p?.fulfilment === 'salam') return Number(p.salam_days) ? `Order ahead · arrives within ${days(Number(p.salam_days))} of payment` : 'Order ahead'
+  if (p?.fulfilment === 'wakala') return 'We buy it for you'
+  if (p?.fulfilment === 'request') return 'On request · not in stock yet'
+  return ''
 }
 
+export function aheadText(p) {
+  if (p?.fulfilment === 'salam') {
+    const when = deliverByDate(p)
+    return [
+      'Order ahead: the seller does not have it in stock yet and supplies it to you.',
+      'You pay the full price when you order. No deposit.',
+      when ? `Pay today and it is delivered by ${when}. The date is fixed on your receipt when you pay.` : '',
+      'The seller is bound to deliver exactly what is described, even if their supplier fails. If they cannot, you choose to wait or get all your money back.',
+    ].filter(Boolean).join(' ')
+  }
+  if (p?.fulfilment === 'wakala') {
+    const fee = Number(p.wakala_fee) || 0
+    return [
+      'We buy it for you: the seller buys this item on your behalf, as your agent.',
+      `The item money (${money(itemCost(p))}) is yours, held only to buy it. The service fee is ${money(fee)}.`,
+      'If the item costs less, you get the difference back. You see the supplier\'s receipt.',
+    ].join(' ')
+  }
+  if (p?.fulfilment === 'request') return 'Not in stock yet. Tap "Request this item": you pay nothing and nothing is sold. The seller tells you when it arrives, and you decide then.'
+  return ''
+}
+
+// The same facts as short lines, for the buy box and the checkout.
+export function aheadPoints(p) {
+  if (p?.fulfilment === 'salam') {
+    const when = deliverByDate(p)
+    return [
+      'Pay the full price when you order. No deposit.',
+      when ? `Delivered by ${when} if you pay today.` : 'Delivered by a fixed date, set when you pay.',
+      'Exactly as described, or your money back in full.',
+    ]
+  }
+  if (p?.fulfilment === 'wakala') {
+    return [
+      `Item money ${money(itemCost(p))}: held for you, only to buy it.`,
+      `Service fee ${money(Number(p.wakala_fee) || 0)}: the seller's payment for buying it.`,
+      'You see the receipt. If it costs less, you get the difference back.',
+    ]
+  }
+  if (p?.fulfilment === 'request') return ['Request it: you pay nothing and nothing is sold.', 'The seller tells you when it arrives, and you decide then.']
+  return []
+}
+
+// Kept for older callers: the deposit pre-order no longer exists.
+export const preorderWait = () => ''
+export const preorderShort = aheadShort
+export const preorderText = aheadText
+
 export function howText(p) {
-  if (p.fulfilment === 'pre_order') return preorderText(p)
+  if (isAhead(p)) return aheadText(p)
   if (p.fulfilment === 'service') {
     const lead = Number(p.lead_time_days) || 0
     return [p.duration_text, LOCATION_TEXT[p.service_location], lead ? `Book ${lead} day${lead > 1 ? 's' : ''} ahead` : 'Book for today or later', `Available ${daysText(p.order_days)}`].filter(Boolean).join('. ')

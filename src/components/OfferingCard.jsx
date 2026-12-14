@@ -1,4 +1,4 @@
-import { preorderWait } from '../lib/madeToOrder'
+import { AHEAD_NAME, aheadShort, isAhead } from '../lib/madeToOrder'
 import { Link, useNavigate } from 'react-router-dom'
 import { money } from '../lib/format'
 import { Stars } from './ui'
@@ -49,7 +49,7 @@ const typeWord = (p) =>
       : p.offering_type === 'event' ? 'Event'
         : p.fulfilment === 'service' ? 'Service'
           : p.fulfilment === 'made_to_order' ? 'Made to order'
-            : p.fulfilment === 'pre_order' ? 'Pre-order'
+            : isAhead(p) ? AHEAD_NAME[p.fulfilment]
               : null
 
 function Media({ p, badge, badgeTone = 'deal' }) {
@@ -116,20 +116,21 @@ export default function OfferingCard({ p, deal, inStore }) {
       ? <Chip icon={<Icon.clock />}>{p.duration_text ? `Booking: ${p.duration_text.toLowerCase()}` : 'By appointment'}</Chip>
       : event
         ? <Chip icon={<Icon.calendar />}>{p.page?.schedule?.[0]?.hours || 'See dates'}</Chip>
-        : p.fulfilment === 'pre_order'
-          ? <Chip icon={<Icon.clock />}>{preorderWait(p) ? `Pre-order · ${preorderWait(p).replace(/^about /, '')}` : 'Pre-order'}</Chip>
+        : isAhead(p)
+          ? <Chip icon={<Icon.clock />}>{AHEAD_NAME[p.fulfilment]}</Chip>
         : p.fulfilment === 'made_to_order'
           ? <Chip icon={<Icon.clock />}>{p.lead_time_days ? `${p.lead_time_days} day${p.lead_time_days > 1 ? 's' : ''} ahead` : 'Made to order'}</Chip>
           : out
             ? <Chip tone="bad" icon={<Icon.info />}>Out of stock</Chip>
             : <Chip tone="ok" icon={<Icon.check />}>In stock</Chip>
 
-  const buyable = !service && !course && !event && !out && p.sales_model !== 'enquire' && p.sales_model !== 'negotiate' && !Number(p.package_count)
+  const buyable = !service && !course && !event && !out && p.fulfilment !== 'request' && p.sales_model !== 'enquire' && p.sales_model !== 'negotiate' && !Number(p.package_count)
   const actionWord = service ? 'Book now'
     : course ? 'Enrol'
       : event ? 'Book'
         : p.sales_model === 'negotiate' || p.sales_model === 'enquire' ? 'Make enquiry'
-          : buyable ? 'Add to cart' : 'View details'
+          : p.fulfilment === 'request' ? 'Request this item'
+            : buyable ? 'Add to cart' : 'View details'
 
   return (
     <Link to={to} className="oc">
@@ -139,7 +140,7 @@ export default function OfferingCard({ p, deal, inStore }) {
         {desc && <span className="oc-desc">{desc}</span>}
         {p.rating ? <span className="oc-rating"><Stars n={p.rating} /><em>{p.review_count}</em></span> : null}
         <span className="oc-row"><Price value={p.price} was={save > 0 ? p.normal_price : null} />{chip}</span>
-        {p.fulfilment === 'pre_order' && <span className="oc-preorder">{preorderWait(p) ? `Pre-order · arrives in ${preorderWait(p).replace(/^about /, '')}` : 'Pre-order'}</span>}
+        {isAhead(p) && <span className="oc-preorder">{aheadShort(p)}</span>}
         <Seller p={p} verifying={settings?.verification_on === 'on'} />
         <button type="button" className="oc-action-btn"
           onClick={(e) => {

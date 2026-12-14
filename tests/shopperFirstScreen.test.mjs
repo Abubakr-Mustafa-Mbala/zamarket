@@ -47,7 +47,7 @@ test('product cards fill their frame instead of letterboxing', () => {
 })
 
 test('the buy bar still carries the price and both ways to buy', () => {
-  const bar = page.slice(page.indexOf('className="mobile-buybar"'), page.indexOf('className="mobile-buybar"') + 400)
+  const bar = page.slice(page.indexOf('className="mobile-buybar"'), page.indexOf('className="mobile-buybar"') + 600)
   assert.match(bar, /<Price value=\{p\.price\} \/>/)
   assert.match(bar, /onClick=\{addToCart\}/)
   assert.match(bar, /onClick=\{buyNow\}/)

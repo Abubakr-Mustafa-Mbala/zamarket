@@ -1,4 +1,4 @@
-import { preorderShort } from './madeToOrder.js'
+import { aheadShort, isAhead } from './madeToOrder.js'
 import { brandLockup } from './posterKit'
 // One tap turns a product — or a whole shop — into a picture ready for WhatsApp,
 // Facebook or TikTok: the photo, the price, and the link to buy.
@@ -183,8 +183,8 @@ export async function productCard({ product, link, sellerName }) {
     ? 'Book online · confirmed by phone first'
     : product.fulfilment === 'made_to_order'
       ? 'Made to order · delivered in Lusaka'
-      : product.fulfilment === 'pre_order'
-        ? preorderShort(product)
+      : isAhead(product)
+        ? aheadShort(product)
       : 'Delivered in Lusaka · confirmed by phone first'
   ctx.fillText(line, 64, afterName + 140)
 

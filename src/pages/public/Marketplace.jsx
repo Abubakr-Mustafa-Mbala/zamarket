@@ -16,7 +16,9 @@ import ErrorBoundary from '../../components/ErrorBoundary'
 import BrandMark from '../../components/BrandMark'
 import JournalHighlights from '../../components/JournalHighlights'
 import { offerCopy, useCountdown, DEAL_TYPES, CONDITION_TYPES } from '../../lib/offers'
-import { howText, preorderShort, preorderText } from '../../lib/madeToOrder'
+import { howText, aheadPoints, isAhead } from '../../lib/madeToOrder'
+import RequestItem from '../../components/RequestItem'
+const AHEAD_TITLE = { salam: 'Order ahead · not in stock yet', wakala: 'We buy it for you', request: 'On request · not in stock yet' }
 import { iconFor } from '../../lib/categories'
 import { useDepartments, useShopInfo, isFood } from '../../lib/departments'
 import { payLine } from '../../lib/paymentWords'
@@ -1204,7 +1206,8 @@ export function ProductPage() {
 
   const seo = productSeo(p)
   const scheduled = ['made_to_order', 'service'].includes(p.fulfilment)
-  const preorder = p.fulfilment === 'pre_order'
+  const preorder = isAhead(p)
+  const onRequest = p.fulfilment === 'request'
   const out = isOut(p)
   const opts = Array.isArray(p.options) ? p.options.filter((o) => o?.name && o?.choices?.length) : []
   const missing = opts.find((o) => !choices[o.name])
@@ -1213,13 +1216,13 @@ export function ProductPage() {
   const deals = offers.filter((o) => DEAL_TYPES.includes(o.type))
   const conditions = offers.filter((o) => CONDITION_TYPES.includes(o.type))
   const save = p.normal_price && Number(p.normal_price) > Number(p.price) ? Number(p.normal_price) - Number(p.price) : 0
-  const cta = p.fulfilment === 'service' ? 'Book now' : p.fulfilment === 'made_to_order' ? 'Order now' : preorder ? 'Pre-order now' : 'Buy now'
+  const cta = p.fulfilment === 'service' ? 'Book now' : p.fulfilment === 'made_to_order' ? 'Order now' : p.fulfilment === 'salam' ? 'Order ahead' : p.fulfilment === 'wakala' ? 'Ask us to buy it' : 'Buy now'
   const addToCart = guard(() => { add(p, qty, condition, { choices, note }); trackAddToCart(p, qty); toast('Added to cart') })
   const buyNow = guard(() => { add(p, qty, condition, { choices, note }); nav('/cart') })
   const more = (catalogue?.products || []).filter((x) => x.id !== p.id
     && isFood(x.category) === isFood(p.category)
     && (p.vendor_id ? x.vendor_id === p.vendor_id : x.category === p.category)).slice(0, 10)
-  const availability = out ? 'Out of stock' : preorder ? preorderShort(p) : scheduled ? howText(p) : p.owner_type === 'founder' && p.stock_available <= 5 ? `Only ${p.stock_available} left in stock` : 'In stock'
+  const availability = out ? 'Out of stock' : preorder ? AHEAD_TITLE[p.fulfilment] : scheduled ? howText(p) : p.owner_type === 'founder' && p.stock_available <= 5 ? `Only ${p.stock_available} left in stock` : 'In stock'
   const deliveryLine = shop.deliveryIncluded ? 'Free delivery in Lusaka District. Other areas confirmed by phone.' : `Delivery in Lusaka District from ${money(shop.localFee)}. Other areas confirmed by phone.`
 
   const buyBox = (
@@ -1227,12 +1230,13 @@ export function ProductPage() {
       <Price value={p.price} size="lg" />
       {save > 0 && <div className="bb-save">Was <s>{money(p.normal_price)}</s>. You save {money(save)}</div>}
       <div className={`bb-avail ${out ? 'out' : ''}`}>{availability}</div>
-      {preorder && <div className="bb-line bb-preorder">{preorderText(p)} We call you to confirm before anything is paid.</div>}
+      {preorder && <ul className="bb-points">{aheadPoints(p).map((t) => <li key={t}>{t}</li>)}</ul>}
+      {p.fulfilment === 'salam' && p.salam_spec && <div className="bb-line bb-spec"><b>Exactly what you get:</b> {p.salam_spec}</div>}
       {!scheduled && !preorder && !out && <div className={`bb-line ${shop.deliveryIncluded ? 'ok strong' : ''}`}>{deliveryLine}</div>}
       {!preorder && <div className="bb-line">{payLine(p, shop.settings || {})}</div>}
       {p.fulfilment === 'service' && <div className="bb-line">Pick your date{p.time_slots?.length ? ' and time' : ''} at checkout.</div>}
       {p.fulfilment === 'made_to_order' && <div className="bb-line">Choose the date you need it at checkout.</div>}
-      {out ? (
+      {onRequest ? <RequestItem product={p} /> : out ? (
         <button className="btn primary block" onClick={() => setNotify(true)}>Tell me when it's back</button>
       ) : (
         <>
@@ -1268,7 +1272,7 @@ export function ProductPage() {
       </Suspense>
       {p.vendor_slug && <TrustPanel slug={p.vendor_slug} compact />}
       <div className="bb-meta">
-        <div><span>Payment</span><span>After we confirm by phone</span></div>
+        <div><span>Payment</span><span>{p.fulfilment === 'salam' ? 'In full, before the seller orders it' : p.fulfilment === 'request' ? 'Nothing until it is in stock' : 'After we confirm by phone'}</span></div>
         <div><span>{p.offering_type === 'vehicle' && !p.vendor_name ? 'Listed by' : 'Sold by'}</span><span>{p.vendor_name ? <Link to={`/${p.vendor_slug}`}>{p.vendor_name}</Link> : p.offering_type === 'vehicle' ? 'ZaMarket Motors, for the owner' : 'ZaMarket'}</span></div>
       </div>
     </div>
@@ -1371,8 +1375,9 @@ export function ProductPage() {
       {!out && (
         <div className="mobile-buybar">
           <Price value={p.price} />
-          <button className="btn primary" onClick={addToCart}>Add to cart</button>
-          <button className="btn buy" onClick={buyNow}>{cta}</button>
+          {onRequest
+            ? <button className="btn buy" onClick={() => { window.dispatchEvent(new Event('zm-request')); document.getElementById('request')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }}>Request this item</button>
+            : <><button className="btn primary" onClick={addToCart}>Add to cart</button><button className="btn buy" onClick={buyNow}>{cta}</button></>}
         </div>
       )}
       {notify && <NotifyModal product={p} onClose={() => setNotify(false)} />}

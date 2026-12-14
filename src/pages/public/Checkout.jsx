@@ -6,7 +6,7 @@ import { useCart } from '../../lib/cart'
 import { money, date, datetime } from '../../lib/format'
 import { Field, Input, Select, Textarea, useToast, Loading } from '../../components/ui'
 import { offerCopy, CHECKOUT_TYPES } from '../../lib/offers'
-import { dateRules, checkDate, daysText, niceDate, LOCATION_TEXT, preorderText, preorderShort } from '../../lib/madeToOrder'
+import { dateRules, checkDate, daysText, niceDate, LOCATION_TEXT, aheadPoints, aheadShort, isAhead, deliverByDate, itemCost } from '../../lib/madeToOrder'
 import { useShopInfo } from '../../lib/departments'
 import { trackBeginCheckout, trackPurchase } from '../../lib/analytics'
 import { useAuth } from '../../lib/auth'
@@ -58,7 +58,8 @@ function CartLine({ it, setQty, onRemove }) {
         {it.image ? <img className="cart-thumb" src={it.image} alt="" /> : <span className="cart-thumb" aria-hidden="true" />}
         <div className="cart-line-text">
           <div className="strong">{it.name}</div>
-          {it.fulfilment === 'pre_order' && <div className="small co-preorder-tag">{preorderShort(it)}</div>}
+          {isAhead(it) && <div className="small co-preorder-tag">{aheadShort(it)}</div>}
+          {it.fulfilment === 'request' && <div className="small bad">Not in stock yet: remove it and use "Request this item" on its page.</div>}
           {it.offer_name && <div className="offer-tag" style={{ marginTop: 2 }}>{it.offer_name}</div>}
           {it.choices && Object.entries(it.choices).map(([k, v]) => <div key={k} className="small">{k}: <span className="strong">{v}</span></div>)}
           {it.note && <div className="small">“{it.note}”</div>}
@@ -261,6 +262,7 @@ export function Checkout() {
   // If placing the order fails, the reason is kept for the team (in Leads)
   // and the customer can send the same order on WhatsApp in one tap.
   const [failed, setFailed] = useState('')
+  const [agent, setAgent] = useState({})
   const [f, setF] = useState({ full_name: '', phone: '', email: '', province_id: '', district_id: '', area: '', address: '', instructions: '' })
   // Most orders are in Lusaka, so Lusaka is filled in to start with; anyone
   // elsewhere just changes it.
@@ -312,6 +314,9 @@ export function Checkout() {
   const discount = coupon.applied?.discount || 0
   const fee = needsDelivery && local && !shop.deliveryIncluded ? (freeDelivery ? 0 : (localFee ?? 0)) : 0
   const deposit = items.find((i) => i.offer_type === 'payment_plan')
+  const salamLines = items.filter((i) => i.fulfilment === 'salam')
+  const wakalaLines = items.filter((i) => i.fulfilment === 'wakala')
+  const requestLines = items.filter((i) => i.fulfilment === 'request')
 
   // Sent once when the checkout is opened with something in the basket. The
   // gap between this and the purchase event is the abandonment rate, which is
@@ -386,18 +391,34 @@ export function Checkout() {
           {items.map((i) => (
             <div key={i.key} className="co-line">
               {i.image ? <img src={i.image} alt="" /> : <span className="co-line-ph" aria-hidden="true" />}
-              <span>{i.qty} × {i.name}{i.fulfilment === 'pre_order' && <em className="co-line-pre"> · {preorderShort(i)}</em>}</span>
+              <span>{i.qty} × {i.name}{isAhead(i) && <em className="co-line-pre"> · {aheadShort(i)}</em>}</span>
               <span className="money">{money(i.qty * i.price)}</span>
             </div>
           ))}
         </div>
       </details>
-      {items.filter((l) => l.fulfilment === 'pre_order').map((l) => (
+      {items.filter((l) => l.fulfilment === 'salam').map((l) => (
         <div key={l.key || l.product_id} className="co-preorder">
-          <strong>{l.name}: {preorderShort(l)}</strong>
-          <span>{preorderText(l)}</span>
+          <strong>{l.name}: order ahead</strong>
+          <ul className="bb-points">{aheadPoints(l).map((t) => <li key={t}>{t}</li>)}</ul>
+          {l.salam_spec && <span className="co-spec"><b>Exactly what you get:</b> {l.salam_spec}</span>}
         </div>
       ))}
+      {wakalaLines.map((l) => (
+        <div key={l.key || l.product_id} className="co-preorder">
+          <strong>{l.name}: we buy it for you</strong>
+          <span className="co-breakdown">Item money, held for you: <b>{money(itemCost(l) * l.qty)}</b> · Service fee: <b>{money((Number(l.wakala_fee) || 0) * l.qty)}</b></span>
+          <span className="small muted">You see the supplier's receipt. If it costs less, you get the difference back.</span>
+          <label className="co-agree"><input type="checkbox" checked={!!agent[l.key]} onChange={(e) => setAgent((a) => ({ ...a, [l.key]: e.target.checked }))} required />
+            <span>I appoint {l.vendor_name || 'the seller'} to buy this item for me as my agent, with the item money held for me and the service fee as their payment.</span></label>
+        </div>
+      ))}
+      {requestLines.length > 0 && (
+        <div className="co-preorder co-blocked" role="alert">
+          <strong>Not in stock yet</strong>
+          <span>{requestLines.map((l) => l.name).join(', ')} {requestLines.length > 1 ? 'are' : 'is'} not in stock, so {requestLines.length > 1 ? 'they' : 'it'} can't be ordered yet. Remove {requestLines.length > 1 ? 'them' : 'it'} from the cart and tap "Request this item" on the product page: the seller tells you when it arrives.</span>
+        </div>
+      )}
       <p className="co-required-note">Boxes marked <b style={{ color: '#FF453A' }}>*</b> must be filled in.</p>
       <div className="card form-grid">
         <Field label="Full name" span><Input value={f.full_name} onChange={set('full_name')} required autoComplete="name" placeholder="Your first and last name" /></Field>
@@ -462,8 +483,11 @@ export function Checkout() {
       {needsDelivery && !shop.deliveryIncluded && f.district_id && !local && (
         <div className="card flat small">You're outside our standard Lusaka delivery area. Place the order anyway. We'll call to confirm whether we can deliver and what it will cost before you pay anything.</div>
       )}
-      <p className="small muted">You pay nothing now. We call or WhatsApp you to confirm the total, including delivery, before anything is paid.</p>
-      <button className="btn primary block co-place" disabled={busy || (rules && rules.allowed.length === 0)}>
+      <p className="small muted">
+        You pay nothing now. We call or WhatsApp you to confirm the total, including delivery, before anything is paid.
+        {salamLines.length > 0 && ` Order-ahead items are paid in full by mobile money when we confirm, and the seller orders only after that. The delivery date is fixed on the day you pay${salamLines.length === 1 && deliverByDate(salamLines[0]) ? ` (pay today: ${deliverByDate(salamLines[0])})` : ''}.`}
+      </p>
+      <button className="btn primary block co-place" disabled={busy || requestLines.length > 0 || (rules && rules.allowed.length === 0)}>
         {busy ? <><span className="btn-spin" aria-hidden="true" /> Placing order…</> : `Place order · ${money(Math.max(subtotal - discount, 0) + fee)}`}
       </button>
       {failed && (

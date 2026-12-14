@@ -1,4 +1,4 @@
-import { preorderWait } from '../../lib/madeToOrder'
+import { isAhead } from '../../lib/madeToOrder'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { THEMES, themeVars } from '../../lib/storeTheme'
@@ -182,13 +182,10 @@ export default function VendorStorefront({
     requestAnimationFrame(() => document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
   if (!store || typeof renderProduct !== 'function') return null
-  // Ready items first; pre-order items in their own section, so buyers know
-  // which ones they must wait for.
-  const ready = shown.filter((p) => p.fulfilment !== 'pre_order')
-  const preorders = shown.filter((p) => p.fulfilment === 'pre_order')
-  const lows = preorders.map((p) => Number(p.preorder_days_min) || Number(p.preorder_days_max) || 0).filter(Boolean)
-  const highs = preorders.map((p) => Number(p.preorder_days_max) || 0).filter(Boolean)
-  const preorderRange = highs.length ? preorderWait({ preorder_days_min: Math.min(...lows), preorder_days_max: Math.max(...highs) }).replace(/^about /, '') : ''
+  // Items in stock first; items not in stock yet (order ahead, bought for
+  // you, or on request) in their own section, so buyers know which ones wait.
+  const ready = shown.filter((p) => !isAhead(p))
+  const preorders = shown.filter((p) => isAhead(p))
   return (
     <div className="zsv" style={storefrontVars(store)} data-testid="vendor-storefront">
       <nav className="zsv-crumbs" aria-label="Breadcrumb">
@@ -219,10 +216,10 @@ export default function VendorStorefront({
       {productList.length > 0 && preorders.length > 0 && (
         <section className="zsv-section zsv-products-section zsv-preorders" aria-labelledby="zsv-preorders-title">
           <div className="zsv-title">
-            <h2 id="zsv-preorders-title">{ready.length ? 'Pre-order' : (categoryName ? `${categoryName}: pre-order only` : 'Pre-order only')}</h2>
+            <h2 id="zsv-preorders-title">{ready.length ? 'Not in stock yet' : (categoryName ? `${categoryName}: not in stock yet` : 'Not in stock yet')}</h2>
             <span className="zsv-count">{preorders.length} {preorders.length === 1 ? 'item' : 'items'}</span>
           </div>
-          <p className="zsv-preorder-note">Not in stock yet: the seller orders these in for you.{preorderRange ? ` Most arrive in ${preorderRange}.` : ''} The wait and any deposit are shown on each item.</p>
+          <p className="zsv-preorder-note">Each item says how it works: order ahead (pay in full, delivered by a fixed date), bought for you as your agent, or request it and pay nothing until it arrives.</p>
           <div className="zsv-grid">{preorders.map((p) => <Fragment key={p.id}>{renderProduct(p)}</Fragment>)}</div>
         </section>
       )}

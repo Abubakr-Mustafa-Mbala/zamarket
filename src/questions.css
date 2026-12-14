@@ -113,3 +113,22 @@
 .qx-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .qx-hide { margin-left: auto; }
 @media (max-width: 700px) { .qx-grid { grid-template-columns: 1fr; } .qx-hide { margin-left: 0; } }
+
+/* Request this item, order-ahead details at checkout */
+.rq { display: grid; gap: 10px; }
+.rq-count { margin: 0; font-size: .84rem; font-weight: 600; color: var(--ink); }
+.rq-form { display: grid; gap: 10px; }
+.rq-form label { display: grid; gap: 5px; font-size: .8rem; font-weight: 600; }
+.rq-form label i { font-style: normal; font-weight: 400; color: var(--muted); }
+.rq-form input { width: 100%; box-sizing: border-box; border-radius: 10px; padding: 10px 12px; font: 400 .92rem/1.4 inherit; }
+.rq-two { display: grid; grid-template-columns: 1fr 110px; gap: 8px; }
+.rq-note { margin: 0; font-size: .8rem; color: var(--muted); line-height: 1.4; }
+.rq-err { margin: 0; color: #ff6b6b; font-size: .82rem; }
+.rq-done { padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 12px; font-size: .86rem; line-height: 1.45; }
+.rq-done span { color: var(--muted); }
+.bb-spec, .co-spec, .co-breakdown { font-size: .86rem; line-height: 1.45; }
+.co-agree { display: flex; gap: 8px; align-items: flex-start; font-size: .84rem; line-height: 1.4; margin-top: 6px; }
+.co-agree input { margin-top: 3px; flex: 0 0 auto; }
+.co-blocked { border-color: #ff6b6b !important; }
+.bb-points { margin: 2px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: .88rem; line-height: 1.4; }
+.bb-points li::marker { color: var(--muted); }

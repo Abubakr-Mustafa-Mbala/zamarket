@@ -63,6 +63,7 @@ const Motors = lazy(() => import('./pages/public/Motors'))
 const LunchPage = lazy(() => import('./pages/public/Lunch'))
 const LunchIndex = named(() => import('./pages/public/Lunch'), 'LunchIndex')
 const LunchDeals = lazy(() => import('./pages/shared/LunchDeals'))
+const ItemRequests = lazy(() => import('./pages/shared/ItemRequests'))
 const HowItWorks = lazy(() => import('./pages/public/HowItWorks'))
 const Protection = lazy(() => import('./pages/public/Protection'))
 const AffiliateRecruitment = lazy(() => import('./pages/public/AffiliateRecruitment'))
@@ -253,6 +254,7 @@ export default function App() {
         <Route path="lunch" element={<LunchDeals />} />
         <Route path="customers" element={<Customers />} />
         <Route path="deliveries" element={<Deliveries />} />
+        <Route path="item-requests" element={<ItemRequests />} />
         <Route path="inventory" element={<Inventory />} />
         <Route path="purchases" element={<Purchases />} />
         <Route path="suppliers" element={<Suppliers />} />
@@ -301,6 +303,7 @@ export default function App() {
         <Route path="vehicles/:id" element={<VehicleEditor />} />
         <Route path="lunch" element={<LunchDeals />} />
         <Route path="earnings" element={<VendorEarnings />} />
+        <Route path="item-requests" element={<ItemRequests vendor />} />
         <Route path="marketing" element={<VendorMarketing />} />
         <Route path="coupons" element={<VendorCoupons />} />
       </Route>
