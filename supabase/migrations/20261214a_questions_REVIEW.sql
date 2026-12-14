@@ -39,7 +39,7 @@ create policy questions_staff on questions for all using (is_staff()) with check
 create or replace view public_questions as
 select q.slug, coalesce(q.public_question, q.asked) as question, q.answer, q.topic, q.video_url,
        q.published_at, q.created_at as asked_at, p.slug as product_slug, p.name as product_name
-  from questions q left join products p on p.id = q.product_id and p.status = 'active'
+  from questions q left join products p on p.id = q.product_id and p.status in ('published', 'out_of_stock')
  where q.status = 'published' and q.slug is not null and coalesce(q.answer, '') <> '';
 grant select on public_questions to anon, authenticated;
 
