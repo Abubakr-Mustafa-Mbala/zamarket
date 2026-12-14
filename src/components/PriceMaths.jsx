@@ -74,3 +74,39 @@ export default function PriceMaths({ take }) {
     </div>
   )
 }
+
+// The same, for "We buy it for you": the seller types the item cost and the
+// fee they keep; the database works out the service fee the customer pays.
+// The item money passes straight through, so only the fee is shared.
+export function WakalaMaths({ cost, take, vendorId }) {
+  const [p, setP] = useState(null)
+  const c = Number(cost || 0)
+  const t = Number(take || 0)
+  useEffect(() => {
+    if (!(c > 0)) { setP(null); return }
+    let alive = true
+    const h = setTimeout(() => {
+      supabase.rpc('wakala_preview', { p_cost: c, p_take: t, p_vendor: vendorId || null })
+        .then(({ data, error }) => { if (alive && !error) setP(data) })
+        .catch(() => {})
+    }, 250)
+    return () => { alive = false; clearTimeout(h) }
+  }, [c, t, vendorId])
+
+  if (!(c > 0)) return <p className="tiny muted pm-hint">Type the item cost and your fee and we will show you the rest.</p>
+  if (!p) return <p className="tiny muted pm-hint">Working it out…</p>
+  if (!(t > 0)) return <p className="tiny muted pm-hint">Now type the fee you keep for buying it. The smallest service fee for this item is {money(p.minimum)}.</p>
+  return (
+    <div className="price-maths">
+      <div className="pm-row"><span>Item money (the customer's, only to buy it)</span><span>{money(p.cost)}</span></div>
+      <div className="pm-row"><span>Service fee the customer pays</span><span>{money(p.fee)}</span></div>
+      <div className="pm-row lead"><span>The customer pays, delivered free</span><strong>{money(p.price)}</strong></div>
+      <div className="pm-row"><span>ZaMarket's share of the fee</span><span>− {money(p.share)}</span></div>
+      {Number(p.fund) > 0 && <div className="pm-row"><span>Set aside for delivery</span><span>− {money(p.fund)}</span></div>}
+      <div className="pm-row total"><span>You receive (item money + your fee)</span><strong>{money(p.receives)}</strong></div>
+      {p.below_minimum
+        ? <p className="tiny" style={{ color: 'var(--warn)' }}>The service fee must be at least {money(p.minimum)} for an item of this cost. Raise your fee.</p>
+        : <p className="tiny muted">Use the item money only to buy the item, and keep the supplier's receipt. If it costs less, the difference goes back to the customer.</p>}
+    </div>
+  )
+}

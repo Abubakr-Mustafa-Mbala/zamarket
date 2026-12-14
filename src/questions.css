@@ -132,3 +132,8 @@
 .co-blocked { border-color: #ff6b6b !important; }
 .bb-points { margin: 2px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: .88rem; line-height: 1.4; }
 .bb-points li::marker { color: var(--muted); }
+
+/* "Which one do I choose?" in the product editor */
+.how-pick { border: 1px solid var(--border, #2c2c2e); border-radius: 10px; padding: 8px 12px; }
+.how-pick summary { cursor: pointer; font-weight: 600; }
+.how-pick ul { margin: 8px 0 4px; padding-left: 18px; display: grid; gap: 4px; }

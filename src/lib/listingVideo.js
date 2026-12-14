@@ -1,4 +1,4 @@
-import { AHEAD_NAME } from './madeToOrder.js'
+import { aheadVideo } from './madeToOrder.js'
 import { load, qrImage, brandMark } from './posterKit'
 import { cleanTiers } from './lunch'
 import { finishVideo, videoSeconds } from './videoFinish'
@@ -47,18 +47,19 @@ export function videoScript(item, kind = 'product', link = '') {
   const points = (item.benefits || []).map((x) => String(x || '').replace(/^[\s\u2022*\u00b7\u2013\u2014-]+/, '').trim()).filter(Boolean).slice(0, 6)
   const lines = sentences(item.description).filter((x) => !points.some((p) => p.toLowerCase() === x.toLowerCase())).slice(0, Math.max(1, 4 - Math.min(points.length, 3)))
   const opts = (Array.isArray(item.options) ? item.options : []).filter((o) => o?.name && o?.choices?.length).slice(0, 2)
-  slides.push({ kicker: item.vendor_name || 'On ZaMarket', line: item.name, sub: [price, was ? `was ${was}` : ''].filter(Boolean).join(' · '), say: `${item.name}${item.vendor_name ? ` from ${item.vendor_name}` : ''}.${price ? ` ${price}.` : ''}` })
+  // Sold before it is in stock: say how, clearly and early, before anything else.
+  const ahead = aheadVideo(item)
+  const priceSub = item.fulfilment === 'request' ? (price ? `About ${price}` : '') : [price, was ? `was ${was}` : ''].filter(Boolean).join(' · ')
+  slides.push({ kicker: item.vendor_name || 'On ZaMarket', line: item.name, sub: priceSub, say: `${item.name}${item.vendor_name ? ` from ${item.vendor_name}` : ''}.${price && item.fulfilment !== 'request' ? ` ${price}.` : ''}` })
+  if (ahead) slides.push({ kicker: ahead.kicker, line: ahead.line, sub: ahead.sub, say: ahead.say })
   points.forEach((x, i) => slides.push({ kicker: i === 0 ? 'Why people love it' : '', line: shortLine(x), sub: '', say: `${x.replace(/[.!]+$/, '')}.` }))
   lines.forEach((x, i) => slides.push({ kicker: i === 0 ? 'About it' : '', line: shortLine(x), sub: '', say: `${x}.` }))
   opts.forEach((o) => slides.push({ kicker: `Choose your ${String(o.name).toLowerCase()}`, line: o.choices.slice(0, 5).map((c) => (typeof c === 'string' ? c : c?.label || c?.name || '')).filter(Boolean).join(' · '), sub: '', say: `Choose your ${String(o.name).toLowerCase()}.` }))
-  if (item.fulfilment === 'salam') { const d = Number(item.salam_days) || 0; slides.push({ kicker: AHEAD_NAME.salam, line: 'Pay in full, delivered by a fixed date', sub: d ? `Within ${d} days of payment` : '', say: `Order it ahead${d ? `, delivered within ${d} days of payment` : ''}.` }) }
-  if (item.fulfilment === 'wakala') slides.push({ kicker: AHEAD_NAME.wakala, line: 'Bought for you as your agent', sub: 'Item money held for you, plus a service fee', say: 'We buy it for you.' })
-  if (item.fulfilment === 'request') slides.push({ kicker: AHEAD_NAME.request, line: 'Not in stock yet', sub: 'Request it and pay nothing until it arrives', say: 'Request it, and pay nothing until it arrives.' })
   if (item.fulfilment === 'made_to_order') slides.push({ kicker: 'Made for you', line: 'Made to order', sub: item.lead_time_days ? `Ready in ${item.lead_time_days} day${item.lead_time_days > 1 ? 's' : ''}` : '', say: `It is made to order${item.lead_time_days ? `, ready in ${item.lead_time_days} day${item.lead_time_days > 1 ? 's' : ''}` : ''}.` })
   if (Number(item.review_count) > 0 && Number(item.rating) > 0) slides.push({ kicker: 'Reviews', line: `Rated ${Number(item.rating).toFixed(1)} out of 5`, sub: `${item.review_count} review${item.review_count > 1 ? 's' : ''} on ZaMarket`, say: `Rated ${Number(item.rating).toFixed(1)} out of 5 by customers on ZaMarket.` })
   slides.push({ kicker: 'On ZaMarket', line: 'Delivered in Lusaka', sub: item.vendor_name ? `From ${item.vendor_name}` : '', say: '' })
   const voice = slides.map((x) => x.say).filter(Boolean).join(' ')
-  return withEnd({ cta: 'See it and order on ZaMarket', foot: 'Delivered in Lusaka', title: item.name, price }, finish(slides, photos, voice, captionFor(item.name, price, '', [...points, ...lines].slice(0, 5), link, ['#ZaMarket', '#Lusaka', '#ShopLocal']), 13))
+  return withEnd({ cta: ahead?.cta || 'See it and order on ZaMarket', foot: 'Delivered in Lusaka', title: item.name, price: item.fulfilment === 'request' ? '' : price }, finish(slides, photos, voice, captionFor(item.name, item.fulfilment === 'request' ? '' : price, '', [...(ahead?.caption || []), ...points, ...lines].slice(0, ahead ? 6 : 5), link, ['#ZaMarket', '#Lusaka', '#ShopLocal']), 13))
 }
 
 // Plain, short sentences from a description (no line over 80 characters).
@@ -285,6 +286,9 @@ export function closingLine(kind, slides = [], { freeDelivery = false } = {}) {
   if (kind === 'vehicle') return 'Interested? Message us on zamarket dot shop to ask anything or to book a viewing.'
   if (kind === 'lunch') return 'Your first lunch is a minute away. Book it on zamarket dot shop.'
   const where = freeDelivery ? 'with free delivery in Lusaka' : 'delivered in Lusaka'
+  if (/Request it for free/.test(said)) return 'Request it free on zamarket dot shop, and we tell you when it arrives.'
+  if (/order it ahead/i.test(said)) return `Order it ahead on zamarket dot shop, ${where}.`
+  if (/We buy it for you/.test(said)) return `Ask for it on zamarket dot shop, ${where}.`
   if (/kwacha|\bK\s?\d|price/i.test(said)) return `Order it on zamarket dot shop, ${where}.`
   return `See the price and order on zamarket dot shop, ${where}.`
 }

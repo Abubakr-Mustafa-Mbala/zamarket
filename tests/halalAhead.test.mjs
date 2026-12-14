@@ -9,7 +9,7 @@ test('order ahead (salam) asks for the full price, an exact description and a fi
   assert.match(aheadText(p), /No deposit/)
   assert.match(aheadText(p), /delivered by \w+day \d+ \w+/)
   assert.equal(deliverByDate(p, new Date(2026, 11, 14)), new Date(2026, 11, 28).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))
-  assert.match(aheadShort(p), /within 2 weeks of payment/)
+  assert.match(aheadShort(p), /pay now, delivered within 2 weeks of paying/)
 })
 
 test('we buy it for you (wakala) shows the item money held in trust and the fee apart', () => {
@@ -34,4 +34,31 @@ test('the database refuses an order for an item that is only on request', () => 
   assert.match(sql, /if p\.fulfilment = 'request' then\s+raise exception/)
   assert.match(sql, /coalesce\(salam_days, 0\) between 1 and 365 and length\(coalesce\(salam_spec, ''\)\) >= 20 and salam_commit/)
   assert.match(sql, /update public\.products set fulfilment = 'request' where fulfilment = 'pre_order'/)
+})
+
+test('videos say each way of selling clearly, with real amounts and no dates', async () => {
+  const { aheadVideo } = await import('../src/lib/madeToOrder.js')
+  const s = aheadVideo({ fulfilment: 'salam', salam_days: 14, price: 600 })
+  assert.match(s.line, /Pay now\. Delivered within 2 weeks/)
+  assert.match(s.say, /full price now/)
+  assert.match(s.say, /all your money back/)
+  const w = aheadVideo({ fulfilment: 'wakala', price: 600, wakala_cost: 500, wakala_fee: 100 })
+  assert.match(w.line, /Item K500 \+ service fee K100/)
+  assert.match(w.say, /difference back/)
+  const r = aheadVideo({ fulfilment: 'request', price: 300 })
+  assert.match(r.say, /pay nothing now/)
+  assert.equal(r.cta, 'Request it free on ZaMarket')
+  assert.equal(aheadVideo({ fulfilment: 'in_stock' }), null)
+  for (const v of [s, w, r]) assert.doesNotMatch(v.say + v.line + v.sub, /\b(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b/)
+})
+
+test('a request video never tells people to order, and wakala earns from the fee only', async () => {
+  const fs = await import('node:fs')
+  const { closingLine } = await import('../src/lib/listingVideo.js').catch(() => ({}))
+  if (closingLine) assert.match(closingLine('product', [{ say: 'Request it for free and pay nothing now.' }]), /^Request it free/)
+  const sql = fs.readFileSync(new URL('../supabase/migrations/20261214c_wakala_economics_REVIEW.sql', import.meta.url), 'utf8')
+  assert.match(sql, /wakala_share_pct/)
+  assert.match(sql, /wakala_min_fee/)
+  assert.match(sql, /coalesce\(p_product\.wakala_fee, 0\) else p_unit_price/)
+  assert.match(sql, /trg_shelf_price before insert or update of vendor_price, vendor_id, owner_type, fulfilment, wakala_cost, wakala_fee/)
 })

@@ -64,11 +64,11 @@ export function deliverByDate(p, from = new Date()) {
   const n = Number(p?.salam_days) || 0
   return n ? longDate(addDays(n, from)) : ''
 }
-export const itemCost = (p) => Math.max(0, (Number(p?.price) || 0) - (Number(p?.wakala_fee) || 0))
+export const itemCost = (p) => (Number(p?.wakala_cost) > 0 ? Number(p.wakala_cost) : Math.max(0, (Number(p?.price) || 0) - (Number(p?.wakala_fee) || 0)))
 
 export function aheadShort(p) {
-  if (p?.fulfilment === 'salam') return Number(p.salam_days) ? `Order ahead · arrives within ${days(Number(p.salam_days))} of payment` : 'Order ahead'
-  if (p?.fulfilment === 'wakala') return 'We buy it for you'
+  if (p?.fulfilment === 'salam') return Number(p.salam_days) ? `Order ahead · pay now, delivered within ${days(Number(p.salam_days))} of paying` : 'Order ahead · pay now, delivered by a fixed date'
+  if (p?.fulfilment === 'wakala') return Number(p.wakala_fee) >= 0 && Number(p.price) > 0 ? `We buy it for you · item ${money(itemCost(p))} + fee ${money(Number(p.wakala_fee) || 0)}` : 'We buy it for you'
   if (p?.fulfilment === 'request') return 'On request · not in stock yet'
   return ''
 }
@@ -87,7 +87,7 @@ export function aheadText(p) {
     const fee = Number(p.wakala_fee) || 0
     return [
       'We buy it for you: the seller buys this item on your behalf, as your agent.',
-      `The item money (${money(itemCost(p))}) is yours, held only to buy it. The service fee is ${money(fee)}.`,
+      `The item money (${money(itemCost(p))}) is yours, used only to buy it. The service fee is ${money(fee)}, for buying it and bringing it to you.`,
       'If the item costs less, you get the difference back. You see the supplier\'s receipt.',
     ].join(' ')
   }
@@ -108,12 +108,49 @@ export function aheadPoints(p) {
   if (p?.fulfilment === 'wakala') {
     return [
       `Item money ${money(itemCost(p))}: held for you, only to buy it.`,
-      `Service fee ${money(Number(p.wakala_fee) || 0)}: the seller's payment for buying it.`,
+      `Service fee ${money(Number(p.wakala_fee) || 0)}: for buying it and bringing it to you.`,
       'You see the receipt. If it costs less, you get the difference back.',
     ]
   }
   if (p?.fulfilment === 'request') return ['Request it: you pay nothing and nothing is sold.', 'The seller tells you when it arrives, and you decide then.']
   return []
+}
+
+// What a video says about it: one clear scene, a line for the caption and the
+// call to action. No dates (a video is watched for weeks), only "within N days
+// of paying", and real amounts from the listing.
+export function aheadVideo(p) {
+  if (p?.fulfilment === 'salam') {
+    const n = Number(p.salam_days) || 0
+    const within = n ? `within ${days(n)} of paying` : 'by a fixed date'
+    return {
+      kicker: 'Order ahead', line: n ? `Pay now. Delivered within ${days(n)}` : 'Pay now. Delivered by a fixed date',
+      sub: 'Exactly as described, or all your money back',
+      say: `Not in stock yet, so order it ahead. Pay the full price now, and it is delivered ${within}, exactly as described, or you get all your money back.`,
+      caption: [`Order ahead: pay the full price now, delivered ${within}`, 'Exactly as described, or all your money back'],
+      cta: 'Order it ahead on ZaMarket',
+    }
+  }
+  if (p?.fulfilment === 'wakala') {
+    const cost = money(itemCost(p), { whole: true })
+    const fee = money(Number(p.wakala_fee) || 0, { whole: true })
+    return {
+      kicker: 'We buy it for you', line: `Item ${cost} + service fee ${fee}`,
+      sub: 'You see the receipt. Costs less? You get the difference',
+      say: `We buy it for you. You pay the item cost, ${cost}, plus a service fee of ${fee}, and it is brought to you. You see the receipt, and if it costs less, you get the difference back.`,
+      caption: [`We buy it for you: item ${cost} + service fee ${fee}, delivered`, 'You see the receipt. If it costs less, you get the difference back'],
+      cta: 'Ask us to buy it for you',
+    }
+  }
+  if (p?.fulfilment === 'request') {
+    return {
+      kicker: 'On request', line: 'Not in stock yet', sub: 'Request it free. We tell you when it arrives',
+      say: 'It is not in stock yet. Request it for free and pay nothing now. We tell you on WhatsApp when it arrives, and you decide then.',
+      caption: ['Not in stock yet: request it free on ZaMarket', 'Pay nothing now. We tell you on WhatsApp when it arrives'],
+      cta: 'Request it free on ZaMarket',
+    }
+  }
+  return null
 }
 
 // Kept for older callers: the deposit pre-order no longer exists.

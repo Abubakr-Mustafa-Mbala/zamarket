@@ -10,7 +10,7 @@ import { money, pct, slugify, n, title } from '../../lib/format'
 import { margin, markup, priceFromMargin, priceFromMarkup, unitEconomics, light } from '../../lib/economics'
 import { useDepartments } from '../../lib/departments'
 import VendorMath from '../../components/VendorMath'
-import PriceMaths from '../../components/PriceMaths'
+import PriceMaths, { WakalaMaths } from '../../components/PriceMaths'
 import PhotoUpload from '../../components/PhotoUpload'
 import NameHelp from '../../components/NameHelp'
 import ProductPreview from '../../components/ProductPreview'
@@ -129,7 +129,7 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
   const DEPARTMENTS = useDepartments()
   const toast = useToast()
   const { settings, advanced, user, isStaff, isMarketer } = useAuth()
-  const [p, setP] = useState({ ...product, benefits_text: (product.benefits || []).join('\n'), images_text: (product.images || []).join('\n'), faqs_text: (product.faqs || []).map((f) => `${f.q} | ${f.a}`).join('\n'), seo_title: product.page?.seo?.title || '', seo_description: product.page?.seo?.description || '', fulfilment: product.fulfilment || 'in_stock', lead_time_days: product.lead_time_days ?? 0, time_slots_text: (product.time_slots || []).join(', '), service_location: product.service_location || 'at_seller', slot_capacity: product.slot_capacity ?? 1, order_days: product.order_days || [], wakala_cost: product.fulfilment === 'wakala' && product.price != null ? Math.max(0, Number(product.price) - Number(product.wakala_fee || 0)) : '', options_text: (product.options || []).map((o) => `${o.name}: ${(o.choices || []).join(', ')}`).join('\n') })
+  const [p, setP] = useState({ ...product, benefits_text: (product.benefits || []).join('\n'), images_text: (product.images || []).join('\n'), faqs_text: (product.faqs || []).map((f) => `${f.q} | ${f.a}`).join('\n'), seo_title: product.page?.seo?.title || '', seo_description: product.page?.seo?.description || '', fulfilment: product.fulfilment || 'in_stock', lead_time_days: product.lead_time_days ?? 0, time_slots_text: (product.time_slots || []).join(', '), service_location: product.service_location || 'at_seller', slot_capacity: product.slot_capacity ?? 1, order_days: product.order_days || [], wakala_cost: product.wakala_cost ?? (product.fulfilment === 'wakala' && product.price != null ? Math.max(0, Number(product.price) - Number(product.wakala_fee || 0)) : ''), wakala_take: product.fulfilment === 'wakala' && product.owner_type === 'vendor' && product.vendor_price != null ? Math.max(0, Number(product.vendor_price) - Number(product.wakala_cost ?? (Number(product.price) - Number(product.wakala_fee || 0)))) : '', options_text: (product.options || []).map((o) => `${o.name}: ${(o.choices || []).join(', ')}`).join('\n') })
   const [calc, setCalc] = useState({ mode: 'markup', value: settings.target_markup_pct ?? 50 })
   const [uploading, setUploading] = useState(false)
   const [removing, setRemoving] = useState(false)
@@ -137,6 +137,8 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
   const [deciding, setDeciding] = useState(false)
   const set = (k) => (v) => setP((c) => ({ ...c, [k]: v }))
   const cost = effectiveCost(p)
+  // A seller's item, whoever is editing it: the seller types what they keep.
+  const sellerItem = Boolean(vendorMode) || p.owner_type === 'vendor'
   const isNew = !p.id
   const listingChecks = [
     { label: 'A clear product name', done: Boolean(p.name?.trim()), tip: 'Use words buyers would search for, including brand or model when relevant.' },
@@ -148,17 +150,22 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
       { label: 'Delivery days after payment', done: Number(p.salam_days) > 0, tip: 'A definite number of days, so the buyer gets a fixed date.' },
       { label: 'You commit to deliver', done: Boolean(p.salam_commit), tip: 'Tick that you will deliver even if your supplier fails.' },
     ] : []),
-    ...(p.fulfilment === 'wakala' ? [{ label: 'Item cost and service fee', done: Number(p.wakala_cost) > 0 && p.wakala_fee !== '' && p.wakala_fee != null, tip: 'The real price of the item from your supplier, and your fee for buying it.' }] : []),
+    ...(p.fulfilment === 'wakala' ? [{ label: 'Item cost and your fee', done: Number(p.wakala_cost) > 0 && Number(sellerItem ? p.wakala_take : p.wakala_fee) > 0, tip: 'The real price of the item from your supplier, and your fee for buying it.' }] : []),
     { label: 'At least one real product photo', done: Boolean((p.images_text || '').trim()), tip: 'Upload a clear photo of the actual item, not a misleading stock photo.' },
   ]
   const completedChecks = listingChecks.filter((check) => check.done).length
 
+  // A seller's wakala price is worked out by the database; use the saved one
+  // until it is saved again. ZaMarket's own is simply cost + fee.
+  const wakalaPrice = p.fulfilment !== 'wakala' ? null : sellerItem ? (Number(product.price) || null) : (n(p.wakala_cost) + n(p.wakala_fee)) || null
   const econ = useMemo(() => unitEconomics({
-    price: p.price, productCost: cost, packaging: p.packaging_cost ?? settings.default_packaging_cost, paymentFeePct: settings.payment_fee_pct,
+    // We buy it for you: the item money is passed through, so the cost is the
+    // item (ZaMarket's own) or everything paid out to the seller (a seller's).
+    price: wakalaPrice ?? p.price, productCost: p.fulfilment === 'wakala' ? (sellerItem ? n(p.wakala_cost) + n(p.wakala_take) : n(p.wakala_cost)) : cost, packaging: p.packaging_cost ?? settings.default_packaging_cost, paymentFeePct: settings.payment_fee_pct,
     commissionPct: p.commission_type === 'pct' ? p.commission_value : p.commission_type === 'flat' ? 0 : settings.default_commission_pct,
     commissionFlat: p.commission_type === 'flat' ? p.commission_value : null,
-    marketplaceFeePct: p.owner_type === 'vendor' ? settings.marketplace_fee_pct : 0, minProfit: settings.min_profit_per_unit,
-  }), [p.price, cost, p.packaging_cost, p.commission_type, p.commission_value, p.owner_type, settings])
+    marketplaceFeePct: p.owner_type === 'vendor' && p.fulfilment !== 'wakala' ? settings.marketplace_fee_pct : 0, minProfit: settings.min_profit_per_unit,
+  }), [p.price, cost, p.packaging_cost, p.commission_type, p.commission_value, p.owner_type, p.fulfilment, p.wakala_cost, p.wakala_take, wakalaPrice, sellerItem, settings])
   const lt = light(econ.netMargin, econ.netProfit, settings)
   const suggested = calc.mode === 'margin' ? priceFromMargin(cost, calc.value) : priceFromMarkup(cost, calc.value)
 
@@ -179,8 +186,12 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
       salam_days: p.fulfilment === 'salam' ? Math.max(1, parseInt(p.salam_days) || 0) || null : null,
       salam_spec: p.fulfilment === 'salam' ? (p.salam_spec || '').trim() || null : null,
       salam_commit: p.fulfilment === 'salam' ? Boolean(p.salam_commit) : false,
-      wakala_fee: p.fulfilment === 'wakala' ? Math.max(0, n(p.wakala_fee)) : null,
-      ...(p.fulfilment === 'wakala' ? { price: n(p.wakala_cost) + Math.max(0, n(p.wakala_fee)) } : {}),
+      // We buy it for you: the database works out the price. A seller sends the
+      // item cost and what they keep (as their amount); ZaMarket sends the fee.
+      wakala_cost: p.fulfilment === 'wakala' ? n(p.wakala_cost) : null,
+      ...(p.fulfilment === 'wakala' ? (sellerItem
+        ? { vendor_price: n(p.wakala_cost) + Math.max(0, n(p.wakala_take)) }
+        : { wakala_fee: Math.max(0, n(p.wakala_fee)), price: n(p.wakala_cost) + Math.max(0, n(p.wakala_fee)) }) : {}),
       lead_time_days: SCHEDULED.includes(p.fulfilment) ? Math.max(0, parseInt(p.lead_time_days) || 0) : 0,
       order_days: SCHEDULED.includes(p.fulfilment) && p.order_days?.length && p.order_days.length < 7 ? p.order_days : null,
       daily_limit: SCHEDULED.includes(p.fulfilment) && p.daily_limit ? Math.max(1, parseInt(p.daily_limit)) : null,
@@ -197,11 +208,10 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
     if (isNew) { row.owner_type = vendorMode ? 'vendor' : 'founder'; row.created_by = user.id; if (vendorMode) row.vendor_id = vendorMode }
     // The manager never sends money fields: commission, costs and the seller's take are the founder's.
     if (isMarketer) {
-      for (const k of ['vendor_price', 'cost_override', 'packaging_cost', 'commission_type', 'commission_value']) delete row[k]
+      for (const k of ['vendor_price', 'cost_override', 'packaging_cost', 'commission_type', 'commission_value', 'wakala_cost', 'wakala_fee']) delete row[k]
       if (p.owner_type === 'vendor') delete row.price
       if (!['draft', 'submitted', 'out_of_stock', 'published'].includes(row.status) || (row.status === 'published' && !['published', 'out_of_stock'].includes(product.status))) row.status = isNew ? 'draft' : product.status
     }
-    if (row.fulfilment === 'wakala') delete row.vendor_price
     if (row.fulfilment === 'salam' && p.offering_type === 'vehicle') return toast('A car is one particular item, so it cannot be sold as order ahead. Use "We buy it for you" or "On request".', true)
     const res = isNew ? await supabase.from('products').insert(row) : await supabase.from('products').update(row).eq('id', p.id)
     if (res.error) return toast(res.error.message, true)
@@ -267,8 +277,8 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
           )}
           <Field label="Status">{vendorMode || isMarketer ? <Badge status={p.status}>{PRODUCT_WORD[p.status]}</Badge> : <Select value={p.status} onChange={set('status')} options={['draft', 'submitted', 'approved', 'published', 'rejected', 'out_of_stock', 'suspended']} />}</Field>
           {p.fulfilment === 'wakala' ? (
-            <Field label="Selling price" hint="Worked out from the item cost and your service fee below.">
-              <Input money value={(Number(p.wakala_cost) || 0) + (Number(p.wakala_fee) || 0)} readOnly disabled />
+            <Field label="Selling price" hint="Worked out from the item cost and the fee in “How is it sold?” below.">
+              <Input value={sellerItem ? 'Shown below as you type' : money((Number(p.wakala_cost) || 0) + (Number(p.wakala_fee) || 0))} readOnly disabled />
             </Field>
           ) : vendorMode && takeHomePricing ? (
             <Field label="What you want to receive" span
@@ -308,7 +318,7 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
             <div className="serp">
               <div className="serp-url">{window.location.host}{p.slug ? `/p/${p.slug}` : '/p/...'}</div>
               <div className="serp-title">{p.seo_title || `${p.name || 'Product name'} — ${money(p.price || 0)} | ZaMarket Lusaka`}</div>
-              <div className="serp-desc">{p.seo_description || `Buy ${p.name || 'this'} in Lusaka for ${money(p.price || 0)}. Delivery in Lusaka District, other areas arranged. Pay when you receive it.`}</div>
+              <div className="serp-desc">{p.seo_description || `Buy ${p.name || 'this'} in Lusaka for ${money(p.price || 0)}. Delivery in Lusaka District, other areas arranged.${['salam', 'wakala'].includes(p.fulfilment) ? '' : p.fulfilment === 'request' ? ' Request it free; we tell you when it arrives.' : ' Pay when you receive it.'}`}</div>
             </div>
           </div>
           <div className="span card flat stack-sm">
@@ -316,6 +326,18 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
               <h3>How is it sold?</h3>
               <Segmented options={[['in_stock', 'Ready in stock'], ['made_to_order', 'Made to order'], ['service', 'Service / booking'], ['salam', 'Order ahead'], ['wakala', 'We buy it for you'], ['request', 'On request']]} value={p.fulfilment} onChange={set('fulfilment')} />
             </div>
+            <details className="how-pick small">
+              <summary>Which one do I choose?</summary>
+              <ul>
+                <li><b>Ready in stock</b>: you have it now. The customer pays and gets it.</li>
+                <li><b>Made to order</b>: you make it after the order, e.g. cakes, tailoring, furniture.</li>
+                <li><b>Service / booking</b>: the customer books a time, e.g. hair, cleaning, repairs.</li>
+                <li><b>Order ahead</b>: you don't have it yet but can surely get it, and you know exactly what it is and when it will arrive. The customer pays the full price now, and you must deliver by the date.</li>
+                <li><b>We buy it for you</b>: the customer wants a particular item that you buy for them, e.g. a phone or part from a supplier. They pay the item cost plus your fee.</li>
+                <li><b>On request</b>: you're not sure you can get it, or when. Nobody pays. People ask for it, and when you've bought it with your own money you tell them it's in.</li>
+              </ul>
+              <p className="tiny muted">Not sure? If you can't promise a date, use On request. Never take money for something you can't be sure to deliver.</p>
+            </details>
             {p.fulfilment === 'salam' ? (
               <div className="form-grid">
                 <p className="small muted span">Order ahead (salam): for items you don't have yet but can surely get. The buyer pays the <b>full price</b> up front, you supply exactly what is described by a fixed date, and you must deliver even if your supplier fails. If you can't, the buyer chooses to wait or gets a full refund. Not for one particular item such as a used car.</p>
@@ -325,9 +347,15 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
               </div>
             ) : p.fulfilment === 'wakala' ? (
               <div className="form-grid">
-                <p className="small muted span">We buy it for you (wakala): you buy the item on the customer's behalf. The item money is theirs, held only to buy it; your earning is the service fee. Show them the supplier's receipt, and refund the difference if it costs less. ZaMarket's percentage comes from the service fee only.</p>
-                <Field label="Item cost from your supplier (K)"><Input money value={p.wakala_cost} onChange={set('wakala_cost')} required /></Field>
-                <Field label="Your service fee (K)"><Input money value={p.wakala_fee ?? ''} onChange={set('wakala_fee')} required /></Field>
+                <p className="small muted span">We buy it for you (wakala): you buy the item for the customer, as their agent. The item money is theirs and is used only to buy it. Your earning is the fee. Keep the supplier's receipt, and if the item costs less, the difference goes back to the customer.</p>
+                <Field label="Item cost from your supplier (K)" hint="The real price you will pay for one."><Input money value={p.wakala_cost} onChange={set('wakala_cost')} required /></Field>
+                {sellerItem ? <>
+                  <Field label="The fee you keep for buying it (K)" hint="Your earning for finding, buying and handing it over."><Input money value={p.wakala_take ?? ''} onChange={set('wakala_take')} required /></Field>
+                  <div className="span"><WakalaMaths cost={p.wakala_cost} take={p.wakala_take} vendorId={vendorMode || p.vendor_id} /></div>
+                </> : <>
+                  <Field label="Service fee the customer pays (K)" hint={`ZaMarket keeps all of it. At least ${settings.wakala_min_fee_pct ?? 10}% of the item cost, and never under K${settings.wakala_min_fee ?? 20}.`}><Input money value={p.wakala_fee ?? ''} onChange={set('wakala_fee')} required /></Field>
+                  <p className="small span">The customer pays <b>{money((Number(p.wakala_cost) || 0) + (Number(p.wakala_fee) || 0))}</b>, delivered free.</p>
+                </>}
               </div>
             ) : p.fulfilment === 'request' ? (
               <div className="form-grid">

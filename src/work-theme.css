@@ -1038,6 +1038,7 @@ html[data-work="light"] .shell .ask-panel { box-shadow: 0 30px 80px -30px rgba(2
 html[data-work="light"] .shell .ask-err { color: #821717 !important; }
 html[data-work="light"] .shell .rq-err { color: #821717 !important; }
 html[data-work="light"] .shell .co-blocked { border-color: #821717 !important; }
+html[data-work="light"] .shell .how-pick { border: 1px solid var(--border, #e7e7e8) !important; }
 html[data-work="light"] .shell .apply-steps li { background: rgba(255,255,255,0.03) !important; }
 html[data-work="light"] .shell .apply-steps li b { background: rgba(255,255,255,0.08) !important; }
 html[data-work="light"] .shell .apply-facts { background: rgba(255,255,255,0.03) !important; }
