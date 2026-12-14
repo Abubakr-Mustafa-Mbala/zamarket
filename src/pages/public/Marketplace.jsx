@@ -1186,6 +1186,14 @@ export function ProductPage() {
     query = isUuid ? query.eq('id', id) : query.eq('slug', id)
     if (storeParam) query = query.eq('vendor_slug', storeParam)
     query.maybeSingle().then(({ data }) => {
+      // A product whose link was changed: its old link still opens it.
+      if (!data && !isUuid) {
+        supabase.rpc('product_slug_target', { p_slug: id }).then(({ data: to }) => {
+          if (to && to !== id) nav(`${storeParam ? `/${storeParam}` : '/p'}/${encodeURIComponent(to)}${window.location.search}${window.location.hash}`, { replace: true })
+          else setP(false)
+        }, () => setP(false))
+        return
+      }
       setP(data || false)
       if (!data) return
       if (storeParam && isEntryPage()) setStoreRef(storeParam)

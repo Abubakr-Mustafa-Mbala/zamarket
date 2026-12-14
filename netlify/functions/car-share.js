@@ -9,6 +9,23 @@ const SITE = 'https://zamarket.shop'
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const money = (v) => `K${Math.round(Number(v) || 0).toLocaleString('en-US')}`
 
+// The current link of a car whose link was changed, so old shared links still open it.
+async function moved(slug) {
+  const base = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || PUBLIC_SUPABASE_URL
+  const key = process.env.VITE_SUPABASE_ANON_KEY || PUBLIC_SUPABASE_ANON_KEY
+  if (!base || !key) return null
+  try {
+    const res = await fetch(`${base}/rest/v1/rpc/product_slug_target`, {
+      method: 'POST',
+      headers: { ...(/^eyJ/.test(key) ? { apikey: key, authorization: `Bearer ${key}` } : { apikey: key }), 'content-type': 'application/json' },
+      body: JSON.stringify({ p_slug: slug }),
+      signal: AbortSignal.timeout(4000),
+    })
+    const to = res.ok ? await res.json() : null
+    return typeof to === 'string' && to && to !== slug ? to : null
+  } catch { return null }
+}
+
 async function lookup(slug) {
   const base = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || PUBLIC_SUPABASE_URL
   const keys = [process.env.VITE_SUPABASE_ANON_KEY || PUBLIC_SUPABASE_ANON_KEY, process.env.SUPABASE_SERVICE_ROLE_KEY].filter(Boolean)
@@ -75,6 +92,10 @@ export default async function carShare(request, context) {
   const slug = (context?.params?.slug || url.pathname.split('/').filter(Boolean)[1] || '').slice(0, 200)
   if (!slug) return Response.redirect(`${SITE}/motors`, 302)
   const { car, why } = await lookup(slug)
+  if (!car && why === 'ok') {
+    const to = await moved(slug)
+    if (to) return Response.redirect(`${SITE}/car/${encodeURIComponent(to)}${url.search}`, 301)
+  }
   const meta = car ? carMeta(car) : null
   return new Response(carPage({ slug, search: url.search, meta }), {
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', 'x-zm-lookup': why },

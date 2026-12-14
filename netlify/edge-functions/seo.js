@@ -109,6 +109,14 @@ async function rpcLinks(base, key, fn, slug) {
   return fetch(`${base}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: key, 'content-type': 'application/json' }, body: JSON.stringify({ p_slug: slug }), signal: AbortSignal.timeout(1500) })
     .then((r) => (r.ok ? r.json() : []), () => [])
 }
+// The current link of a product whose link was changed (old links keep working).
+async function movedSlug(base, key, slug) {
+  if (!base || !key || !slug) return null
+  const to = await fetch(`${base}/rest/v1/rpc/product_slug_target`, { method: 'POST', headers: /^eyJ/.test(key) ? { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' } : { apikey: key, 'content-type': 'application/json' }, body: JSON.stringify({ p_slug: slug }), signal: AbortSignal.timeout(1500) })
+    .then((r) => (r.ok ? r.json() : null), () => null)
+  return typeof to === 'string' && to && to !== slug ? to : null
+}
+const movedTo = (path, search) => new Response(null, { status: 301, headers: { location: `${SITE}${path}${search || ''}`, 'cache-control': 'public, max-age=300' } })
 const withLinks = (html, links, title) => { const nav = linksHtml(links, title); return nav ? html.replace('</main>', `${nav}</main>`) : html }
 
 // schema.org availability from the product's actual state. Returns undefined
@@ -273,7 +281,8 @@ export default async function handler(request, context) {
     // affiliate URLs the same actual product picture and description as the
     // public product, while leaving the URL intact so clicks retain credit.
     const slug = parts[2]
-    const { item: p } = await getOne(`public_products?slug=eq.${encodeURIComponent(slug)}&select=name,description,price,images,slug,vendor_name,offering_type,page`, base, key)
+    const { ok: found, item: p } = await getOne(`public_products?slug=eq.${encodeURIComponent(slug)}&select=name,description,price,images,slug,vendor_name,offering_type,page`, base, key)
+    if (found && !p) { const to = await movedSlug(base, key, slug); if (to) return movedTo(`/r/${encodeURIComponent(parts[1])}/${encodeURIComponent(to)}`, current.search) }
     if (p) {
       shareTitle = `${p.name}${Number.isFinite(Number(p.price)) ? `, ${money(p.price)}` : ''} | ${SHOP}`
       title = fitTitle([shareTitle, `${p.name} | ${SHOP}`])
@@ -433,6 +442,7 @@ export default async function handler(request, context) {
 
     if (productSlug) {
       const { ok, item: p } = await getOne(`public_products?slug=eq.${encodeURIComponent(productSlug)}&select=name,description,price,images,category,vendor_name,rating,review_count,fulfilment,offering_type,page,slug,vendor_slug,status,stock_available`, base, key)
+      if (ok && !p) { const to = await movedSlug(base, key, productSlug); if (to) return movedTo(`/${parts[0] === 'p' ? 'p' : encodeURIComponent(parts[0])}/${encodeURIComponent(to)}`, current.search) }
       // A temporary Supabase failure MUST NOT mark all catalogue pages noindex.
       if (ok && !p) robots = 'noindex,follow'
       if (p) {
