@@ -39,3 +39,14 @@ test('checkout agreement: ZaMarket delivers, keeps its share, and guarantees the
   assert.match(wakala, /ZaMarket collects the item/)
   assert.doesNotMatch(wakala, /in trust/)
 })
+
+test('order-ahead and we-buy-it videos show the steps, the written agreement and the free guarantee', async () => {
+  const { aheadVideo } = await import('../src/lib/madeToOrder.js')
+  for (const p of [{ fulfilment: 'salam', salam_days: 14, price: 450, name: 'Hoodie', vendor_name: 'Shop' }, { fulfilment: 'wakala', price: 600, wakala_fee: 100, wakala_cost: 500, name: 'Phone' }]) {
+    const v = aheadVideo(p)
+    assert.deepEqual(v.scenes.map((s) => s.type), ['msteps', 'agreement'])
+    assert.match(v.scenes[1].say, /guaranteed by ZaMarket, free of charge/)
+    assert.match(v.scenes[1].say, /emailed to you as a PDF/)
+    assert.ok(v.caption.some((c) => /Written agreement/.test(c)))
+  }
+})

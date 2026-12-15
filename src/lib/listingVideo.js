@@ -51,7 +51,7 @@ export function videoScript(item, kind = 'product', link = '') {
   const ahead = aheadVideo(item)
   const priceSub = item.fulfilment === 'request' ? (price ? `About ${price}` : '') : [price, was ? `was ${was}` : ''].filter(Boolean).join(' · ')
   slides.push({ kicker: item.vendor_name || 'On ZaMarket', line: item.name, sub: priceSub, say: `${item.name}${item.vendor_name ? ` from ${item.vendor_name}` : ''}.${price && item.fulfilment !== 'request' ? ` ${price}.` : ''}` })
-  if (ahead) slides.push({ kicker: ahead.kicker, line: ahead.line, sub: ahead.sub, say: ahead.say })
+  if (ahead) slides.push({ kicker: ahead.kicker, line: ahead.line, sub: ahead.sub, say: ahead.say }, ...(ahead.scenes || []))
   points.forEach((x, i) => slides.push({ kicker: i === 0 ? 'Why people love it' : '', line: shortLine(x), sub: '', say: `${x.replace(/[.!]+$/, '')}.` }))
   lines.forEach((x, i) => slides.push({ kicker: i === 0 ? 'About it' : '', line: shortLine(x), sub: '', say: `${x}.` }))
   opts.forEach((o) => slides.push({ kicker: `Choose your ${String(o.name).toLowerCase()}`, line: o.choices.slice(0, 5).map((c) => (typeof c === 'string' ? c : c?.label || c?.name || '')).filter(Boolean).join(' · '), sub: '', say: `Choose your ${String(o.name).toLowerCase()}.` }))
@@ -362,7 +362,7 @@ function lookOf(slides, i) {
   if (s.type === 'tour') return 'tour'
   if (s.type === 'collage') return 'collage'
   if (s.type === 'offer') return 'offer'
-  if (['clock', 'menu', 'route', 'hookfood', 'hookbusy', 'mwall', 'mbig', 'mphone', 'mcats', 'msteps'].includes(s.type)) return s.type
+  if (['clock', 'menu', 'route', 'hookfood', 'hookbusy', 'mwall', 'mbig', 'mphone', 'mcats', 'msteps', 'agreement'].includes(s.type)) return s.type
   if (s.type === 'howto') return 'howto'
   if (i === 0 && isWords(s)) return 'hero'
   if (!isWords(s)) return 'photo'
@@ -391,6 +391,7 @@ function drawScene(ctx, slides, imgs, i, local) {
   if (look === 'mphone') return drawShopPhone(ctx, s, Array.isArray(imgs[i]) ? imgs[i] : [], local)
   if (look === 'mcats') return drawTiles(ctx, s, Array.isArray(imgs[i]) ? imgs[i] : [], local)
   if (look === 'msteps') return drawSteps(ctx, s, local)
+  if (look === 'agreement') return drawAgreement(ctx, s, img, local)
   if (look === 'menu') return drawMenu(ctx, s, Array.isArray(imgs[i]) ? imgs[i] : [], local)
   if (look === 'route') return drawRoute(ctx, s, local)
   if (look === 'tour') return drawTour(ctx, slides, img, i, local)
@@ -1410,6 +1411,92 @@ function frost(ctx, x, y, w, h, r, alpha = 1) {
   } catch { ctx.restore() }
 }
 
+// The written agreement itself, drawn like the PDF the buyer receives: who
+// agreed, the price, the terms that matter, both sides' "Agreed", the PAID
+// stamp and the code that checks it is genuine. Over the product, dimmed.
+function drawAgreement(ctx, s, img, local) {
+  if (img) { ctx.save(); ctx.globalAlpha = 0.55; fill(ctx, img, 0, 0, W, H, 1.1); ctx.restore() }
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H)
+  heading(ctx, s, local, 250)
+  const V = '#6D4AE0', INKC = '#17151F', MUT = '#6B6878', LN = '#E3E0EC', OK = '#1F9D55'
+  const rise = ease(local / 0.7)
+  const x = 70, w = W - 140, top = 400 + (1 - rise) * 260, h = 1400
+  ctx.save()
+  ctx.globalAlpha = rise
+  ctx.translate(W / 2, top + h / 2); ctx.rotate((1 - rise) * -0.05); ctx.translate(-W / 2, -(top + h / 2))
+  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16
+  ctx.fillStyle = '#fff'; roundRect(ctx, x, top, w, h, 18); ctx.fill()
+  ctx.shadowColor = 'transparent'
+  const L = x + 56, R = x + w - 56
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'
+  ctx.fillStyle = V; roundRect(ctx, L, top + 50, 64, 64, 12); ctx.fill()
+  ctx.fillStyle = '#fff'; ctx.font = '900 34px Inter, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Z', L + 32, top + 94)
+  ctx.textAlign = 'left'; ctx.fillStyle = INKC; ctx.font = '800 40px Inter, Arial, sans-serif'; ctx.fillText('ZaMarket', L + 82, top + 92)
+  ctx.textAlign = 'right'; ctx.fillStyle = V; ctx.font = '900 30px Inter, Arial, sans-serif'
+  ctx.fillText(s.kind === 'wakala' ? 'WE-BUY-IT-FOR-YOU' : 'ORDER AHEAD', R, top + 78)
+  ctx.fillText('AGREEMENT', R, top + 112)
+  ctx.textAlign = 'left'
+  ctx.fillStyle = V; ctx.fillRect(L, top + 140, R - L, 5)
+  const box = (bx, by, bw, bh, label, value, sub) => {
+    ctx.strokeStyle = LN; ctx.lineWidth = 3; ctx.strokeRect(bx, by, bw, bh)
+    ctx.fillStyle = MUT; ctx.font = '800 22px Inter, Arial, sans-serif'; ctx.fillText(label.toUpperCase(), bx + 22, by + 40)
+    ctx.fillStyle = INKC; ctx.font = '800 36px Inter, Arial, sans-serif'
+    let v = String(value || ''); while (v.length > 3 && ctx.measureText(v).width > bw - 44) v = v.slice(0, -2)
+    ctx.fillText(v === String(value || '') ? v : `${v.trim()}…`, bx + 22, by + 88)
+    if (sub) { ctx.fillStyle = MUT; ctx.font = '600 24px Inter, Arial, sans-serif'; ctx.fillText(sub, bx + 22, by + 124, bw - 44) }
+  }
+  const half = (R - L - 24) / 2
+  box(L, top + 180, half, 150, 'Buyer', 'You', 'Agreed at checkout')
+  box(L + half + 24, top + 180, half, 150, 'Seller', s.seller, 'Signed when listing it')
+  if (s.kind === 'wakala') { box(L, top + 354, half, 150, 'Item money', s.cost, 'Yours, only to buy it'); box(L + half + 24, top + 354, half, 150, 'Service fee', s.fee, 'Their payment') }
+  else { box(L, top + 354, half, 150, 'Price, paid in full', s.price, 'No deposit, no interest'); box(L + half + 24, top + 354, half, 150, 'Delivered by ZaMarket', s.when, String(s.when || '').startsWith('Within') ? 'of paying' : 'set when you pay') }
+  box(L, top + 528, R - L, 116, 'Item', s.item, '')
+  ctx.fillStyle = INKC; ctx.font = '800 32px Inter, Arial, sans-serif'; ctx.fillText('Terms', L, top + 706)
+  const terms = s.kind === 'wakala'
+    ? ['You see the receipt. Costs less? You get the difference.', 'ZaMarket collects it, checks it, and delivers it to you.', 'Not bought? All your money back.', 'ZaMarket guarantees that refund, free of charge.']
+    : ['Paid in full now. The seller is paid; ZaMarket keeps its share.', 'ZaMarket collects it, checks it matches, and delivers it.', 'Late? You choose: wait, or all your money back.', 'ZaMarket guarantees that refund, free of charge.']
+  terms.forEach((t, i) => {
+    const a = ease((local - 0.7 - i * 0.28) / 0.35)
+    if (a <= 0) return
+    ctx.save(); ctx.globalAlpha = rise * a
+    const y = top + 800 + i * 62
+    ctx.fillStyle = V; ctx.font = '900 28px Inter, Arial, sans-serif'; ctx.fillText(`${i + 1}.`, L, y)
+    ctx.fillStyle = INKC; ctx.font = '600 28px Inter, Arial, sans-serif'; ctx.fillText(t, L + 46, y, R - L - 46)
+    ctx.restore()
+  })
+  const sy = top + 1040, sw = (R - L - 32) / 3
+  ;[['Seller', s.seller], ['Buyer', 'You'], ['Witnessed', 'ZaMarket']].forEach(([label, who], i) => {
+    const a = ease((local - 1.9 - i * 0.25) / 0.3)
+    const bx = L + i * (sw + 16)
+    ctx.strokeStyle = LN; ctx.lineWidth = 3; ctx.strokeRect(bx, sy, sw, 150)
+    ctx.fillStyle = MUT; ctx.font = '800 20px Inter, Arial, sans-serif'; ctx.fillText(label.toUpperCase(), bx + 18, sy + 36)
+    ctx.fillStyle = INKC; ctx.font = '800 28px Inter, Arial, sans-serif'
+    let v = String(who); while (v.length > 3 && ctx.measureText(v).width > sw - 36) v = v.slice(0, -2)
+    ctx.fillText(v === String(who) ? v : `${v.trim()}…`, bx + 18, sy + 80)
+    if (a > 0) { ctx.save(); ctx.globalAlpha = rise * a; ctx.fillStyle = OK; ctx.font = '900 28px Inter, Arial, sans-serif'; ctx.fillText(i === 2 ? '✓ Recorded' : '✓ Agreed', bx + 18, sy + 126); ctx.restore() }
+  })
+  // The PAID stamp lands.
+  const st = ease((local - 2.5) / 0.3)
+  if (st > 0) {
+    ctx.save(); ctx.globalAlpha = rise * st
+    ctx.translate(R - 140, top + 700); ctx.rotate(-0.1); ctx.scale(1.6 - 0.6 * st, 1.6 - 0.6 * st)
+    ctx.strokeStyle = OK; ctx.lineWidth = 7; ctx.strokeRect(-120, -48, 240, 96)
+    ctx.fillStyle = OK; ctx.font = '900 56px Inter, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('PAID', 0, 4)
+    ctx.restore()
+  }
+  // Footer: emailed as a PDF, and a code to check it is genuine (an icon of
+  // one: each real agreement carries its own working code).
+  ctx.fillStyle = LN; ctx.fillRect(L, top + h - 170, R - L, 3)
+  ctx.fillStyle = MUT; ctx.font = '600 26px Inter, Arial, sans-serif'
+  ctx.fillText('Emailed to you as a PDF you can print.', L, top + h - 110)
+  ctx.fillText('Scan its code to check it is genuine.', L, top + h - 70)
+  const q = 110, qx = R - q, qy = top + h - 150
+  ctx.fillStyle = INKC
+  ;[[0, 0], [q - 34, 0], [0, q - 34]].forEach(([dx, dy]) => { ctx.fillRect(qx + dx, qy + dy, 34, 34); ctx.fillStyle = '#fff'; ctx.fillRect(qx + dx + 7, qy + dy + 7, 20, 20); ctx.fillStyle = INKC; ctx.fillRect(qx + dx + 12, qy + dy + 12, 10, 10) })
+  for (let i = 0; i < 25; i += 1) { if ((i * 7 + 3) % 3) continue; ctx.fillRect(qx + 42 + (i % 5) * 13, qy + 42 + Math.floor(i / 5) * 13, 11, 11) }
+  ctx.restore()
+}
+
 function drawSpecs(ctx, s, local) {
   ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, 0, W, H)
   const grow = Math.min(1, local / 0.6)
@@ -2001,6 +2088,8 @@ export function adCut(scenes, secs = 4, target = 32) {
   const score = (s, i) => {
     if (i === 0) return 100
     if (s.type === 'offer') return 90
+    if (s.type === 'agreement') return 95
+    if (s.type === 'msteps' && (s.kicker || '').startsWith('How')) return 85
     if (s.type === 'clock' || s.type === 'hookfood' || s.type === 'hookbusy') return 100
     if (s.type === 'menu') return 72
     if (s.type === 'route') return 50

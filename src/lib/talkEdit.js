@@ -22,7 +22,7 @@ async function call(step, meta, audio) {
 // A scene, in plain words, for the AI editor.
 export function describeScene(s) {
   const bits = []
-  const kind = { specs: 'Specifications card', offer: 'Price and offer card', howto: 'How to order', menu: 'Menu', route: 'Delivery route', collage: 'Several photos', mwall: 'Wall of products', mbig: 'Big words', mphone: 'The shop on a phone', mcats: 'Categories', msteps: 'Steps', clock: 'Clock', hookfood: 'Food close-up', hookbusy: 'Busy workday words' }[s.type] || (s.feature ? 'Feature with photo' : s.photo ? 'Photo' : 'Words')
+  const kind = { specs: 'Specifications card', offer: 'Price and offer card', howto: 'How to order', menu: 'Menu', route: 'Delivery route', collage: 'Several photos', mwall: 'Wall of products', mbig: 'Big words', mphone: 'The shop on a phone', mcats: 'Categories', msteps: 'Steps', agreement: 'Written agreement', clock: 'Clock', hookfood: 'Food close-up', hookbusy: 'Busy workday words' }[s.type] || (s.feature ? 'Feature with photo' : s.photo ? 'Photo' : 'Words')
   bits.push(kind)
   if (s.kicker) bits.push(s.kicker)
   if (s.line) bits.push(s.line)
