@@ -30,3 +30,11 @@ export function waLink(phone, text) {
   if (n.startsWith('0')) n = `260${n.slice(1)}`
   return `https://wa.me/${n}?text=${encodeURIComponent(text)}`
 }
+
+// A text message opens the phone's messages app with the answer filled in.
+// On a computer that may do nothing, so the answer is copied as well.
+export function smsLink(phone, text) {
+  let n = String(phone || '').replace(/[^0-9]/g, '')
+  if (n.startsWith('0')) n = `260${n.slice(1)}`
+  return `sms:+${n}?body=${encodeURIComponent(text)}`
+}

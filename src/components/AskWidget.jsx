@@ -1,8 +1,8 @@
 // "Ask a question": a small button in the corner of every shop page. It is
 // noticeable without getting in the way: one short hint, once a fortnight,
-// that closes on its own. The panel lets someone ask anonymously, or leave an
-// email or WhatsApp number so the answer comes back to them. Their name and
-// contact are never shown on the site.
+// that closes on its own. The panel asks for a WhatsApp number, a phone number
+// for a text message, or an email, so the answer always reaches the person.
+// Their name and contact are never shown on the site.
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -12,8 +12,9 @@ import Icon from '../lib/icons'
 const HINT_KEY = 'zm-ask-hint'
 const HINT_EVERY = 14 * 24 * 3600 * 1000
 const HIDDEN_ON = ['/checkout']
-const OFF_KEY = 'zm-ask-off'
-const OFF_FOR = 30 * 24 * 3600 * 1000
+// The × used to hide the button for a month; that key is cleared so the
+// button comes back for anyone who closed it before.
+const OLD_OFF_KEY = 'zm-ask-off'
 
 const topicFor = (path, product) => {
   if (product) return product.car ? 'cars' : 'product'
@@ -30,11 +31,12 @@ export default function AskWidget({ raised = false }) {
   const [open, setOpen] = useState(false)
   const [hint, setHint] = useState(false)
   const [about, setAbout] = useState(null)
-  // The corner button can be put away with its small ×. It stays away for a
-  // month; asking is still possible from product pages, the cart and the
-  // Questions link in the footer.
-  const [off, setOff] = useState(() => { try { return Date.now() - Number(localStorage.getItem(OFF_KEY) || 0) < OFF_FOR } catch { return false } })
-  const putAway = () => { setOff(true); setHint(false); try { localStorage.setItem(OFF_KEY, String(Date.now())) } catch { /* private mode */ } }
+  // The corner button can be put away with its small ×, for this visit only:
+  // it is back after a refresh or on the next visit. Asking is still possible
+  // from product pages, the cart and the Questions link in the footer.
+  const [off, setOff] = useState(false)
+  const putAway = () => { setOff(true); setHint(false) }
+  useEffect(() => { try { localStorage.removeItem(OLD_OFF_KEY) } catch { /* private mode */ } }, [])
 
   // Any "Ask a question" button on the site opens this same panel.
   useEffect(() => {
@@ -64,7 +66,7 @@ export default function AskWidget({ raised = false }) {
         <div className="ask-hint" role="status">
           <button type="button" className="ask-hint-text" onClick={() => { setHint(false); setOpen(true) }}>
             <strong>Not sure about something?</strong>
-            <span>Ask us. You can stay anonymous.</span>
+            <span>Ask us. We send the answer to your WhatsApp, phone or email.</span>
           </button>
           <button type="button" className="ask-hint-x" aria-label="Close" onClick={() => setHint(false)}>×</button>
         </div>
@@ -137,8 +139,8 @@ function AskPanel({ subject, topic, page, onClose }) {
           <div className="ask-done">
             <p className="ask-ref">Your reference: <strong>{done.ref}</strong></p>
             <p>{done.by === 'whatsapp' ? `We will send the answer on WhatsApp to ${done.to}, with this reference so you know it is us.`
-              : done.by === 'email' ? `We will email the answer to ${done.to}, with this reference.`
-              : 'If it helps others too, we will answer it on our Questions page. Your name is never shown.'}</p>
+              : done.by === 'sms' ? `We will text the answer to ${done.to}, with this reference so you know it is us.`
+              : `We will email the answer to ${done.to}, with this reference.`}</p>
             <div className="ask-actions">
               <button type="button" className="btn" onClick={() => { setDone(null); setText('') }}>Ask another</button>
               <Link className="btn primary" to="/questions" onClick={onClose}>Answered questions</Link>
@@ -161,25 +163,23 @@ function AskPanel({ subject, topic, page, onClose }) {
             <fieldset className="ask-by">
               <legend>How should we send you the answer?</legend>
               <div className="ask-seg">
-                {[['whatsapp', 'WhatsApp'], ['email', 'Email'], ['none', 'Stay anonymous']].map(([k, l]) => (
+                {[['whatsapp', 'WhatsApp'], ['sms', 'Text message'], ['email', 'Email']].map(([k, l]) => (
                   <button type="button" key={k} className={by === k ? 'on' : ''} aria-pressed={by === k} onClick={() => setBy(k)}>{l}</button>
                 ))}
               </div>
             </fieldset>
 
-            {by !== 'none' && (
+            {(
               <div className="ask-two">
                 <label className="ask-field"><span>Name <i>(optional)</i></span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" placeholder="First name" /></label>
-                {by === 'whatsapp'
-                  ? <label className="ask-field"><span>WhatsApp number</span><input required type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="0977 123 456" /></label>
+                {by !== 'email'
+                  ? <label className="ask-field"><span>{by === 'sms' ? 'Phone number' : 'WhatsApp number'}</span><input required type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="0977 123 456" /></label>
                   : <label className="ask-field"><span>Email</span><input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" /></label>}
               </div>
             )}
 
             <p className="ask-privacy">
-              {by === 'none'
-                ? 'We do not ask who you are. Useful questions are answered on our Questions page.'
-                : 'Your name and number or email are only used to send you the answer. They are never shown on the site.'}
+              Your name and number or email are only used to send you the answer. They are never shown on the site.
             </p>
             {err && <p className="ask-err" role="alert">{err}</p>}
             <button type="submit" className="btn primary ask-send" disabled={busy || text.trim().length < 8}>{busy ? 'Sending…' : 'Send question'}</button>

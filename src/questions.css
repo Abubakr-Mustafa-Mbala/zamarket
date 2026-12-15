@@ -56,9 +56,9 @@
 @media (max-width: 860px) {
   .ask { right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   .ask.raised { bottom: calc(134px + env(safe-area-inset-bottom, 0px)); }
-  .ask-fab { width: 48px; height: 48px; padding: 0; justify-content: center; }
-  .ask-fab span { display: none; }
-  .ask-fab svg { width: 21px; height: 21px; }
+  /* On a phone it keeps its words, so nobody mistakes it for an advert */
+  .ask-fab { height: 40px; padding: 0 14px 0 11px; gap: 6px; font-size: 13px; }
+  .ask-fab svg { width: 17px; height: 17px; }
   .ask-hint { max-width: 230px; }
   .ask-layer { padding: 0; align-items: flex-end; }
   .ask-panel { width: 100%; border-radius: 18px 18px 0 0; max-height: 88vh; padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -144,24 +144,4 @@
 /* Windows: the page behind never scrolls through them */
 .modal { overscroll-behavior: contain; }
 
-/* Share a product: poster beside a short list of choices (stacked on a phone) */
-.sp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
-.sp-poster { border-radius: 14px; background: var(--panel-2, #1c1c1e); display: flex; align-items: center; justify-content: center; padding: 14px; min-height: 300px; position: sticky; top: 0; }
-.sp-poster img { display: block; max-width: 100%; max-height: min(62vh, 560px); width: auto; height: auto; border-radius: 8px; box-shadow: 0 10px 30px -14px rgba(0,0,0,.6); }
-.sp-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.sp-group { display: flex; flex-direction: column; gap: 8px; }
-.sp-label { font-size: 13px; font-weight: 600; }
-.sp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.sp-actions .btn.primary { flex: 1 1 160px; }
-.sp-thin { margin: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255, 196, 0, .35); background: rgba(255, 196, 0, .06); }
-.sp-more { border-top: 1px solid var(--border, #2c2c2e); padding-top: 10px; }
-.sp-more summary { cursor: pointer; font-weight: 600; }
-.sp-more[open] { display: flex; flex-direction: column; gap: 12px; }
-.sp-more .share-box { max-height: 160px; overflow: auto; white-space: pre-wrap; }
-@media (max-width: 760px) {
-  .sp { grid-template-columns: 1fr; gap: 16px; }
-  .sp-poster { position: static; min-height: 220px; }
-  .sp-poster img { max-height: 46vh; }
-}
 html:not([data-theme="light"]) .modal-backdrop { background: rgba(0, 0, 0, .66); }
-.sp-more .sp-actions .btn { flex: 0 0 auto; }

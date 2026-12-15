@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import { Loading, Empty, useToast } from '../../components/ui'
-import { TOPICS, topicName, answerMessage, waLink, questionUrl } from '../../lib/questions'
+import { TOPICS, topicName, answerMessage, waLink, smsLink, questionUrl } from '../../lib/questions'
 
 const VIEWS = [['new', 'New'], ['answered', 'Answered'], ['published', 'Published'], ['hidden', 'Hidden']]
 const when = (t) => new Date(t).toLocaleString('en-ZM', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -60,6 +60,16 @@ function Question({ q, onChange }) {
     await supabase.rpc('mark_question_sent', { p_id: q.id, p_via: 'whatsapp' })
     onChange()
   }
+  const sendText = async () => {
+    if (!answer.trim()) return toast('Write the answer first', true)
+    if (answer !== (q.answer || '') || video !== (q.video_url || '')) await save(q.status === 'published')
+    const msg = answerMessage(current, { channel: 'sms' })
+    try { await navigator.clipboard.writeText(msg) } catch { /* not allowed */ }
+    window.location.href = smsLink(q.phone, msg)
+    toast(`Answer copied. Text it to ${q.phone} from the business phone.`)
+    await supabase.rpc('mark_question_sent', { p_id: q.id, p_via: 'sms' })
+    onChange()
+  }
   const sendEmail = async () => {
     if (!answer.trim()) return toast('Write the answer first', true)
     if (answer !== (q.answer || '') || video !== (q.video_url || '')) { const ok = await save(q.status === 'published'); if (!ok) return }
@@ -82,6 +92,7 @@ function Question({ q, onChange }) {
       <p className="qx-asked">“{q.asked}”</p>
       <p className="small muted">
         {q.reply_by === 'whatsapp' ? <>Wants the answer on WhatsApp: <b>{q.name ? `${q.name}, ` : ''}{q.phone}</b></>
+          : q.reply_by === 'sms' ? <>Wants the answer by text message: <b>{q.name ? `${q.name}, ` : ''}{q.phone}</b></>
           : q.reply_by === 'email' ? <>Wants the answer by email: <b>{q.name ? `${q.name}, ` : ''}{q.email}</b></>
           : 'Anonymous: answer it on the Questions page if it helps others.'}
         {q.sent_at && <> · <span className="ok">sent by {q.sent_via} {when(q.sent_at)}</span></>}
@@ -115,6 +126,7 @@ function Question({ q, onChange }) {
               <button type="button" className="btn ghost" disabled={!!busy} onClick={unpublish}>Unpublish</button>
             </>}
         {q.reply_by === 'whatsapp' && q.phone && <button type="button" className="btn good" disabled={!!busy || !answer.trim()} onClick={sendWhatsApp}>{q.sent_via === 'whatsapp' ? 'Send on WhatsApp again' : 'Send on WhatsApp'}</button>}
+        {q.reply_by === 'sms' && q.phone && <button type="button" className="btn good" disabled={!!busy || !answer.trim()} onClick={sendText}>{q.sent_via === 'sms' ? 'Text again' : 'Send as text'}</button>}
         {q.reply_by === 'email' && q.email && <button type="button" className="btn good" disabled={!!busy || !answer.trim()} onClick={sendEmail}>{busy === 'email' ? 'Sending…' : q.sent_via === 'email' ? 'Email again' : 'Send by email'}</button>}
         {q.status !== 'hidden'
           ? <button type="button" className="btn ghost qx-hide" disabled={!!busy} onClick={() => hide(true)}>Hide</button>

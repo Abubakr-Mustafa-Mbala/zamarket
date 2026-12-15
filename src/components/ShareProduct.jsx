@@ -24,17 +24,14 @@ import {
 // a completed order can be traced back to the platform it came from — which
 // is the only way to find out whether the status posts or the Facebook posts
 // are actually doing the work.
-// Choosing where it goes also picks the right size, so there is one choice to
-// make, not two. The size can still be changed under "More options".
 const POST_TO = [
-  ['status', 'WhatsApp status', 'story'],
-  ['whatsapp', 'WhatsApp chat', 'portrait'],
-  ['facebook', 'Facebook', 'square'],
-  ['instagram', 'Instagram', 'portrait'],
-  ['tiktok', 'TikTok', 'story'],
-  ['qr', 'Print', 'portrait'],
+  ['status', 'WhatsApp status'],
+  ['whatsapp', 'WhatsApp chat'],
+  ['facebook', 'Facebook'],
+  ['instagram', 'Instagram'],
+  ['tiktok', 'TikTok'],
+  ['qr', 'Printing it'],
 ]
-const SIZE_FOR = Object.fromEntries(POST_TO.map(([k, , f]) => [k, f]))
 
 // Who is sharing decides what they see. A customer gets the poster and the
 // buttons, nothing else: no seller tips, no tracking explanation, no notes
@@ -56,7 +53,7 @@ export default function ShareProduct({
   const isVehicle = product?.offering_type === 'vehicle'
   const [open, setOpen] = useState(false)
   const [design, setDesign] = useState(null)
-  const [sizeOverride, setFormat] = useState(null)
+  const [format, setFormat] = useState('portrait')
   const [postTo, setPostTo] = useState(isCustomer ? 'share' : 'status')
   const [selectedPhoto, setSelectedPhoto] = useState(null)
   const [img, setImg] = useState(null)
@@ -64,7 +61,6 @@ export default function ShareProduct({
   const [busy, setBusy] = useState(false)
   const url = useRef(null)
 
-  const format = sizeOverride || SIZE_FOR[postTo] || 'portrait'
   const recommended = recommendedDesign(product, store)
   const chosen = PRODUCT_DESIGNS[design || recommended] ? (design || recommended) : 'hero'
 
@@ -130,6 +126,10 @@ export default function ShareProduct({
     try { await navigator.clipboard.writeText(shareLink || ''); toast('Link copied') }
     catch { toast('Could not copy', true) }
   }
+  const another = () => {
+    const keys = Object.keys(PRODUCT_DESIGNS)
+    setDesign(keys[(keys.indexOf(chosen) + 1) % keys.length])
+  }
 
   // Which designs this product can actually fill. A design that would draw an
   // empty frame is shown as unavailable, with the reason, instead of silently
@@ -147,76 +147,94 @@ export default function ShareProduct({
   if (!points.length) thin.push('no description')
   if (!store?.logo_url) thin.push('no shop logo')
 
-  // Only the designs this product can actually fill are offered.
-  const designs = Object.values(PRODUCT_DESIGNS).filter((d) => !why[d.key])
-
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>{children}{label}</button>
       {open && (
-        <Modal wide={940} title={isVehicle ? 'Share this vehicle' : 'Share this product'} onClose={() => setOpen(false)}>
-          <div className="sp">
-            <div className={`sp-poster sp-${format}`}>
+        <Modal title={isVehicle ? 'Share this vehicle' : 'Share this product'} onClose={() => setOpen(false)}>
+          <div className="stack share-store">
+            <div className="ss-preview">
               {busy || !img
                 ? <div className="ss-wait"><span /><p className="small muted">Designing the poster…</p></div>
                 : <img src={img} alt={`Poster for ${product?.name || 'this product'}`} />}
             </div>
 
-            <div className="sp-side">
-              {!isCustomer && <div className="sp-group">
-                <span className="sp-label">Where are you posting it?</span>
-                <div className="ss-chips">
-                  {POST_TO.map(([key, text]) => (
-                    <button key={key} type="button" className={`ss-chip ${postTo === key ? 'on' : ''}`}
-                      onClick={() => { setPostTo(key); setFormat(null) }}>{text}</button>
-                  ))}
-                </div>
-              </div>}
+            <ProductPhotoPicker images={product?.images} selected={selectedPhoto} onSelect={setSelectedPhoto} />
 
-              {designs.length > 1 && <div className="sp-group">
-                <span className="sp-label">Design</span>
-                <div className="ss-chips">
-                  {designs.map((d) => (
-                    <button key={d.key} type="button" className={`ss-chip ${chosen === d.key ? 'on' : ''}`}
-                      title={d.note} onClick={() => setDesign(d.key)}>{d.label}</button>
-                  ))}
-                </div>
-              </div>}
-
-              <ProductPhotoPicker images={product?.images} selected={selectedPhoto} onSelect={setSelectedPhoto} />
-
-              {isSeller && thin.length > 0 && (
-                <p className="sp-thin small">Add {thin.map((x) => x.replace(/^no /, 'a ')).join(' and ')} on the product for a better poster.</p>
-              )}
-
-              <div className="sp-actions">
-                <button className="btn primary" onClick={share} disabled={!blob}>{canShareFiles ? 'Share poster' : 'Download poster'}</button>
-                <button className="btn" onClick={copyLink}>Copy link</button>
+            <div className="ss-row">
+              <span className="ss-label">Design</span>
+              <div className="ss-chips">
+                {Object.values(PRODUCT_DESIGNS).map((d) => (
+                  <button key={d.key} type="button"
+                    className={`ss-chip ${chosen === d.key ? 'on' : ''} ${why[d.key] ? 'off' : ''}`}
+                    title={why[d.key] ? `${d.note}: ${why[d.key]}` : d.note}
+                    disabled={!!why[d.key]}
+                    onClick={() => setDesign(d.key)}>
+                    {d.label}{d.key === recommended && !why[d.key] ? ' ★' : ''}
+                  </button>
+                ))}
               </div>
-              {!canShareFiles && !isCustomer && <p className="tiny muted">On a computer the poster downloads and the caption is copied, ready to paste.</p>}
-
-              <details className="sp-more">
-                <summary className="small">More options</summary>
-                <div className="sp-group">
-                  <span className="sp-label">Size</span>
-                  <div className="ss-chips">
-                    {Object.values(PRODUCT_FORMATS).map((f) => (
-                      <button key={f.key} type="button" className={`ss-chip ${format === f.key ? 'on' : ''}`}
-                        onClick={() => setFormat(f.key)}>{f.label}</button>
-                    ))}
-                  </div>
-                </div>
-                <div className="sp-actions">
-                  {canShareFiles && <button className="btn ghost sm" onClick={download} disabled={!blob}>Download poster</button>}
-                  {!isCustomer && <button className="btn ghost sm" onClick={copyCaption}>Copy caption</button>}
-                </div>
-                {!isCustomer && <div className="share-box small">{caption}</div>}
-                {isSeller && <p className="tiny muted">
-                  The link and QR code note only where the poster was posted, so you can see which platform brings orders.
-                  Everything on the poster comes from the product itself{saving ? '; the crossed-out price is the normal price you entered' : ''}.
-                </p>}
-              </details>
             </div>
+            {isSeller && <p className="tiny muted">
+              {PRODUCT_DESIGNS[chosen]?.note}
+              {chosen === recommended && ' ★ suits what you have for this product.'}
+            </p>}
+
+            {!isCustomer && <div className="ss-row">
+              <span className="ss-label">Posting to</span>
+              <div className="ss-chips">
+                {POST_TO.map(([key, label]) => (
+                  <button key={key} type="button"
+                    className={`ss-chip ${postTo === key ? 'on' : ''}`}
+                    onClick={() => setPostTo(key)}>{label}</button>
+                ))}
+              </div>
+            </div>}
+            {isSeller && <p className="tiny muted">
+              The link and the QR code carry this, so when an order comes in you
+              can see which platform it came from. Nothing about the person is
+              recorded &mdash; only where the link was posted.
+            </p>}
+
+            <div className="ss-row">
+              <span className="ss-label">Size</span>
+              <div className="ss-chips">
+                {Object.values(PRODUCT_FORMATS).map((f) => (
+                  <button key={f.key} type="button"
+                    className={`ss-chip ${format === f.key ? 'on' : ''}`}
+                    onClick={() => setFormat(f.key)}>{f.label}</button>
+                ))}
+              </div>
+            </div>
+
+            {isSeller && thin.length > 0 && (
+              <div className="ss-thin">
+                <strong>The poster is working with {thin.join(', ')}.</strong> It will
+                still look finished, but one clear photograph and a line about what
+                the item actually is make a far better one. Add them on the product.
+              </div>
+            )}
+
+            <div className="btn-row">
+              <button className="btn primary" onClick={share} disabled={!blob}>{canShareFiles ? 'Share poster' : 'Save poster & caption'}</button>
+              <button className="btn buy" onClick={download} disabled={!blob}>Download</button>
+              {!isCustomer && <button className="btn" onClick={another}>Another design</button>}
+              {!isCustomer && <button className="btn ghost" onClick={copyCaption}>Copy caption</button>}
+              <button className="btn ghost" onClick={copyLink}>Copy {shareLink.includes('/r/') ? 'your' : isVehicle ? 'vehicle' : 'product'} link</button>
+            </div>
+
+            {!isCustomer && <details className="ss-caption">
+              <summary className="small">The caption that goes with it</summary>
+              <div className="share-box">{caption}</div>
+            </details>}
+
+            {isSeller && <p className="tiny muted">
+              Everything here comes from the product itself: its name, its price,
+              its photographs, your own words. No review, no discount and no
+              &ldquo;only a few left&rdquo; is ever added.
+              {saving && ' The crossed-out price is the normal price you entered.'}
+              {' '}The QR code opens this product&rsquo;s real page.
+            </p>}
           </div>
         </Modal>
       )}

@@ -32,4 +32,4 @@ export function openAsk(extra = {}) {
   window.dispatchEvent(new CustomEvent('zm-ask', { detail: extra }))
 }
 
-export { SITE, questionUrl, answerMessage, waLink } from './questionText.js'
+export { SITE, questionUrl, answerMessage, waLink, smsLink } from './questionText.js'
