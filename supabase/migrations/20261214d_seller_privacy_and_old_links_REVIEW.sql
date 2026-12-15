@@ -59,3 +59,8 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.product_slug_target(text), public.remember_old_product_slug() from public;
 grant execute on function public.product_slug_target(text) to anon, authenticated;
+
+-- 15 Dec 2026 (already applied): old lunch-plan links keep working, like products.
+-- Table meal_deal_old_slugs, trigger trg_remember_old_meal_deal_slug on meal_deals,
+-- and meal_deal_slug_target(text) (anon + authenticated may call it). The site's
+-- lunch page and link previews ask it when a lunch link is not found.

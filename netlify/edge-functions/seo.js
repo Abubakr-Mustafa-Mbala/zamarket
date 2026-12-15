@@ -110,9 +110,9 @@ async function rpcLinks(base, key, fn, slug) {
     .then((r) => (r.ok ? r.json() : []), () => [])
 }
 // The current link of a product whose link was changed (old links keep working).
-async function movedSlug(base, key, slug) {
+async function movedSlug(base, key, slug, fn = 'product_slug_target') {
   if (!base || !key || !slug) return null
-  const to = await fetch(`${base}/rest/v1/rpc/product_slug_target`, { method: 'POST', headers: /^eyJ/.test(key) ? { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' } : { apikey: key, 'content-type': 'application/json' }, body: JSON.stringify({ p_slug: slug }), signal: AbortSignal.timeout(1500) })
+  const to = await fetch(`${base}/rest/v1/rpc/${fn}`, { method: 'POST', headers: /^eyJ/.test(key) ? { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' } : { apikey: key, 'content-type': 'application/json' }, body: JSON.stringify({ p_slug: slug }), signal: AbortSignal.timeout(1500) })
     .then((r) => (r.ok ? r.json() : null), () => null)
   return typeof to === 'string' && to && to !== slug ? to : null
 }
@@ -299,7 +299,11 @@ export default async function handler(request, context) {
     // photo, title and tagline in the WhatsApp/Facebook preview.
     const slug = parts[0] === 'lunch' ? parts[1] : parts[3]
     if (base && key) {
-      const { item: d } = await getOne(`meal_deals?slug=eq.${encodeURIComponent(slug)}&status=eq.published&select=title,tagline,cover_url,slug,cutoff_hour,delivery_windows`, base, key)
+      const { item: d, ok } = await getOne(`meal_deals?slug=eq.${encodeURIComponent(slug)}&status=eq.published&select=title,tagline,cover_url,slug,cutoff_hour,delivery_windows`, base, key)
+      if (ok && !d) {
+        const to = await movedSlug(base, key, slug, 'meal_deal_slug_target')
+        if (to) return movedTo(parts[0] === 'lunch' ? `/lunch/${encodeURIComponent(to)}` : `/r/${encodeURIComponent(parts[1])}/lunch/${encodeURIComponent(to)}`, current.search)
+      }
       if (d) {
         title = `${d.title} | ${SHOP}`
         description = clip(`${d.tagline || 'Homemade lunch delivered to your workplace.'} Order by ${d.cutoff_hour ?? 18}:00 the day before. Try one lunch first.`)

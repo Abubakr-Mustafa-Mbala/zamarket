@@ -1,6 +1,6 @@
 import { trackLunchBooked } from '../../lib/analytics'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { useCart, useSentBy } from '../../lib/cart'
@@ -76,6 +76,7 @@ export function LunchIndex() {
 // /lunch/:slug: one lunch deal, everything on one page, booked in three steps.
 export default function LunchPage() {
   const { slug } = useParams()
+  const nav = useNavigate()
   const [deal, setDeal] = useState(undefined)
   const [products, setProducts] = useState([])
   const [vendor, setVendor] = useState(null)
@@ -87,7 +88,15 @@ export default function LunchPage() {
     let alive = true
     supabase.from('meal_deals').select(DEAL_COLS).eq('slug', slug).eq('status', 'published').maybeSingle().then(async ({ data }) => {
       if (!alive) return
-      if (!data) { setDeal(null); return }
+      if (!data) {
+        // A lunch plan whose link was changed: open it at its current link.
+        supabase.rpc('meal_deal_slug_target', { p_slug: slug }).then(({ data: to }) => {
+          if (!alive) return
+          if (to && to !== slug) nav(`/lunch/${encodeURIComponent(to)}${window.location.search}${window.location.hash}`, { replace: true })
+          else setDeal(null)
+        }, () => { if (alive) setDeal(null) })
+        return
+      }
       setDeal(data)
       // Customer review screenshots: read on their own, so the page still
       // works before the SQL update that adds them.

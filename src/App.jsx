@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { ThemeSync } from './lib/theme'
-import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { trackVisit } from './lib/traffic'
 import { PENDING, resumeTarget } from './lib/pendingApplication'
 import { useAuth } from './lib/auth'
-import { configured } from './lib/supabase'
+import { configured, supabase } from './lib/supabase'
 import ErrorBoundary from './components/ErrorBoundary'
 import { Loading } from './components/ui'
 import { PublicShell, Storefront, ProductPage, ReferralCapture, StorePage, SearchPage, SellersPage, GoLink } from './pages/public/Marketplace'
@@ -169,6 +169,21 @@ function useCountVisits() {
   useEffect(() => { trackVisit(pathname) }, [pathname])
 }
 
+// /admin/products/:id (used by "Open" buttons on the growth and price screens):
+// opens a car in the car editor and anything else in its page editor.
+function AdminProductOpen() {
+  const { id } = useParams()
+  const nav = useNavigate()
+  useEffect(() => {
+    let alive = true
+    supabase.from('products').select('offering_type').eq('id', id).maybeSingle().then(({ data }) => {
+      if (alive) nav(data?.offering_type === 'vehicle' ? `/admin/vehicles/${id}` : `/admin/products/${id}/page`, { replace: true })
+    }, () => { if (alive) nav(`/admin/products/${id}/page`, { replace: true }) })
+    return () => { alive = false }
+  }, [id])
+  return null
+}
+
 export default function App() {
   useResumeApplication()
   useCountVisits()
@@ -246,6 +261,7 @@ export default function App() {
         <Route path="orders/:id" element={<OrderDetail />} />
         <Route path="products" element={<Products />} />
         <Route path="studio" element={<StudioPage />} />
+        <Route path="products/:id" element={<AdminProductOpen />} />
         <Route path="products/:id/page" element={<OfferingBuilder />} />
         <Route path="vehicles" element={<VehicleList />} />
         <Route path="vehicles/:id" element={<VehicleEditor />} />
