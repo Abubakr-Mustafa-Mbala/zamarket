@@ -12,6 +12,7 @@ import { trackBeginCheckout, trackPurchase } from '../../lib/analytics'
 import { useAuth } from '../../lib/auth'
 import { openAsk } from '../../lib/questions'
 import { withRef } from '../../lib/waRef'
+import { agreementPreview, AGREEMENT_TITLE } from '../../lib/agreements'
 
 // What the customer will actually be charged for delivery.
 //
@@ -317,6 +318,9 @@ export function Checkout() {
   const salamLines = items.filter((i) => i.fulfilment === 'salam')
   const wakalaLines = items.filter((i) => i.fulfilment === 'wakala')
   const requestLines = items.filter((i) => i.fulfilment === 'request')
+  // Order ahead and We buy it for you are written agreements: the buyer reads
+  // and ticks them here, and gets the written copy by email once they pay.
+  const agreementLines = items.filter((i) => i.fulfilment === 'salam' || i.fulfilment === 'wakala')
 
   // Sent once when the checkout is opened with something in the basket. The
   // gap between this and the purchase event is the abandonment rate, which is
@@ -342,6 +346,8 @@ export function Checkout() {
         // The code only; the database works out whether it stands and what it
         // is worth. Whatever the page showed is a preview, never the charge.
         coupon: coupon.applied?.code || null,
+        // Every agreement box is required, so reaching here means all were ticked.
+        ...(agreementLines.length ? { terms_agreed: agreementLines.every((l) => agent[l.key]) } : {}),
         // attribution() already carries the channel the visitor arrived
         // through. A hard-coded 'marketplace' used to sit here, after the
         // spread, which quietly overwrote it — every order was recorded as
@@ -402,6 +408,9 @@ export function Checkout() {
           <strong>{l.name}: order ahead</strong>
           <ul className="bb-points">{aheadPoints(l).map((t) => <li key={t}>{t}</li>)}</ul>
           {l.salam_spec && <span className="co-spec"><b>Exactly what you get:</b> {l.salam_spec}</span>}
+          <details className="co-agr"><summary>Read the {AGREEMENT_TITLE.salam}</summary><ol>{agreementPreview(l).map((t) => <li key={t}>{t}</li>)}</ol></details>
+          <label className="co-agree"><input type="checkbox" checked={!!agent[l.key]} onChange={(e) => setAgent((a) => ({ ...a, [l.key]: e.target.checked }))} required />
+            <span>I have read and agree to the Order ahead agreement with {l.vendor_name || 'the seller'}. I pay the full price now and receive the item by the agreed date.</span></label>
         </div>
       ))}
       {wakalaLines.map((l) => (
@@ -409,8 +418,9 @@ export function Checkout() {
           <strong>{l.name}: we buy it for you</strong>
           <span className="co-breakdown">Item money, held for you: <b>{money(itemCost(l) * l.qty)}</b> · Service fee: <b>{money((Number(l.wakala_fee) || 0) * l.qty)}</b></span>
           <span className="small muted">You see the supplier's receipt. If it costs less, you get the difference back.</span>
+          <details className="co-agr"><summary>Read the {AGREEMENT_TITLE.wakala}</summary><ol>{agreementPreview(l).map((t) => <li key={t}>{t}</li>)}</ol></details>
           <label className="co-agree"><input type="checkbox" checked={!!agent[l.key]} onChange={(e) => setAgent((a) => ({ ...a, [l.key]: e.target.checked }))} required />
-            <span>I appoint {l.vendor_name || 'the seller'} to buy this item for me as my agent, with the item money held for me and the service fee as their payment.</span></label>
+            <span>I have read and agree to the We-buy-it-for-you agreement: I appoint {l.vendor_name || 'the seller'} to buy this item for me as my agent, with the item money held for me and the service fee as their payment.</span></label>
         </div>
       ))}
       {requestLines.length > 0 && (
@@ -423,7 +433,9 @@ export function Checkout() {
       <div className="card form-grid">
         <Field label="Full name" span><Input value={f.full_name} onChange={set('full_name')} required autoComplete="name" placeholder="Your first and last name" /></Field>
         <Field label="Phone number" hint="We'll call or WhatsApp this number to confirm"><Input value={f.phone} onChange={set('phone')} type="tel" inputMode="tel" required autoComplete="tel" placeholder="e.g. 097 123 4567" /></Field>
-        <Field label="Email (optional)"><Input value={f.email} onChange={set('email')} type="email" autoComplete="email" /></Field>
+        {agreementLines.length
+          ? <Field label="Email" hint="We email your written agreement here once you pay"><Input value={f.email} onChange={set('email')} type="email" autoComplete="email" required /></Field>
+          : <Field label="Email (optional)"><Input value={f.email} onChange={set('email')} type="email" autoComplete="email" /></Field>}
         <Field label="Province"><Select value={f.province_id} onChange={set('province_id')} options={provinces.map((p) => [p.id, p.name])} placeholder="Choose province" required /></Field>
         <Field label="District"><Select value={f.district_id} onChange={set('district_id')} options={dlist.map((d) => [d.id, d.name])} placeholder={f.province_id ? 'Choose district' : 'Choose province first'} required /></Field>
         <Field label="Area / township"><Input value={f.area} onChange={set('area')} placeholder="e.g. Kabulonga" /></Field>

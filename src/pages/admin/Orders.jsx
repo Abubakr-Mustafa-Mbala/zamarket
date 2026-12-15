@@ -70,7 +70,7 @@ export function OrderDetail() {
   const [fee, setFee] = useState(null)
   const [reason, setReason] = useState('')
   const { data: o, loading, reload } = useData(() => q(
-    supabase.from('orders').select('*,customer:customers(*),province:provinces(name),district:districts(name),reseller:resellers(code,full_name,phone),items:order_items(*,product:products(name,owner_type,fulfilment),vendor:vendors(business_name),offer:offers(name)),payments(*),delivery:deliveries(*),commissions(*),settlements(*,vendor:vendors(business_name))').eq('id', id).single()
+    supabase.from('orders').select('*,customer:customers(*),province:provinces(name),district:districts(name),reseller:resellers(code,full_name,phone),items:order_items(*,product:products(name,owner_type,fulfilment),vendor:vendors(business_name),offer:offers(name)),agreements:sale_agreements(ref,view_key,kind,order_item_id),payments(*),delivery:deliveries(*),commissions(*),settlements(*,vendor:vendors(business_name))').eq('id', id).single()
   ), [id])
   const { data: log } = useData(() => advanced ? q(supabase.from('audit_logs').select('*').eq('entity_id', id).order('created_at')) : Promise.resolve([]), [id, advanced])
 
@@ -172,6 +172,10 @@ export function OrderDetail() {
               <span>{i.quantity} × {i.product?.name}{i.sold_as === 'salam' && <strong> · Order ahead: take the FULL price before ordering from the supplier{i.deliver_by ? `. Deliver by ${new Date(i.deliver_by).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : '. The delivery date is fixed when payment is marked paid'}</strong>}{i.sold_as === 'wakala' && <strong> · Bought for the customer: {money(Number(i.line_total) - Number(i.wakala_fee || 0))} item money held in trust, {money(i.wakala_fee)} service fee. Send them the supplier's receipt; refund any difference</strong>}{i.offer && <span className="offer-tag" style={{ marginLeft: 6, display: 'inline-block', verticalAlign: 'middle' }}>{i.offer.name}</span>}{advanced && i.product?.owner_type === 'founder' && <span className="muted"> · cost {money(i.unit_cost_snapshot)}/unit</span>}</span>
               <span className="money">{money(i.line_total)}</span>
             </div>
+            {(o.agreements || []).filter((g) => g.order_item_id === i.id).map((g) => (
+              <a key={g.ref} className="tiny" href={`/agreement/${g.ref}?k=${g.view_key}`} target="_blank" rel="noreferrer">Written agreement {g.ref} (sent to the customer by email) ›</a>
+            ))}
+            {(i.sold_as === 'salam' || i.sold_as === 'wakala') && !(o.agreements || []).some((g) => g.order_item_id === i.id) && <span className="tiny muted">The written agreement is made and emailed when payment is marked paid.</span>}
             {i.choices && Object.keys(i.choices).length > 0 && <div className="tiny">{Object.entries(i.choices).map(([k, v]) => `${k}: ${v}`).join(' · ')}</div>}
             {i.note && <div className="tiny">Message: <span className="strong">“{i.note}”</span></div>}
             {i.vendor_id && (

@@ -74,6 +74,7 @@ const GiveawayPage = lazy(() => import('./pages/public/Giveaway'))
 const BlogIndex = named(() => import('./pages/public/Blog'), 'BlogIndex')
 const QuestionsIndex = named(() => import('./pages/public/Questions'), 'QuestionsIndex')
 const QuestionPage = named(() => import('./pages/public/Questions'), 'QuestionPage')
+const AgreementPage = lazy(() => import('./pages/public/Agreement'))
 const BlogPost = named(() => import('./pages/public/Blog'), 'BlogPost')
 const VendorRefCapture = named(growthPages, 'VendorRefCapture')
 const SavedPage = named(growthPages, 'SavedPage')
@@ -234,6 +235,7 @@ export default function App() {
         <Route path="/protection" element={<Protection />} />
         <Route path="/questions" element={<QuestionsIndex />} />
         <Route path="/questions/:slug" element={<QuestionPage />} />
+        <Route path="/agreement/:ref" element={<AgreementPage />} />
         <Route path="/blog" element={<BlogIndex />} />
         <Route path="/blog/:slug" element={<BlogPost />} />
         <Route path="/saved" element={<SavedPage />} />

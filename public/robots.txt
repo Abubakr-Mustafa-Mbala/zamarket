@@ -4,6 +4,7 @@ Disallow: /admin
 Disallow: /sell
 Disallow: /vendor
 Disallow: /checkout
+Disallow: /agreement
 Disallow: /cart
 Disallow: /account
 Disallow: /order

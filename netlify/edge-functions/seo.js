@@ -20,10 +20,10 @@ const RESERVED = new Set([
   'p', 'search', 'sellers', 'store', 'cart', 'checkout', 'order', 'rate', 'review',
   'login', 'reset-password', 'recover', 'account', 'apply', 'affiliates', 'grow', 'blog', 'admin', 'sell', 'vendor', 'go', 'r', 'v',
   'free', 'invite', 'saved', 'categories', 'about', 'how-it-works', 'protection',
-  'giveaways', 'motors', 'lunch', 'find', 'cars', 'buy', 'questions',
+  'giveaways', 'motors', 'lunch', 'find', 'cars', 'buy', 'questions', 'agreement',
   'assets', 'favicon.ico', 'robots.txt', 'sitemap.xml',
 ])
-const PRIVATE = new Set(['admin', 'sell', 'vendor', 'cart', 'checkout', 'account', 'login', 'reset-password', 'recover', 'order', 'rate', 'invite', 'go', 'r', 'v', 'review', 'saved'])
+const PRIVATE = new Set(['admin', 'sell', 'vendor', 'cart', 'checkout', 'account', 'login', 'reset-password', 'recover', 'order', 'rate', 'invite', 'go', 'r', 'v', 'review', 'saved', 'agreement'])
 
 // What the last database lookup said, for the zm-preview tag (no secrets).
 let lastLookup = 'none'

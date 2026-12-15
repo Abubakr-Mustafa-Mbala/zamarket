@@ -324,6 +324,8 @@
 .shell .recruit-channel { border: 1px solid var(--border,rgba(255,255,255,0.08)) !important; }
 .shell .recruit-caption { background: rgba(255,255,255,0.08) !important; }
 .shell .ask-check input { accent-color: var(--accent, #3a3a3a) !important; }
+.shell .agr-brand { color: var(--accent, #ebebeb) !important; }
+@media print { .shell .agr-brand { color: #a0a0a0 !important; } }
 .shell .main-img-hint { background: rgba(28,28,28,0.72) !important; }
 .shell .pv { background: #1c1c1c !important; }
 .shell .toast { background: #242424 !important; border: 1px solid #484848 !important; }
@@ -1043,6 +1045,19 @@ html[data-work="light"] .shell .how-pick { border: 1px solid var(--border, #e7e7
 html[data-work="light"] .shell .ask-check { color: var(--ink, #141414) !important; }
 html[data-work="light"] .shell .ask-check input { accent-color: var(--accent, #141416) !important; }
 html[data-work="light"] .shell .ask-check input:disabled + span { color: var(--muted, #6c6c71) !important; }
+html[data-work="light"] .shell .agr { border: 1px solid var(--line, #e7e7e8) !important; background: var(--card, #f2f2f3) !important; }
+html[data-work="light"] .shell .agr-head { border-bottom: 1px solid var(--line, #e7e7e8) !important; }
+html[data-work="light"] .shell .agr-brand { color: var(--accent, #141416) !important; }
+html[data-work="light"] .shell .agr-sub { color: var(--muted, #6c6c71) !important; }
+html[data-work="light"] .shell .agr-parties div, html[data-work="light"] .shell .agr-sign div, html[data-work="light"] .shell .agr-item { background: var(--bg-2, rgba(255,255,255,0.03)) !important; border: 1px solid var(--line, #e7e7e8) !important; }
+html[data-work="light"] .shell .agr span, html[data-work="light"] .shell .agr-item > span { color: var(--muted, #6c6c71) !important; }
+html[data-work="light"] .shell .agr em { color: var(--muted, #6c6c71) !important; }
+html[data-work="light"] .shell .agr-foot { color: var(--muted, #6c6c71) !important; border-top: 1px solid var(--line, #e7e7e8) !important; }
+@media print { html[data-work="light"] .shell .agr, html[data-work="light"] .shell .agr * { color: #141414 !important; } }
+@media print { html[data-work="light"] .shell .agr { background: #ffffff !important; } }
+@media print { html[data-work="light"] .shell .agr-parties div, html[data-work="light"] .shell .agr-sign div, html[data-work="light"] .shell .agr-item { background: #ffffff !important; border-color: #cccccc !important; } }
+@media print { html[data-work="light"] .shell .agr-brand { color: #141416 !important; } }
+html[data-work="light"] .shell .co-agr { border: 1px solid var(--line, #e7e7e8) !important; }
 html[data-work="light"] .shell .apply-steps li { background: rgba(255,255,255,0.03) !important; }
 html[data-work="light"] .shell .apply-steps li b { background: rgba(255,255,255,0.08) !important; }
 html[data-work="light"] .shell .apply-facts { background: rgba(255,255,255,0.03) !important; }

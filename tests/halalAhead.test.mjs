@@ -62,3 +62,18 @@ test('a request video never tells people to order, and wakala earns from the fee
   assert.match(sql, /coalesce\(p_product\.wakala_fee, 0\) else p_unit_price/)
   assert.match(sql, /trg_shelf_price before insert or update of vendor_price, vendor_id, owner_type, fulfilment, wakala_cost, wakala_fee/)
 })
+
+test('the written agreements carry the salam conditions and need the buyer to agree', async () => {
+  const fs = await import('node:fs')
+  const { agreementPreview } = await import('../src/lib/agreements.js')
+  const salam = agreementPreview({ fulfilment: 'salam', name: 'Tecno Spark 20', qty: 1, price: 600, salam_days: 14, salam_spec: 'Tecno Spark 20, 128 GB, black, sealed', vendor_name: 'Test Shop' }).join(' ')
+  for (const must of [/matching exactly this description/, /not one particular unit/, /paid in full/, /within 2 weeks/, /even if their supplier fails/, /to wait, or to cancel/, /no penalty, interest or extra charge/, /may not resell/, /2:282/]) assert.match(salam, must)
+  const wakala = agreementPreview({ fulfilment: 'wakala', name: 'Phone', qty: 1, price: 600, wakala_fee: 100, wakala_cost: 500 }).join(' ')
+  for (const must of [/agent/, /K500/, /K100/, /receipt/, /asks you first/]) assert.match(wakala, must)
+  const sql = fs.readFileSync(new URL('../supabase/migrations/20261215d_sale_agreements_REVIEW.sql', import.meta.url), 'utf8')
+  assert.match(sql, /Please read and tick the agreement/)
+  assert.match(sql, /queue_email\(a\.buyer_email/)
+  const co = fs.readFileSync(new URL('../src/pages/public/Checkout.jsx', import.meta.url), 'utf8')
+  assert.match(co, /I have read and agree to the Order ahead agreement/)
+  assert.match(co, /terms_agreed/)
+})
