@@ -129,6 +129,9 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
   const DEPARTMENTS = useDepartments()
   const toast = useToast()
   const { settings, advanced, user, isStaff, isMarketer } = useAuth()
+  // Order ahead and We buy it for you are for sellers ZaMarket trusts (it pays
+  // them when the buyer pays and guarantees the buyer's refund).
+  const aheadBlocked = !isStaff && !!vendorProfile && !vendorProfile.ahead_allowed
   const [p, setP] = useState({ ...product, benefits_text: (product.benefits || []).join('\n'), images_text: (product.images || []).join('\n'), faqs_text: (product.faqs || []).map((f) => `${f.q} | ${f.a}`).join('\n'), seo_title: product.page?.seo?.title || '', seo_description: product.page?.seo?.description || '', fulfilment: product.fulfilment || 'in_stock', lead_time_days: product.lead_time_days ?? 0, time_slots_text: (product.time_slots || []).join(', '), service_location: product.service_location || 'at_seller', slot_capacity: product.slot_capacity ?? 1, order_days: product.order_days || [], wakala_cost: product.wakala_cost ?? (product.fulfilment === 'wakala' && product.price != null ? Math.max(0, Number(product.price) - Number(product.wakala_fee || 0)) : ''), wakala_take: product.fulfilment === 'wakala' && product.owner_type === 'vendor' && product.vendor_price != null ? Math.max(0, Number(product.vendor_price) - Number(product.wakala_cost ?? (Number(product.price) - Number(product.wakala_fee || 0)))) : '', options_text: (product.options || []).map((o) => `${o.name}: ${(o.choices || []).join(', ')}`).join('\n') })
   const [calc, setCalc] = useState({ mode: 'markup', value: settings.target_markup_pct ?? 50 })
   const [uploading, setUploading] = useState(false)
@@ -212,6 +215,7 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
       if (p.owner_type === 'vendor') delete row.price
       if (!['draft', 'submitted', 'out_of_stock', 'published'].includes(row.status) || (row.status === 'published' && !['published', 'out_of_stock'].includes(product.status))) row.status = isNew ? 'draft' : product.status
     }
+    if (aheadBlocked && ['salam', 'wakala'].includes(row.fulfilment) && row.fulfilment !== product.fulfilment) return toast('Order ahead and We buy it for you are for sellers ZaMarket has approved for them. Choose On request for now, or WhatsApp ZaMarket on 096 189 0260 to ask.', true)
     if (row.fulfilment === 'salam' && p.offering_type === 'vehicle') return toast('A car is one particular item, so it cannot be sold as order ahead. Use "We buy it for you" or "On request".', true)
     const res = isNew ? await supabase.from('products').insert(row) : await supabase.from('products').update(row).eq('id', p.id)
     if (res.error) return toast(res.error.message, true)
@@ -332,15 +336,18 @@ export function ProductEditor({ product, onClose, onDone, vendorMode }) {
                 <li><b>Ready in stock</b>: you have it now. The customer pays and gets it.</li>
                 <li><b>Made to order</b>: you make it after the order, e.g. cakes, tailoring, furniture.</li>
                 <li><b>Service / booking</b>: the customer books a time, e.g. hair, cleaning, repairs.</li>
-                <li><b>Order ahead</b>: you don't have it yet but can surely get it, and you know exactly what it is and when it will arrive. The customer pays the full price now, and you must deliver by the date.</li>
+                <li><b>Order ahead</b>: you don't have it yet but can surely get it, and you know exactly what it is and when it will arrive. The customer pays the full price now and you are paid straight away; you must have it ready for ZaMarket to collect in time for the date.</li>
                 <li><b>We buy it for you</b>: the customer wants a particular item that you buy for them, e.g. a phone or part from a supplier. They pay the item cost plus your fee.</li>
                 <li><b>On request</b>: you're not sure you can get it, or when. Nobody pays. People ask for it, and when you've bought it with your own money you tell them it's in.</li>
               </ul>
               <p className="tiny muted">Not sure? If you can't promise a date, use On request. Never take money for something you can't be sure to deliver.</p>
             </details>
+            {aheadBlocked && ['salam', 'wakala'].includes(p.fulfilment) && p.fulfilment !== product.fulfilment && (
+              <p className="warn-line warn">Order ahead and We buy it for you are for sellers ZaMarket has approved for them, because ZaMarket pays you as soon as the buyer pays and guarantees the buyer's refund. Choose <b>On request</b> for now, or WhatsApp ZaMarket on 096 189 0260 to ask.</p>
+            )}
             {p.fulfilment === 'salam' ? (
               <div className="form-grid">
-                <p className="small muted span">Order ahead (salam): for items you don't have yet but can surely get. The buyer pays the <b>full price</b> up front, you supply exactly what is described by a fixed date, and you must deliver even if your supplier fails. If you can't, the buyer chooses to wait or gets a full refund. Not for one particular item such as a used car.</p>
+                <p className="small muted span">Order ahead (salam): for items you don't have yet but can surely get. The buyer pays the <b>full price</b> up front, you are paid straight away (minus ZaMarket's share), and you must have exactly what is described ready for ZaMarket by the date, even if your supplier fails. ZaMarket collects it, checks it matches, and delivers it. If it isn't ready, the buyer chooses to wait or gets a full refund, which you repay. Not for one particular item such as a used car.</p>
                 <Field label="Exactly what the buyer gets" hint="Type, brand or model, size, colour, quantity, what is in the box. No room for doubt." span><Textarea rows={3} value={p.salam_spec || ''} onChange={set('salam_spec')} placeholder="e.g. Tecno Spark 20, 128 GB, 8 GB RAM, Gravity Black, new in sealed box with charger" /></Field>
                 <Field label="Delivered within (days after payment)" hint="Give a safe number. The buyer sees a fixed date, e.g. Friday 26 December."><Input type="number" min="1" max="365" value={p.salam_days ?? ''} onChange={set('salam_days')} placeholder="14" /></Field>
                 <label className="span row small"><input type="checkbox" checked={Boolean(p.salam_commit)} onChange={(e) => set('salam_commit')(e.target.checked)} /> I will deliver exactly this by the date, even if my supplier fails, or refund the buyer in full.</label>

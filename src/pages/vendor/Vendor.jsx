@@ -1,5 +1,6 @@
 import { PRODUCT_WORD } from '../../lib/statuses'
 import { Link, useNavigate } from 'react-router-dom'
+import Statements from '../../components/Statements'
 import { useState, useEffect, useMemo } from 'react'
 import { supabase, q } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
@@ -343,8 +344,9 @@ export function VendorPayouts() {
   return (
     <div className="stack">
       <PayoutRequest who="vendor" />
+      <section className="card"><h3 className="mb">Payments received</h3><p className="small muted mb">Each time ZaMarket pays you, a numbered statement is emailed to you and kept here. Tap PDF to download one.</p><Statements /></section>
       <div className="page-head">
-        <div><h1>Payouts</h1><p>Created when an order is completed. Pending → Eligible → Approved → Paid.</p></div>
+        <div><h1>Payouts</h1><p>Created when an order is completed (Order ahead and We-buy-it-for-you sales: as soon as the buyer pays). Pending → Eligible → Approved → Paid.</p></div>
         <button className="btn" onClick={() => setStatement(!statement)}>{statement ? 'Back to the list' : 'Statement for a period'}</button>
       </div>
       {statement && <VendorStatement vendor={v} rows={data} />}

@@ -1,3 +1,4 @@
+import { buildDoc, docFilename } from '../../src/lib/pdfDocs.js'
 // Every two minutes: tell people about new work on their phone, and send the
 // emails the database has queued.
 //
@@ -20,6 +21,21 @@ export function pushPayloads(items) {
   ]
 }
 
+// The PDFs an email carries (receipt, agreements, payout statement), built
+// from the same data and code as the download buttons on the site.
+export async function buildAttachments(attach, load) {
+  if (!Array.isArray(attach) || !attach.length) return []
+  const out = []
+  for (const a of attach) {
+    if (!a?.id || !docFilename(a.type, {})) continue
+    const data = await load(a.type, a.id)
+    if (!data) throw new Error(`${a.type} ${a.id} not found`)
+    const bytes = await buildDoc(a.type, data)
+    out.push({ filename: docFilename(a.type, data), content: Buffer.from(bytes).toString('base64') })
+  }
+  return out
+}
+
 async function rest(base, key, path, init = {}) {
   const res = await fetch(`${base}/rest/v1/${path}`, {
     ...init,
@@ -34,6 +50,8 @@ async function rest(base, key, path, init = {}) {
 }
 
 const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+
+const DOC_BUTTON = { receipt: 'See your order', agreement: 'Open the agreement online', statement: 'See your payouts' }
 
 export function emailHtml(subject, body, link, site = 'https://zamarket.shop', m = {}) {
   const outreach = m.kind === 'abm_outreach'
@@ -56,9 +74,10 @@ export function emailHtml(subject, body, link, site = 'https://zamarket.shop', m
     return `<p style="margin:0 0 14px;line-height:1.55">${outreach ? linkify(esc(p)) .replace(/\n/g, '<br>') : esc(p).replace(/\n/g, '<br>')}</p>`
   }
   const paras = String(body || '').split(/\n{2,}/).map(block).join('')
-  const button = link && !placed ? `<p style="margin:22px 0 6px"><a href="${esc(site + link)}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:999px">${outreach ? 'See the menu and prices' : 'Open ZaMarket'}</a></p>` : ''
+  const button = link && !placed ? `<p style="margin:22px 0 6px"><a href="${esc(site + link)}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:999px">${outreach ? 'See the menu and prices' : (DOC_BUTTON[m.kind] || 'Open ZaMarket')}</a></p>` : ''
   const foot = outreach
     ? `ZaMarket · Lusaka · zamarket.shop<br>You are receiving this because ${esc(m.to_email || 'this address')} is listed publicly as a contact for your organisation.${m.unsubscribe ? ` <a href="${esc(m.unsubscribe)}" style="color:#8a7fa3">Unsubscribe</a> or reply STOP and we will not email you again.` : ' Reply STOP and we will not email you again.'}`
+    : DOC_BUTTON[m.kind] ? 'ZaMarket · zamarket.shop · hello@zamarket.shop · WhatsApp 096 189 0260<br>This email and its PDF are your record. Keep them.'
     : 'ZaMarket · zamarket.shop · You can turn emails off from the bell in your dashboard.'
   return `<!doctype html><html><body style="margin:0;background:#f4f1fa;font-family:Arial,Helvetica,sans-serif;color:#1b1430">
 <div style="max-width:560px;margin:0 auto;padding:24px 16px">
@@ -138,7 +157,14 @@ export default async function alertTick() {
       }).catch(() => {})
       const queue = await rest(base, service, 'email_outbox?select=*&sent_at=is.null&attempts=lt.5&order=id&limit=25')
       let sent = 0
+      const load = (type, id) => rest(base, service, 'rpc/document_data', { method: 'POST', body: JSON.stringify({ p_type: type, p_id: id }) })
       for (const m of queue || []) {
+        let attachments = []
+        try { attachments = await buildAttachments(m.attach, load) } catch (e) {
+          // never send a document email without its document: try again next run
+          await rest(base, service, `email_outbox?id=eq.${m.id}`, { method: 'PATCH', body: JSON.stringify({ attempts: m.attempts + 1, error: ('PDF: ' + String(e.message || e)).slice(0, 500) }) }).catch(() => {})
+          continue
+        }
         const res = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: { authorization: `Bearer ${resend}`, 'content-type': 'application/json' },
@@ -149,6 +175,7 @@ export default async function alertTick() {
             subject: m.subject,
             text: emailText(m),
             html: emailHtml(m.subject, m.body, m.link, undefined, m),
+            ...(attachments.length ? { attachments } : {}),
             ...(m.kind === 'abm_outreach' && m.unsubscribe ? { headers: { 'List-Unsubscribe': `<${m.unsubscribe}>, <mailto:hello@zamarket.shop?subject=STOP>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}),
           }),
         })

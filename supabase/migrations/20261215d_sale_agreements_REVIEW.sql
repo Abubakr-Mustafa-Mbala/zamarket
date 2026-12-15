@@ -185,7 +185,7 @@ begin
         || (select string_agg(n || '. ' || t, E'\n\n') from unnest(a.terms) with ordinality as x(t, n)) || E'\n\n'
         || 'Both sides agreed: ' || seller || coalesce(' on ' || to_char(a.seller_agreed_at at time zone 'Africa/Lusaka', 'FMDD FMMonth YYYY'), '')
         || ', and you at checkout' || coalesce(' on ' || to_char(a.buyer_agreed_at at time zone 'Africa/Lusaka', 'FMDD FMMonth YYYY'), '') || '.' || E'\n\n'
-        || 'Questions? Reply to this email or WhatsApp 0961 890 260.' || E'\n\n' || 'ZaMarket';
+        || 'Questions? Reply to this email or WhatsApp 096 189 0260.' || E'\n\n' || 'ZaMarket';
       if a.buyer_email is not null then perform queue_email(a.buyer_email, 'agreement', subj, body, link); end if;
       if v.email is not null then perform queue_email(v.email, 'agreement', 'Copy: ' || subj, body, link); end if;
       perform queue_email('hello@zamarket.shop', 'agreement', 'Copy: ' || subj, body, link);

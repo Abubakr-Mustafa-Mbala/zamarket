@@ -3,13 +3,14 @@ import { useSearchParams } from 'react-router-dom'
 import { supabase, q } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import Split from './Split'
+import Statements from '../../components/Statements'
 import ProfitGuard from './ProfitGuard'
 import { useAuth } from '../../lib/auth'
 import { money, date, datetime, n, title } from '../../lib/format'
 import { EXPENSE_CATEGORIES } from '../../lib/statuses'
 import { Badge, Table, Loading, Modal, Field, Input, Select, useToast, Stat, Tabs } from '../../components/ui'
 
-const TABS = [['owed', 'Who we owe'], ['requests', 'Payout requests'], ['commissions', 'Commissions'], ['settlements', 'Vendor payouts'], ['expenses', 'Expenses'], ['capital', 'Founder money'], ['split', 'Our split'], ['guard', 'Profit guard']]
+const TABS = [['owed', 'Who we owe'], ['requests', 'Payout requests'], ['commissions', 'Commissions'], ['settlements', 'Vendor payouts'], ['statements', 'Statements'], ['expenses', 'Expenses'], ['capital', 'Founder money'], ['split', 'Our split'], ['guard', 'Profit guard']]
 
 export default function Finance() {
   const [sp, setSp] = useSearchParams()
@@ -24,6 +25,7 @@ export default function Finance() {
       {tab === 'guard' && <ProfitGuard />}
       {tab === 'commissions' && <Commissions />}
       {tab === 'settlements' && <Settlements />}
+      {tab === 'statements' && <section className="card"><h3 className="mb">Payout statements</h3><p className="small muted mb">Every payment we made, numbered. Each was emailed as a PDF to the person paid, with a copy to hello@zamarket.shop.</p><Statements staff /></section>}
       {tab === 'expenses' && <Expenses />}
       {tab === 'capital' && <Capital />}
     </div>
@@ -82,10 +84,14 @@ function PayoutRequests() {
   const act = async (p, status) => {
     const note = status === 'rejected' ? window.prompt('Why not?') : null
     if (status === 'rejected' && !note) return
-    if (status === 'paid' && !window.confirm(`Confirm you have sent ${money(p.amount)}. This also marks the commissions or payouts behind it as paid.`)) return
-    const { error } = await supabase.rpc('set_payout_status', { p_payout: p.id, p_status: status, p_note: note })
+    let ref = null
+    if (status === 'paid') {
+      ref = window.prompt(`Confirm you have sent ${money(p.amount)}${p.details ? ` to ${p.details}` : ''}. Type the transaction reference from the ${p.method || 'mobile money'} message (it goes on their payout statement):`)
+      if (ref == null) return
+    }
+    const { error } = await supabase.rpc('set_payout_status', { p_payout: p.id, p_status: status, p_note: status === 'paid' ? (ref.trim() || null) : note })
     if (error) return toast(error.message, true)
-    toast(status === 'paid' ? 'Marked paid' : `Request ${status}`); reload()
+    toast(status === 'paid' ? 'Paid. Their statement is on its way by email' : `Request ${status}`); reload()
   }
   if (loading) return <Loading />
   const waiting = (data || []).filter((p) => ['requested', 'approved'].includes(p.status))
@@ -111,7 +117,7 @@ function PayoutRequests() {
   }
   return (
     <div className="stack">
-      <p className="small muted">Affiliates and vendors ask to be paid here. Send the money the way they asked, then tap Mark paid — that also settles the commissions or vendor payouts behind it, so nothing is paid twice.</p>
+      <p className="small muted">Affiliates and vendors ask to be paid here. Send the money the way they asked, then tap Mark paid. That settles the commissions or vendor payouts behind it, so nothing is paid twice, and emails them a numbered payout statement.</p>
       <section className="card">
         <div className="card-title"><h3>Waiting</h3><span className="strong money copper">{money(waiting.reduce((t, p) => t + n(p.amount), 0))}</span></div>
         {waiting.length === 0 ? <p className="small muted">No requests right now.</p> : <div className="mini-table">{waiting.map(row)}</div>}
@@ -148,6 +154,38 @@ function Decide({ ask, onClose, onDone }) {
   )
 }
 
+// Paying money: say how it was sent and the transaction reference. ZaMarket
+// then writes a numbered payout statement and emails it as a PDF.
+const METHODS = ['Airtel Money', 'MTN Mobile Money', 'Zamtel Money', 'Bank transfer', 'Cash']
+function Pay({ ask, onClose, onPaid }) {
+  const toast = useToast()
+  const [method, setMethod] = useState(METHODS[0])
+  const [reference, setReference] = useState('')
+  const [busy, setBusy] = useState(false)
+  const go = async () => {
+    setBusy(true)
+    const { data, error } = await supabase.rpc('pay_out', { p_kind: ask.kind, p_ids: ask.ids, p_method: method, p_reference: reference.trim() || null })
+    setBusy(false)
+    if (error) return toast(error.message, true)
+    toast(`Paid. Statement ${data.number}${data.emailed ? ' emailed to them' : ' saved (they have no email on file)'}`)
+    onPaid(); onClose()
+  }
+  return (
+    <Modal title="Mark as paid" onClose={onClose}>
+      <div className="stack-sm">
+        <p>{ask.text}</p>
+        <Field label="How did you send it?"><Select value={method} onChange={(e) => setMethod(e.target.value)}>{METHODS.map((m) => <option key={m}>{m}</option>)}</Select></Field>
+        <Field label="Transaction reference" hint="From the confirmation message. It goes on their payout statement."><Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="e.g. MP241215.1142.A1" /></Field>
+        <p className="tiny muted">Paid items cannot be changed. A numbered statement is emailed to them as a PDF, with a copy to hello@zamarket.shop.</p>
+        <div className="btn-row">
+          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn primary" disabled={busy || !reference.trim()} onClick={go}>{busy ? 'Saving…' : ask.confirm}</button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
 const OPEN_C = ['pending', 'verified', 'approved']
 const commissionReady = (c) => (!c.order || c.order.status === 'completed') && (!c.eligible_at || new Date(c.eligible_at) <= new Date())
 
@@ -155,6 +193,7 @@ function Commissions() {
   const toast = useToast()
   const [filter, setFilter] = useState('open')
   const [ask, setAsk] = useState(null)
+  const [pay, setPay] = useState(null)
   const { data, loading, reload } = useData(() => q(supabase.from('commissions').select('*,reseller:resellers(full_name,phone),order:orders(order_number,status)').order('created_at', { ascending: false }).limit(300)), [])
   const rows = (data || []).filter((c) => (filter === 'open' ? OPEN_C.includes(c.status) : filter === 'paid' ? c.status === 'paid' : ['rejected', 'reversed'].includes(c.status)))
   const move = async (c, status, reason) => {
@@ -174,7 +213,7 @@ function Commissions() {
           { key: 'status', label: 'Status', render: (c) => OPEN_C.includes(c.status) ? <span className={commissionReady(c) ? 'ok strong tiny' : 'muted tiny'}>{commissionReady(c) ? 'Ready to pay' : c.order && c.order.status !== 'completed' ? 'After the order is completed' : `Ready ${datetime(c.eligible_at)}`}</span> : <Badge status={c.status} /> },
           { key: 'x', label: '', render: (c) => (
             <div className="btn-row">
-              {OPEN_C.includes(c.status) && <button className="btn sm primary" disabled={!commissionReady(c)} onClick={() => setAsk({ c, status: 'paid', title: 'Mark as paid', text: `Confirm you have sent ${money(c.amount)} to ${who(c)} for order #${c.order?.order_number}. Paid commissions cannot be changed.`, confirm: `Yes, ${money(c.amount)} is paid` })}>Mark paid</button>}
+              {OPEN_C.includes(c.status) && <button className="btn sm primary" disabled={!commissionReady(c)} onClick={() => setPay({ kind: 'commission', ids: [c.id], text: `You have sent ${money(c.amount)} to ${who(c)}${c.reseller?.phone ? ` (${c.reseller.phone})` : ''} for order #${c.order?.order_number}.`, confirm: `Yes, ${money(c.amount)} is paid` })}>Mark paid</button>}
               {OPEN_C.includes(c.status) && <button className="btn sm ghost" onClick={() => setAsk({ c, status: 'rejected', danger: true, title: 'Reject this commission?', text: `${who(c)} will not be paid ${money(c.amount)} for order #${c.order?.order_number}. You can restore it later from Rejected.`, reason: 'Why is it rejected?', placeholder: 'e.g. Test order, or the customer was the affiliate themselves', confirm: 'Reject' })}>Reject</button>}
               {c.status === 'rejected' && <button className="btn sm" onClick={() => setAsk({ c, status: 'pending', title: 'Restore this commission?', text: `${money(c.amount)} for ${who(c)} goes back to Open and follows the normal steps again.`, reason: 'Why is it restored?', placeholder: 'e.g. Rejected by mistake', confirm: 'Restore' })}>Restore</button>}
             </div>
@@ -182,41 +221,39 @@ function Commissions() {
         ]} />
       )}
       {ask && <Decide ask={ask} onClose={() => setAsk(null)} onDone={(r) => move(ask.c, ask.status, r)} />}
+      {pay && <Pay ask={pay} onClose={() => setPay(null)} onPaid={reload} />}
     </div>
   )
 }
 
 const OPEN_S = ['pending', 'eligible', 'approved']
-const payoutReady = (s) => s.order?.status === 'completed'
+// Order-ahead and we-buy-it-for-you lines are paid as soon as the buyer pays
+// (marked early); every other sale after the order is completed.
+const payoutReady = (s) => s.early || s.order?.status === 'completed'
 
 function Settlements() {
   const toast = useToast()
   const [filter, setFilter] = useState('open')
-  const [ask, setAsk] = useState(null)
+  const [pay, setPay] = useState(null)
   const { data, loading, reload } = useData(() => q(supabase.from('settlements').select('*,vendor:vendors(business_name,payout_info),order:orders(order_number,status)').order('created_at', { ascending: false }).limit(300)), [])
   const rows = (data || []).filter((s) => (filter === 'open' ? OPEN_S.includes(s.status) : filter === 'paid' ? s.status === 'paid' : s.status === 'cancelled'))
-  const move = async (s, status, reason) => {
-    const { error } = await supabase.rpc('set_settlement_status', { p_id: s.id, p_status: status, p_reason: reason || null })
-    if (error) { toast(error.message, true); return false }
-    toast('Marked as paid'); reload(); return true
-  }
   return (
     <div className="stack">
       <div className="segmented"><button className={filter === 'open' ? 'on' : ''} onClick={() => setFilter('open')}>Open</button><button className={filter === 'paid' ? 'on' : ''} onClick={() => setFilter('paid')}>Paid</button><button className={filter === 'void' ? 'on' : ''} onClick={() => setFilter('void')}>Cancelled</button></div>
-      <p className="tiny muted">The vendor gets the sale minus our fee. It is ready to pay as soon as the order is completed. Cancelled or refunded orders cancel the payout by themselves.</p>
+      <p className="tiny muted">The vendor gets the sale minus our fee. It is ready to pay as soon as the order is completed; order-ahead and we-buy-it-for-you lines are ready as soon as the buyer pays. Cancelled or refunded orders cancel the payout by themselves.</p>
       {loading ? <Loading /> : (
         <Table rows={rows} empty="No payouts in this view" cols={[
           { key: 'vendor', label: 'Vendor', render: (s) => <div><div className="strong">{s.vendor?.business_name}</div><div className="tiny muted">#{s.order?.order_number}{s.vendor?.payout_info ? ` · ${s.vendor.payout_info}` : ''}</div></div> },
           { key: 'gross', label: 'Sale', num: true, render: (s) => money(s.gross) },
           { key: 'marketplace_fee', label: 'Our fee', num: true, render: (s) => money(s.marketplace_fee) },
           { key: 'net_payable', label: 'Pay vendor', num: true, render: (s) => <span className="strong">{money(s.net_payable)}</span> },
-          { key: 'status', label: 'Status', render: (s) => OPEN_S.includes(s.status) ? <span className={payoutReady(s) ? 'ok strong tiny' : 'muted tiny'}>{payoutReady(s) ? 'Ready to pay' : `After the order is completed (now ${title(s.order?.status)})`}</span> : <Badge status={s.status} /> },
+          { key: 'status', label: 'Status', render: (s) => OPEN_S.includes(s.status) ? <span className={payoutReady(s) ? 'ok strong tiny' : 'muted tiny'}>{payoutReady(s) ? (s.early ? 'Ready to pay (paid ahead)' : 'Ready to pay') : `After the order is completed (now ${title(s.order?.status)})`}</span> : <Badge status={s.status} /> },
           { key: 'x', label: '', render: (s) => OPEN_S.includes(s.status) && (
-            <button className="btn sm primary" disabled={!payoutReady(s)} onClick={() => setAsk({ s, title: 'Mark as paid', text: `Confirm you have sent ${money(s.net_payable)} to ${s.vendor?.business_name}${s.vendor?.payout_info ? ` (${s.vendor.payout_info})` : ''} for order #${s.order?.order_number}. Paid payouts cannot be changed.`, confirm: `Yes, ${money(s.net_payable)} is paid` })}>Mark paid</button>
+            <button className="btn sm primary" disabled={!payoutReady(s)} onClick={() => setPay({ kind: 'settlement', ids: [s.id], text: `You have sent ${money(s.net_payable)} to ${s.vendor?.business_name}${s.vendor?.payout_info ? ` (${s.vendor.payout_info})` : ''} for order #${s.order?.order_number}.`, confirm: `Yes, ${money(s.net_payable)} is paid` })}>Mark paid</button>
           ) },
         ]} />
       )}
-      {ask && <Decide ask={ask} onClose={() => setAsk(null)} onDone={() => move(ask.s, 'paid')} />}
+      {pay && <Pay ask={pay} onClose={() => setPay(null)} onPaid={reload} />}
     </div>
   )
 }

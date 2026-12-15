@@ -13,6 +13,7 @@ import { useAuth } from '../../lib/auth'
 import { openAsk } from '../../lib/questions'
 import { withRef } from '../../lib/waRef'
 import { agreementPreview, AGREEMENT_TITLE } from '../../lib/agreements'
+import { downloadDoc } from '../../lib/docDownload'
 
 // What the customer will actually be charged for delivery.
 //
@@ -420,7 +421,7 @@ export function Checkout() {
           <span className="small muted">You see the supplier's receipt. If it costs less, you get the difference back.</span>
           <details className="co-agr"><summary>Read the {AGREEMENT_TITLE.wakala}</summary><ol>{agreementPreview(l).map((t) => <li key={t}>{t}</li>)}</ol></details>
           <label className="co-agree"><input type="checkbox" checked={!!agent[l.key]} onChange={(e) => setAgent((a) => ({ ...a, [l.key]: e.target.checked }))} required />
-            <span>I have read and agree to the We-buy-it-for-you agreement: I appoint {l.vendor_name || 'the seller'} to buy this item for me as my agent, with the item money held for me and the service fee as their payment.</span></label>
+            <span>I have read and agree to the We-buy-it-for-you agreement: I appoint {l.vendor_name || 'the seller'} to buy this item for me as my agent: the item money is used only to buy it for me, and the service fee is their payment.</span></label>
         </div>
       ))}
       {requestLines.length > 0 && (
@@ -557,6 +558,11 @@ const STATUS_WORDS = {
 
 function OrderVerify({ number, code }) {
   const [data, setData] = useState(null)
+  const [pdf, setPdf] = useState('')
+  const receipt = async () => {
+    setPdf('busy')
+    try { await downloadDoc('receipt', { ref: number, key: code }); setPdf('') } catch (e) { setPdf(e.message) }
+  }
   useEffect(() => {
     supabase.rpc('order_verify', { p_number: Number(number), p_code: code }).then(({ data: d }) => setData(d || { found: false }))
   }, [number, code])
@@ -592,6 +598,12 @@ function OrderVerify({ number, code }) {
         <div className="between"><span className="muted small">Where it is</span><strong>{STATUS_WORDS[data.status] || data.status}</strong></div>
         <div className="between"><span className="muted small">Payment</span><strong>{data.payment_status === 'paid' ? 'Paid in full' : data.payment_status === 'part_paid' ? 'Part paid' : 'Not yet paid'}</strong></div>
       </div>
+      {data.payment_status === 'paid' && (
+        <div className="stack-sm">
+          <button className="btn" disabled={pdf === 'busy'} onClick={receipt}>{pdf === 'busy' ? 'Preparing…' : 'Download receipt (PDF)'}</button>
+          {pdf && pdf !== 'busy' && <p className="tiny muted">{pdf === 'That document could not be found.' ? 'The receipt is being prepared. Try again in a minute.' : pdf}</p>}
+        </div>
+      )}
 
       {(data.timeline || []).length > 0 && (
         <ol className="track">

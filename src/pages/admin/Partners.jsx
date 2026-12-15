@@ -203,7 +203,7 @@ export function Vendors() {
       <Tabs tabs={[['approved', 'Active'], ['pending', `Applications${pending ? ` (${pending})` : ''}`], ['other', 'Inactive']]} value={tab} onChange={setTab} />
       {loading ? <Loading /> : (
         <Table rows={rows} onRow={setOpen} empty={tab === 'pending' ? 'No applications waiting' : 'No vendors here'} cols={[
-          { key: 'business_name', label: 'Vendor', render: (v) => <div><div className="strong">{v.business_name}</div><div className="tiny muted">{v.category} · {v.location}</div></div> },
+          { key: 'business_name', label: 'Vendor', render: (v) => <div><div className="strong">{v.business_name}</div><div className="tiny muted">{v.category} · {v.location}{v.ahead_allowed ? ' · Trusted for Order ahead' : ''}</div></div> },
           // Verification is off until ZaMarket is registered, so the column is
           // not shown at all rather than sitting there doing nothing.
           ...(settings?.verification_on === 'on'
@@ -228,6 +228,30 @@ export function Vendors() {
   )
 }
 
+// Order ahead (salam) and We buy it for you (wakala) are for sellers ZaMarket
+// trusts: ZaMarket pays them as soon as the buyer pays and guarantees the
+// buyer's refund for free, so a founder switches it on seller by seller.
+function AheadSwitch({ v, onChanged }) {
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const on = !!v.ahead_allowed
+  const flip = async () => {
+    if (on && !window.confirm(`Switch ${v.business_name} off? Any of their items sold as Order ahead or We buy it for you go back to On request. Agreements already made stay in force.`)) return
+    if (!on && !window.confirm(`Trust ${v.business_name} with Order ahead and We buy it for you?\n\nThey are paid as soon as the buyer pays, and ZaMarket guarantees the buyer's refund for free if they fail to deliver. Only do this for a seller you know and can reach.`)) return
+    setBusy(true)
+    const { error } = await supabase.from('vendors').update({ ahead_allowed: !on }).eq('id', v.id)
+    setBusy(false)
+    if (error) return toast(error.message, true)
+    toast(on ? 'Switched off' : 'Trusted for Order ahead'); onChanged(!on)
+  }
+  return (
+    <div className="card flat between">
+      <div><div className="strong">Order ahead and We buy it for you</div><div className="tiny muted">{on ? 'Allowed. Paid as soon as the buyer pays; ZaMarket guarantees refunds.' : 'Not allowed yet. They can sell everything else as usual.'}</div></div>
+      <button className={`btn sm ${on ? '' : 'primary'}`} disabled={busy} onClick={flip}>{on ? 'Switch off' : 'Trust them'}</button>
+    </div>
+  )
+}
+
 function VendorModal({ v: initial, onClose, onReview, onSave, canReview }) {
   const [v, setV] = useState({ ...initial })
   const set = (k) => (val) => setV((c) => ({ ...c, [k]: val }))
@@ -244,6 +268,7 @@ function VendorModal({ v: initial, onClose, onReview, onSave, canReview }) {
             {canReview && <div className="row"><Input value={v.slug} onChange={set('slug')} style={{ maxWidth: 220 }} /><button className="btn sm" onClick={() => onSave(v)}>Change link</button></div>}
           </div>
         )}
+        {v.status === 'approved' && canReview && <AheadSwitch v={v} onChanged={(on) => setV((c) => ({ ...c, ahead_allowed: on }))} />}
         {v.status === 'approved' && (
           <div className="card flat form-grid">
             <Field label="Fee override (%)" hint="Empty = global fee"><Input type="number" value={v.fee_pct_override} onChange={set('fee_pct_override')} /></Field>

@@ -1,5 +1,6 @@
 import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
+import Statements from '../../components/Statements'
 import { supabase, q } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import DashboardTrend from '../../components/DashboardTrend'
@@ -219,6 +220,7 @@ export function ResellerCommissions() {
     <div className="stack">
       <AffiliatePlan />
       <PayoutRequest who="reseller" />
+      <section className="card"><h3 className="mb">Payments received</h3><p className="small muted mb">Each time ZaMarket pays you, a numbered statement is emailed to you and kept here. Tap PDF to download one.</p><Statements /></section>
       <div className="page-head">
         <div><h1>Commissions</h1><p>Pending → Verified → Approved → Paid.</p></div>
         <button className="btn" onClick={() => setStatement(!statement)}>{statement ? 'Back to the list' : 'Statement for a period'}</button>
