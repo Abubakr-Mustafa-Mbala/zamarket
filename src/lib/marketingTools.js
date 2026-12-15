@@ -66,9 +66,9 @@ export const WORKSPACES = [
   },
   {
     key: 'track', name: 'Results', tone: 'violet', icon: 'chart',
-    blurb: 'What worked: sales, where they came from, search and the daily briefing.',
+    blurb: 'What worked: sales, where they came from, and search.',
     tools: [
-      { key: 'briefing', name: 'Daily briefing', to: '/admin/marketing/briefing', icon: 'chart', desc: 'The morning briefing, results by engine and the automatic jobs.' },
+      { key: 'briefing', name: 'Results by engine', to: '/admin/marketing/briefing', icon: 'chart', desc: 'Which engine brought each sale, and the automatic jobs.' },
       { key: 'sales', name: 'Sales', to: '/admin/marketing/sales', icon: 'cart', desc: 'Orders and sales by day, channel and product.' },
       { key: 'overview', name: 'Marketing performance', to: '/admin/marketing/overview', icon: 'gauge', desc: 'Leads, customers won and sales from marketing.' },
       { key: 'growth', name: 'Where orders come from', to: '/admin/marketing/growth', icon: 'trend', desc: 'Orders by source, and products people open but never buy.' },

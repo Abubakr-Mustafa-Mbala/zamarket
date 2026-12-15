@@ -151,10 +151,10 @@ export default function Command() {
       <section className="cc-row two">
         <div className="cc-card">
           <div className="cc-card-head"><h2>The machine at work</h2><Link to="/admin/marketing/briefing?tab=jobs">All jobs</Link></div>
-          {(d.jobs || []).length === 0
+          {(d.jobs || []).filter((j) => j.key !== 'daily_briefing').length === 0
             ? <p className="cc-empty">No automatic jobs yet.</p>
             : <ul className="cc-jobs">
-                {(d.jobs || []).map((j) => { const s = jobState(j); return (
+                {(d.jobs || []).filter((j) => j.key !== 'daily_briefing').map((j) => { const s = jobState(j); return (
                   <li key={j.key} className={`cc-job ${s.key}`}>
                     <span className="cc-job-dot" aria-hidden />
                     <span className="cc-job-name">{j.name}</span>

@@ -49,7 +49,7 @@ function useToolOk() { const { seesMoney } = useAuth(); return (t) => seesMoney 
 const MONEY_SECTIONS = ['spend', 'coupons', 'referrals']
 
 const SECTIONS = [
-  ['', 'Overview'], ['overview', 'Marketing performance'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['calls', 'Today\'s calls'], ['car-posts', 'Car posts'], ['questions', 'Questions'], ['inquiries', 'Inquiries'], ['sales', 'Sales'], ['partners', 'Affiliates & sellers'], ['role', 'Your role'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['discovery', 'Lead discovery'], ['abm', 'Business accounts (ABM)'], ['seo-engine', 'SEO and backlinks'], ['briefing', 'Briefing and results'], ['campaigns', 'Campaigns'], ['campaign-control', 'Acquisition plans'], ['content', 'Content'],
+  ['', 'Overview'], ['overview', 'Marketing performance'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['calls', 'Today\'s calls'], ['car-posts', 'Car posts'], ['questions', 'Questions'], ['inquiries', 'Inquiries'], ['sales', 'Sales'], ['partners', 'Affiliates & sellers'], ['role', 'Your role'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['discovery', 'Lead discovery'], ['abm', 'Business accounts (ABM)'], ['seo-engine', 'SEO and backlinks'], ['briefing', 'Results by engine'], ['campaigns', 'Campaigns'], ['campaign-control', 'Acquisition plans'], ['content', 'Content'],
   ['magnets', 'Lead magnets'], ['referrals', 'Referrals'], ['requests', 'Vendor requests'], ['spend', 'Ad spend'],
 ]
 
@@ -111,7 +111,7 @@ const SECTION_HELP = {
   partners: 'Approve new affiliates and sellers, and see what each affiliate is selling.',
   role: 'The Marketing manager role: what to do each day and week, what needs the founder, and how we work.',
   inquiries: 'The number to grow: inquiries per day, where they came from (Google ads, Facebook, search, WhatsApp…), what each channel cost per inquiry, and who to call today.',
-  briefing: 'The acquisition machine in one place: the daily briefing, every paid sale traced to the engine that brought it, earnings, costs and the automatic jobs.',
+  briefing: 'The acquisition machine in one place: every paid sale traced to the engine that brought it, earnings, costs and the automatic jobs.',
   'seo-engine': 'Bringing in people who search: landing pages on real stock, keywords, daily page checks, Search Console, backlinks.',
   questions: 'What people asked from the site. Answer the ones you choose, send the answer to them, and publish the useful ones.',
   calls: 'Businesses the machine found, in the order worth ringing today. Tap to call, one tap to record what happened.',

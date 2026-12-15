@@ -51,6 +51,17 @@ export default function Dashboard() {
   // counts as "Needs attention" below. Two lists of the same numbers is what
   // made this page read as a wall of text, so there is now one — as tiles.
 
+  const moneyLines = [
+    ['Sales (completed)', p ? p.sales : s.revenue_completed],
+    ['Vendors\' share (their money)', -(p ? p.vendors : n(s.done_vendor_payouts))],
+    ['Delivery fees charged', p ? p.deliveryCharged : s.delivery_income],
+    ['Product cost', -(p ? p.stock : s.cogs)],
+    ['Affiliate commissions', -(p ? p.affiliates : s.commissions)],
+    ['Delivery & fuel', -(p ? p.delivery : s.delivery_costs)],
+    ['Advertising', -(p ? p.ads : s.ad_spend)],
+    ['Other expenses', -(p ? p.expenses : s.expenses)],
+  ].map(([label, raw]) => [label, Number(raw) || 0]).filter(([, amount]) => amount !== 0)
+
   return (
     <div className="stack">
       <div className="page-head workspace-page-head">
@@ -110,21 +121,16 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* Only the lines that moved. A period with no money in or out is one
+          quiet line, not two cards full of K0. */}
+      {moneyLines.length === 0 && !(data.top || []).length ? (
+        <div className="card dash-quiet"><span className="small muted">No sales and no costs yet ({RANGES[days].toLowerCase()}). The money breakdown and top products appear here after the first sale.</span></div>
+      ) : (
       <div className="grid-2 tight">
         <div className="card">
           <div className="card-title"><h3>Where the money went</h3><span className="small muted">{RANGES[days]}</span></div>
           <div className="finance-visual" aria-label="Income and costs breakdown">
-            {[
-              ['Sales (completed)', p ? p.sales : s.revenue_completed],
-              ['Vendors\' share (their money)', -(p ? p.vendors : n(s.done_vendor_payouts))],
-              ['Delivery fees charged', p ? p.deliveryCharged : s.delivery_income],
-              ['Product cost', -(p ? p.stock : s.cogs)],
-              ['Affiliate commissions', -(p ? p.affiliates : s.commissions)],
-              ['Delivery & fuel', -(p ? p.delivery : s.delivery_costs)],
-              ['Advertising', -(p ? p.ads : s.ad_spend)],
-              ['Other expenses', -(p ? p.expenses : s.expenses)],
-            ].map(([label, raw]) => {
-              const amount = Number(raw) || 0
+            {moneyLines.map(([label, amount]) => {
               const scale = Math.max(1, Number(s.revenue_completed) || 0,
                 Number(s.cogs) || 0, Number(s.delivery_costs) || 0)
               return <div key={label} className={`finance-visual-line ${amount < 0 ? 'expense' : 'income'}`}>
@@ -132,6 +138,7 @@ export default function Dashboard() {
                 <div className="finance-visual-track"><span style={{ width: `${Math.min(100, Math.abs(amount) / scale * 100)}%` }} /></div>
               </div>
             })}
+            {moneyLines.length === 0 && <p className="small muted">No money in or out in this period.</p>}
             <div className="finance-visual-total"><span>{short > 0 ? 'Short by (no profit yet)' : 'Net profit'}</span><strong className={short > 0 ? 'bad' : ''}>{money(short > 0 ? short : netProfit)}</strong></div>
           </div>
         </div>
@@ -140,6 +147,7 @@ export default function Dashboard() {
           <Table cols={[{ key: 'name', label: 'Product' }, { key: 'units', label: 'Units', num: true }, { key: 'revenue', label: 'Revenue', num: true, render: (r) => money(r.revenue) }]} rows={data.top} empty="No sales yet" />
         </div>
       </div>
+      )}
 
       {advanced && (
         <div className="grid-4">
