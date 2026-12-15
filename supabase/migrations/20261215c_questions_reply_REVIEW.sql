@@ -2,7 +2,11 @@
 -- "Stay anonymous" meant the answer could never reach the person, so it is
 -- gone: they choose WhatsApp, a text message (SMS, sent by hand from the
 -- team's phone) or email. Their name and contact are still never shown on the
--- site. Old anonymous questions stay as they are. Safe to run more than once.
+-- site, unless they tick "show my first name": then a published question
+-- shows their first name only (never surname, number or email). Unticked,
+-- they stay anonymous. Old anonymous questions stay as they are.
+-- Safe to run more than once.
+alter table public.questions add column if not exists show_name boolean not null default false;
 alter table public.questions drop constraint if exists questions_reply_by_check;
 alter table public.questions add constraint questions_reply_by_check check (reply_by in ('email', 'whatsapp', 'sms', 'none'));
 
@@ -41,8 +45,9 @@ begin
   if v_phone is not null then
     v_lead := upsert_lead(v_name, v_phone, 'organic', left('Question: ' || v_text, 240), null, null, null, v_product, null, 'question');
   end if;
-  insert into questions (asked, topic, product_id, page, name, email, phone, reply_by, lead_id)
-  values (v_text, v_topic, v_product, nullif(left(payload->>'page', 200), ''), v_name, v_email, v_phone, v_by, v_lead)
+  insert into questions (asked, topic, product_id, page, name, email, phone, reply_by, lead_id, show_name)
+  values (v_text, v_topic, v_product, nullif(left(payload->>'page', 200), ''), v_name, v_email, v_phone, v_by, v_lead,
+          coalesce((payload->>'show_name')::boolean, false) and v_name is not null)
   returning * into r;
   return jsonb_build_object('ref', r.ref, 'reply_by', r.reply_by);
 end $$;
@@ -61,4 +66,16 @@ end $$;
 revoke all on function public.mark_question_sent(uuid, text) from public;
 grant execute on function public.mark_question_sent(uuid, text) to authenticated;
 
-select pg_get_functiondef('public.ask_question(jsonb)'::regprocedure) like '%sms%' as sms_ready;
+-- What the public sees: still never the email, phone or the original
+-- wording; the first name only when they asked for it to be shown.
+create or replace view public_questions as
+ select q.slug, coalesce(q.public_question, q.asked) as question, q.answer, q.topic, q.video_url,
+        q.published_at, q.created_at as asked_at, p.slug as product_slug, p.name as product_name,
+        case when q.show_name then nullif(split_part(trim(coalesce(q.name, '')), ' ', 1), '') end as asked_by
+   from questions q
+   left join products p on p.id = q.product_id and p.status in ('published', 'out_of_stock')
+  where q.status = 'published' and q.slug is not null and coalesce(q.answer, '') <> '';
+grant select on public_questions to anon, authenticated;
+
+select pg_get_functiondef('public.ask_question(jsonb)'::regprocedure) like '%sms%' as sms_ready,
+       exists (select 1 from information_schema.columns where table_name = 'public_questions' and column_name = 'asked_by') as name_option_ready;

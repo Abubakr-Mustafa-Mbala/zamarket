@@ -95,6 +95,7 @@ function Question({ q, onChange }) {
           : q.reply_by === 'sms' ? <>Wants the answer by text message: <b>{q.name ? `${q.name}, ` : ''}{q.phone}</b></>
           : q.reply_by === 'email' ? <>Wants the answer by email: <b>{q.name ? `${q.name}, ` : ''}{q.email}</b></>
           : 'Anonymous: answer it on the Questions page if it helps others.'}
+        {q.reply_by !== 'none' && <> · {q.show_name ? 'OK to show their first name when published' : 'Stays anonymous when published'}</>}
         {q.sent_at && <> · <span className="ok">sent by {q.sent_via} {when(q.sent_at)}</span></>}
       </p>
 

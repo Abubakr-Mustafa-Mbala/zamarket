@@ -99,6 +99,7 @@ function AskPanel({ subject, topic, page, onClose }) {
   const [text, setText] = useState('')
   const [by, setBy] = useState('whatsapp')
   const [name, setName] = useState('')
+  const [showName, setShowName] = useState(false)
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
@@ -117,7 +118,7 @@ function AskPanel({ subject, topic, page, onClose }) {
     e.preventDefault()
     setErr(''); setBusy(true)
     const { data, error } = await supabase.rpc('ask_question', { payload: {
-      question: text, reply_by: by, name, phone, email, topic, page, product_id: subject?.id || null,
+      question: text, reply_by: by, name, phone, email, topic, page, product_id: subject?.id || null, show_name: showName && !!name.trim(),
     } })
     setBusy(false)
     if (error) return setErr(error.message.replace(/^.*?: /, ''))
@@ -178,8 +179,12 @@ function AskPanel({ subject, topic, page, onClose }) {
               </div>
             )}
 
+            <label className="ask-check">
+              <input type="checkbox" checked={showName && !!name.trim()} disabled={!name.trim()} onChange={(e) => setShowName(e.target.checked)} />
+              <span>{name.trim() ? `If you publish my question, you can show my first name (${name.trim().split(/\s+/)[0]})` : 'Add your name above if you would like it shown when the question is published'}</span>
+            </label>
             <p className="ask-privacy">
-              Your name and number or email are only used to send you the answer. They are never shown on the site.
+              Your number or email is only used to send you the answer and is never shown on the site. If we publish your question to help others, it is anonymous unless you tick the box above.
             </p>
             {err && <p className="ask-err" role="alert">{err}</p>}
             <button type="submit" className="btn primary ask-send" disabled={busy || text.trim().length < 8}>{busy ? 'Sending…' : 'Send question'}</button>

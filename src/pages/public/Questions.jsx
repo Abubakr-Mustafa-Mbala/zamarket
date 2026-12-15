@@ -8,7 +8,7 @@ import { Loading } from '../../components/ui'
 import Icon from '../../lib/icons'
 
 const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-const COLS = 'slug,question,answer,topic,video_url,published_at,asked_at,product_slug,product_name'
+const COLS = 'slug,question,answer,topic,video_url,published_at,asked_at,product_slug,product_name,asked_by'
 
 function useTitle(t) { useEffect(() => { if (t) document.title = t }, [t]) }
 
@@ -53,7 +53,7 @@ export function QuestionsIndex() {
           {list.map((r) => (
             <li key={r.slug}>
               <Link to={`/questions/${r.slug}`} className="qa-item">
-                <span className="qa-meta">{topicName(r.topic)}{r.product_name ? ` · ${r.product_name}` : ''}{r.video_url ? ' · Video answer' : ''}</span>
+                <span className="qa-meta">{topicName(r.topic)}{r.product_name ? ` · ${r.product_name}` : ''}{r.asked_by ? ` · Asked by ${r.asked_by}` : ''}{r.video_url ? ' · Video answer' : ''}</span>
                 <strong>{r.question}</strong>
                 <p>{r.answer.length > 180 ? `${r.answer.slice(0, 180).trim()}…` : r.answer}</p>
               </Link>
@@ -83,7 +83,7 @@ export function QuestionPage() {
   return (
     <article className="qa qa-one">
       <Link to="/questions" className="qa-back">← All questions</Link>
-      <span className="qa-meta">{topicName(r.topic)} · Answered {day(r.published_at)}</span>
+      <span className="qa-meta">{topicName(r.topic)}{r.asked_by ? ` · Asked by ${r.asked_by}` : ''} · Answered {day(r.published_at)}</span>
       <h1>{r.question}</h1>
       <div className="qa-answer">
         <span className="qa-by">Answer from ZaMarket</span>

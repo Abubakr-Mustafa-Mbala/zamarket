@@ -323,6 +323,7 @@
 .shell .recruit-kicker { color: #ebebeb !important; }
 .shell .recruit-channel { border: 1px solid var(--border,rgba(255,255,255,0.08)) !important; }
 .shell .recruit-caption { background: rgba(255,255,255,0.08) !important; }
+.shell .ask-check input { accent-color: var(--accent, #3a3a3a) !important; }
 .shell .main-img-hint { background: rgba(28,28,28,0.72) !important; }
 .shell .pv { background: #1c1c1c !important; }
 .shell .toast { background: #242424 !important; border: 1px solid #484848 !important; }
@@ -1039,6 +1040,9 @@ html[data-work="light"] .shell .ask-err { color: #821717 !important; }
 html[data-work="light"] .shell .rq-err { color: #821717 !important; }
 html[data-work="light"] .shell .co-blocked { border-color: #821717 !important; }
 html[data-work="light"] .shell .how-pick { border: 1px solid var(--border, #e7e7e8) !important; }
+html[data-work="light"] .shell .ask-check { color: var(--ink, #141414) !important; }
+html[data-work="light"] .shell .ask-check input { accent-color: var(--accent, #141416) !important; }
+html[data-work="light"] .shell .ask-check input:disabled + span { color: var(--muted, #6c6c71) !important; }
 html[data-work="light"] .shell .apply-steps li { background: rgba(255,255,255,0.03) !important; }
 html[data-work="light"] .shell .apply-steps li b { background: rgba(255,255,255,0.08) !important; }
 html[data-work="light"] .shell .apply-facts { background: rgba(255,255,255,0.03) !important; }

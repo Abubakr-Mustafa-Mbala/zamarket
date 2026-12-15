@@ -145,3 +145,6 @@
 .modal { overscroll-behavior: contain; }
 
 html:not([data-theme="light"]) .modal-backdrop { background: rgba(0, 0, 0, .66); }
+.ask-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.4; color: var(--ink, #fff); cursor: pointer; }
+.ask-check input { margin-top: 2px; width: 18px; height: 18px; accent-color: var(--accent, #8b5cf6); flex: none; }
+.ask-check input:disabled + span { color: var(--muted, #8e8e93); }
