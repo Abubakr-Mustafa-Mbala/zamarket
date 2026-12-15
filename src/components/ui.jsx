@@ -1,4 +1,5 @@
-import { useEffect, useState, createContext, useContext, forwardRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, createContext, useContext, forwardRef } from 'react'
+import { createPortal } from 'react-dom'
 import { money, title } from '../lib/format'
 import { TONE } from '../lib/statuses'
 
@@ -72,16 +73,34 @@ export const Textarea = forwardRef(function Textarea({ value, onChange, ...rest 
   return <textarea ref={ref} className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest} />
 })
 
+// A window always opens above the whole page. It is moved to the end of
+// <body> (a box that sticks, like the price box beside a product, would
+// otherwise trap it underneath the header and the rest of the page) but keeps
+// the class of the area it came from, so the shop's and the workspace's
+// styling still apply. The page behind cannot scroll while it is open.
 export function Modal({ title: t, onClose, children, wide }) {
+  const anchor = useRef(null)
+  const [host, setHost] = useState(null)
+  useLayoutEffect(() => {
+    const area = anchor.current?.closest('.shell, .shop')
+    setHost({ cls: area ? area.className : '' })
+  }, [])
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
+    const html = document.documentElement
+    const was = [html.style.overflow, document.body.style.overflow]
+    html.style.overflow = 'hidden'
     document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      html.style.overflow = was[0]
+      document.body.style.overflow = was[1]
+    }
   }, [onClose])
-  return (
+  const box = (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" style={wide ? { maxWidth: 860 } : undefined} role="dialog" aria-modal="true">
+      <div className="modal" style={wide ? { maxWidth: typeof wide === 'number' ? wide : 860 } : undefined} role="dialog" aria-modal="true" aria-label={typeof t === 'string' ? t : undefined}>
         <div className="modal-head">
           <h2>{t}</h2>
           <button className="btn ghost sm" onClick={onClose} aria-label="Close">✕</button>
@@ -89,6 +108,14 @@ export function Modal({ title: t, onClose, children, wide }) {
         {children}
       </div>
     </div>
+  )
+  return (
+    <>
+      <span ref={anchor} hidden />
+      {host && typeof document !== 'undefined'
+        ? createPortal(<div className={host.cls} style={{ display: 'contents' }}>{box}</div>, document.body)
+        : null}
+    </>
   )
 }
 

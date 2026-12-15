@@ -140,3 +140,28 @@
 
 /* Dashboard: a quiet period is one line, not two empty cards */
 .dash-quiet { padding: 14px 18px; }
+
+/* Windows: the page behind never scrolls through them */
+.modal { overscroll-behavior: contain; }
+
+/* Share a product: poster beside a short list of choices (stacked on a phone) */
+.sp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.sp-poster { border-radius: 14px; background: var(--panel-2, #1c1c1e); display: flex; align-items: center; justify-content: center; padding: 14px; min-height: 300px; position: sticky; top: 0; }
+.sp-poster img { display: block; max-width: 100%; max-height: min(62vh, 560px); width: auto; height: auto; border-radius: 8px; box-shadow: 0 10px 30px -14px rgba(0,0,0,.6); }
+.sp-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sp-group { display: flex; flex-direction: column; gap: 8px; }
+.sp-label { font-size: 13px; font-weight: 600; }
+.sp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-actions .btn.primary { flex: 1 1 160px; }
+.sp-thin { margin: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255, 196, 0, .35); background: rgba(255, 196, 0, .06); }
+.sp-more { border-top: 1px solid var(--border, #2c2c2e); padding-top: 10px; }
+.sp-more summary { cursor: pointer; font-weight: 600; }
+.sp-more[open] { display: flex; flex-direction: column; gap: 12px; }
+.sp-more .share-box { max-height: 160px; overflow: auto; white-space: pre-wrap; }
+@media (max-width: 760px) {
+  .sp { grid-template-columns: 1fr; gap: 16px; }
+  .sp-poster { position: static; min-height: 220px; }
+  .sp-poster img { max-height: 46vh; }
+}
+html:not([data-theme="light"]) .modal-backdrop { background: rgba(0, 0, 0, .66); }
+.sp-more .sp-actions .btn { flex: 0 0 auto; }
