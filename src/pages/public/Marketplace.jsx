@@ -602,8 +602,13 @@ export function PublicShell() {
   // Kept for 30 days, so a status seen on Monday still gets Thursday's order.
   // Analytics loads only if a measurement ID has been saved in Settings, and
   // page views are sent by hand because the URL changes without a page load.
+  // Once per page: the settings arrive in two steps (saved copy, then fresh),
+  // which must not count the same page twice.
+  const trackedPath = useRef('')
   useEffect(() => {
-    if (startTracking(siteSettings)) trackPage(pathname)
+    if (!startTracking(siteSettings) || trackedPath.current === pathname) return
+    trackedPath.current = pathname
+    trackPage(pathname)
   }, [siteSettings, pathname])
 
   const seenChannel = useRef(false)
