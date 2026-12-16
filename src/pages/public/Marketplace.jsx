@@ -39,7 +39,7 @@ import { frontPageOrder, departmentShelves, justAdded, pickedForFront } from '..
 import { startTracking, trackPage, trackViewItem, trackAddToCart } from '../../lib/analytics'
 import { useSeo, productSeo } from '../../lib/seo'
 import { productRelevance } from '../../lib/productDiscovery'
-import { productShareUrl } from '../../lib/affiliateLinks'
+import { productShareUrl, storeShareUrl } from '../../lib/affiliateLinks'
 import { fetchCataloguePages } from '../../lib/paginatedCatalogue'
 import { sized } from '../../lib/img'
 
@@ -699,17 +699,19 @@ export function PublicShell() {
   )
 }
 
-// /r/:code — reseller link. Remember the code, go to the store.
+// /r/:code — affiliate link. Remember the code, then open what they shared:
+// a product (/r/:code/:product), a lunch plan (/r/:code/lunch/:slug), a seller's
+// shop (/r/:code/shop/:store) or the marketplace front page (/r/:code).
 export function ReferralCapture() {
-  const { code, product, lunch } = useParams()
+  const { code, product, lunch, store } = useParams()
   const { setRef } = useCart()
   const nav = useNavigate()
   useEffect(() => {
     if (!code) return
     setRef(code.toLowerCase())
     supabase.rpc('track_hit', { p_kind: 'affiliate_click', p_code: code.toLowerCase(), p_product: null }).then(() => {}, () => {})
-    nav(lunch ? `/lunch/${lunch}` : product ? `/p/${product}` : '/', { replace: true })
-  }, [code, product, lunch, nav])
+    nav(lunch ? `/lunch/${lunch}` : store ? `/${store}` : product ? `/p/${product}` : '/', { replace: true })
+  }, [code, product, lunch, store, nav])
   return null
 }
 
@@ -1453,7 +1455,7 @@ function NotifyModal({ product, onClose }) {
 export function StorePage() {
   const { store: slug, id: legacyId } = useParams()
   const { setStoreRef } = useCart()
-  const { settings } = useAuth()
+  const { settings, role: sharingRole, profile: sharingProfile } = useAuth()
   const nav = useNavigate()
   const [store, setStore] = useState(null)
   const [products, setProducts] = useState(null)
@@ -1517,7 +1519,7 @@ export function StorePage() {
       groups={groups}
       groupOrder={groupOrder}
       verified={verified}
-      share={<Suspense fallback={null}><ShareStore store={store} products={products} sections={sections} link={`${window.location.origin}/${store.slug}`} className="btn" label="Share this shop" /></Suspense>}
+      share={<Suspense fallback={null}><ShareStore store={store} products={products} sections={sections} link={storeShareUrl(window.location.origin, store.slug, sharingRole, sharingProfile?.partner?.code)} className="btn" label={sharingRole === 'reseller' ? 'Share with your affiliate link' : 'Share this shop'} /></Suspense>}
       renderProduct={(p) => <OfferingCard p={p} deal={dealFor(offersBy, p.id)} inStore={store.slug} />}
       highlights={<OfferHighlights vendorId={store.id} store={store} />}
       special={<>{special.map(([kind, title]) => (

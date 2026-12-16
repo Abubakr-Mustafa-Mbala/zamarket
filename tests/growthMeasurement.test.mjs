@@ -27,7 +27,8 @@ test('the channel survives from the shared link to the order record', () => {
   assert.match(market, /rememberChannel\(found\)/)
 
   // Carried on the cart's attribution.
-  assert.match(get('src/lib/cart.jsx'), /channel: storedChannel\(\) \|\| 'marketplace'/)
+  assert.match(get('src/lib/cart.jsx'), /attributionFrom\(aff, touch, storedChannel\(\)\)/)
+  assert.match(get('src/lib/referralExpiry.js'), /channel: channel \|\| 'marketplace'/)
 
   // And NOT overwritten at checkout, which is exactly what used to happen.
   const checkout = get('src/pages/public/Checkout.jsx')

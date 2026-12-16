@@ -12,6 +12,9 @@ export function productShareUrl(origin, product, role, code) {
 
 export function storeShareUrl(origin, slug, role, code) {
   const base = String(origin || '').replace(/\/$/, '')
-  if (role === 'reseller' && /^[a-z0-9_-]{2,80}$/i.test(String(code || ''))) return `${base}/r/${encodeURIComponent(code.toLowerCase())}`
+  if (role === 'reseller' && /^[a-z0-9_-]{2,80}$/i.test(String(code || ''))) {
+    // Opens the shop itself, with the affiliate's credit (not the front page).
+    return slug ? `${base}/r/${encodeURIComponent(code.toLowerCase())}/shop/${encodeURIComponent(slug)}` : `${base}/r/${encodeURIComponent(code.toLowerCase())}`
+  }
   return `${base}/${encodeURIComponent(slug || '')}`
 }

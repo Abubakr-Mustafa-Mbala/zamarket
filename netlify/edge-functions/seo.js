@@ -442,7 +442,9 @@ export default async function handler(request, context) {
     const productSlug = parts[0] === 'p' && parts.length === 2 ? parts[1]
       : parts.length === 2 && !RESERVED.has(parts[0]) ? parts[1] : null
     const vendorSlug = parts[0] === 'store' && parts.length === 2 ? parts[1]
-      : parts.length === 1 && !RESERVED.has(parts[0]) ? parts[0] : null
+      : parts.length === 1 && !RESERVED.has(parts[0]) ? parts[0]
+      // an affiliate's shop link: the shop's own preview, the link left intact
+      : parts[0] === 'r' && parts.length === 4 && parts[2] === 'shop' ? parts[3] : null
 
     if (productSlug) {
       const { ok, item: p } = await getOne(`public_products?slug=eq.${encodeURIComponent(productSlug)}&select=name,description,price,images,category,vendor_name,rating,review_count,fulfilment,offering_type,page,slug,vendor_slug,status,stock_available`, base, key)

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
+import { useWhoSent, whoSentNote } from '../../lib/whoSent'
 import { useCart, useSentBy } from '../../lib/cart'
 import { useSeo } from '../../lib/seo'
 import { money } from '../../lib/format'
@@ -533,10 +534,37 @@ const newRef = () => { try { return crypto.randomUUID() } catch { return `r-${Da
 
 // Checkout: what you ordered, where it goes, how you pay, who you are, and
 // the full summary before you confirm. Sent once even if tapped twice.
+// The team's choice of affiliate for a lunch booked on a customer's behalf.
+function SentByPicker({ phone, value, touched, onChange }) {
+  const [affs, setAffs] = useState([])
+  const who = useWhoSent(phone)
+  useEffect(() => { supabase.from('resellers').select('full_name,code').eq('status', 'approved').not('code', 'is', null).order('full_name').then(({ data }) => setAffs(data || [])) }, [])
+  useEffect(() => { if (who?.code && !touched) onChange(who.code, false) }, [who?.code, touched])
+  return (
+    <label><span>Sent by an affiliate?</span>
+      <select value={value} onChange={(e) => onChange(e.target.value, true)}>
+        <option value="">No affiliate</option>
+        {affs.map((a) => <option key={a.code} value={a.code}>{a.full_name} ({a.code})</option>)}
+      </select>
+      <small className="ln-hint">{who ? whoSentNote(who) : 'If their WhatsApp message ends with \u201cRef: \u2026\u201d, choose that affiliate so they are paid.'}</small>
+    </label>
+  )
+}
+
 export function BookSheet({ deal, picks, menu, totals, deliveryIncluded = false, onClose, onDone }) {
   const toast = useToast()
   const { attribution } = useCart()
+  const { role, profile } = useAuth()
   const [ref] = useState(newRef)
+  // Booking for a customer who ordered by WhatsApp or phone. The team chooses
+  // the affiliate who sent them (suggested from the phone number); an affiliate
+  // booking for their own customer is credited for it. Neither uses whatever
+  // link this phone happened to open earlier.
+  const staff = ['founder', 'ops'].includes(role)
+  const affCode = role === 'reseller' ? profile?.partner?.code || '' : ''
+  const [behalf, setBehalf] = useState(staff)
+  const [sentBy, setSentBy] = useState('')
+  const [sentTouched, setSentTouched] = useState(false)
   const [f, setF] = useState({ place: 'office', window: (deal.delivery_windows || [])[1] || (deal.delivery_windows || [])[0] || '', company: '', address: '', area: '', landmark: '', instructions: '', name: '', phone: '', request: '', method: '', payMode: 'upfront' })
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(null)
@@ -554,6 +582,8 @@ export function BookSheet({ deal, picks, menu, totals, deliveryIncluded = false,
     if (!f.method) return toast('Choose how you will pay', true)
     setBusy(true)
     const a = attribution ? attribution() : {}
+    const forCustomer = behalf && (staff || !!affCode)
+    const code = forCustomer ? (staff ? sentBy || null : affCode) : a.referral_code
     const { data, error } = await supabase.rpc('place_meal_plan', {
       payload: {
         deal_id: deal.id, kind, window: f.window, client_ref: ref,
@@ -561,7 +591,7 @@ export function BookSheet({ deal, picks, menu, totals, deliveryIncluded = false,
         workplace: { place: f.place, company: f.place === 'office' ? f.company : '', address: f.address, area: f.area, landmark: f.landmark, instructions: f.instructions },
         customer: { full_name: f.name, phone: f.phone },
         days: planPayloadDays(picks), request: f.request.trim() || null,
-        referral_code: a.referral_code, campaign_code: a.campaign_code, invite_code: a.invite_code, store_ref: a.store_ref,
+        referral_code: code, on_behalf: forCustomer, campaign_code: a.campaign_code, invite_code: a.invite_code, store_ref: a.store_ref,
       },
     })
     setBusy(false)
@@ -617,8 +647,13 @@ export function BookSheet({ deal, picks, menu, totals, deliveryIncluded = false,
             )}
 
             <div className="ln-step"><b>3</b><span>Your details</span></div>
-            <label><span>Your name</span><input required value={f.name} onChange={set('name')} autoComplete="name" /></label>
-            <label><span>Phone (we call to confirm)</span><input required type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" placeholder="0977 123 456" /></label>
+            {(staff || affCode) && (
+              <label className="ln-check"><input type="checkbox" checked={behalf} onChange={(e) => setBehalf(e.target.checked)} /> <span>{staff ? 'Booking for a customer (WhatsApp or phone)' : 'I am booking for a customer I brought'}</span></label>
+            )}
+            <label><span>{behalf && (staff || affCode) ? 'Customer\u2019s name' : 'Your name'}</span><input required value={f.name} onChange={set('name')} autoComplete={behalf ? 'off' : 'name'} /></label>
+            <label><span>{behalf && (staff || affCode) ? 'Customer\u2019s phone' : 'Phone (we call to confirm)'}</span><input required type="tel" value={f.phone} onChange={set('phone')} autoComplete={behalf ? 'off' : 'tel'} placeholder="0977 123 456" /></label>
+            {staff && behalf && <SentByPicker phone={f.phone} value={sentBy} touched={sentTouched} onChange={(v, byHand) => { if (byHand) setSentTouched(true); setSentBy(v) }} />}
+            {affCode && behalf && <small className="ln-hint">These lunches are credited to you ({affCode}).</small>}
             <label><span>Any request? (optional)</span><textarea rows={2} maxLength={300} value={f.request} onChange={set('request')} placeholder="e.g. No pepper, extra rice, one vegetarian if possible" /><small className="ln-hint">The kitchen sees it. We confirm with you if it can be done.</small></label>
 
             <div className="ln-summary-box">

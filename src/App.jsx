@@ -247,6 +247,7 @@ export default function App() {
       <Route path="/r/:code" element={<ReferralCapture />} />
       <Route path="/r/:code/:product" element={<ReferralCapture />} />
       <Route path="/r/:code/lunch/:lunch" element={<ReferralCapture />} />
+      <Route path="/r/:code/shop/:store" element={<ReferralCapture />} />
       <Route path="/go/:code" element={<GoLink />} />
       <Route path="/login" element={<Login />} />
       <Route path="/reset-password" element={<ResetPassword />} />

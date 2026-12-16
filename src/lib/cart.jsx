@@ -1,7 +1,7 @@
 import { track } from './traffic'
 import { createContext, useContext, useEffect, useState } from 'react'
 
-import { validAttributionTouch } from './referralExpiry'
+import { validAttributionTouch, attributionFrom } from './referralExpiry'
 import { storedChannel } from './channel'
 
 const Ctx = createContext(null)
@@ -22,20 +22,31 @@ function load() {
 
 export function CartProvider({ children }) {
   const [items, setItems] = useState(load)
-  // Who gets credit: the last link the customer arrived through (reseller /r/..., store /store-name, campaign /go/...), kept 30 days.
-  const readTouch = () => {
-    try {
-      const t = JSON.parse(localStorage.getItem('zm-touch') || 'null')
-      if (validAttributionTouch(t)) return t
-    } catch { /* ignore */ }
-    const legacy = localStorage.getItem('zm-ref')
-    // Legacy codes have no trustworthy timestamp: do not extend their attribution window.
-    if (legacy) localStorage.removeItem('zm-ref')
+  // Who gets credit. The affiliate who brought the visitor (/r/...) is kept on
+  // its own, for 30 days, so a later shop, campaign or giveaway link cannot
+  // replace them; only another affiliate's link does. Other links (a shop's own
+  // link, /go/ campaigns, invites) are kept separately for reporting.
+  const readJson = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null') } catch { return null } }
+  const readAff = () => {
+    const a = readJson('zm-aff')
+    if (validAttributionTouch(a) && a.type === 'reseller') return a
+    // Before this change the affiliate lived in zm-touch: carry it over once.
+    const t = readJson('zm-touch')
+    if (validAttributionTouch(t) && t.type === 'reseller') { localStorage.setItem('zm-aff', JSON.stringify(t)); return t }
     return null
   }
+  const readTouch = () => {
+    const t = readJson('zm-touch')
+    if (validAttributionTouch(t) && t.type !== 'reseller') return t
+    // Legacy codes have no trustworthy timestamp: do not extend their attribution window.
+    if (localStorage.getItem('zm-ref')) localStorage.removeItem('zm-ref')
+    return null
+  }
+  const [aff, setAffState] = useState(readAff)
   const [touch, setTouchState] = useState(readTouch)
   const setTouch = (t) => { const v = { ...t, at: Date.now() }; localStorage.setItem('zm-touch', JSON.stringify(v)); localStorage.removeItem('zm-ref'); setTouchState(v) }
-  const ref = touch?.type === 'reseller' ? touch.code : ''
+  const setAff = (code) => { const v = { type: 'reseller', code, at: Date.now() }; localStorage.setItem('zm-aff', JSON.stringify(v)); localStorage.removeItem('zm-ref'); setAffState(v) }
+  const ref = aff?.code || ''
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(items)) }, [items])
 
   // offer: a public_offers row (optional); extra: { choices: {Flavour: 'Vanilla'}, note: 'Happy birthday' }
@@ -82,27 +93,13 @@ export function CartProvider({ children }) {
     const next = { ...x, fulfilment: p.fulfilment || x.fulfilment, lead_time_days: p.lead_time_days ?? x.lead_time_days, salam_days: p.salam_days ?? null, salam_spec: p.salam_spec ?? null, wakala_fee: p.wakala_fee ?? null }
     return ['fulfilment', 'lead_time_days', 'salam_days', 'salam_spec', 'wakala_fee'].some((k) => next[k] !== x[k]) ? next : x
   }))
-  const setRef = (code) => setTouch({ type: 'reseller', code })
+  const setRef = (code) => setAff(code)
   const setStoreRef = (slug) => { if (!(touch?.type === 'campaign' && touch.store === slug)) setTouch({ type: 'store', code: slug }) }
   const setCampaign = (code, store) => setTouch({ type: 'campaign', code, store: store || null })
   const setVendorRef = (code) => setTouch({ type: 'vendor_ref', code })
   const setInvite = (code) => setTouch({ type: 'invite', code })
-  const attribution = () => {
-    // A cart can remain open for weeks; check expiry again at checkout.
-    const activeTouch = validAttributionTouch(touch) ? touch : null
-    return {
-    referral_code: activeTouch?.type === 'reseller' ? activeTouch.code : null,
-    store_ref: activeTouch?.type === 'store' ? activeTouch.code : null,
-    campaign_code: activeTouch?.type === 'campaign' ? activeTouch.code : null,
-    invite_code: activeTouch?.type === 'invite' ? activeTouch.code : null,
-    vendor_ref: activeTouch?.type === 'vendor_ref' ? activeTouch.code : null,
-    source: activeTouch?.type === 'reseller' ? `reseller:${activeTouch.code}` : activeTouch?.type === 'store' ? `vendor:${activeTouch.code}` : activeTouch?.type === 'campaign' ? `campaign:${activeTouch.code}` : activeTouch?.type === 'invite' ? `referral:${activeTouch.code}` : activeTouch?.type === 'vendor_ref' ? `vendor_ref:${activeTouch.code}` : 'organic',
-    // Which platform they came from, separate from who gets the credit. An
-    // affiliate link shared on WhatsApp is both a reseller sale and a
-    // WhatsApp sale, and you want to be able to ask either question.
-    channel: storedChannel() || 'marketplace',
-    }
-  }
+  // A cart can remain open for weeks; expiry is checked again at checkout.
+  const attribution = () => attributionFrom(aff, touch, storedChannel())
   const count = items.reduce((s, x) => s + x.qty * (x.units || 1), 0)
   const subtotal = items.reduce((s, x) => s + x.qty * x.price, 0)
   const savings = items.reduce((s, x) => s + x.qty * Math.max(0, (x.normalValue || x.price) - x.price), 0)

@@ -8,7 +8,8 @@ test('affiliate product share is attributed from any public product page', () =>
   assert.equal(productShareUrl('https://zamarket.shop', { slug: 'kettle' }, 'reseller', ''), 'https://zamarket.shop/p/kettle')
 })
 test('seller stores do not claim referral credit from other user roles', () => {
-  assert.equal(storeShareUrl('https://zamarket.shop', 'rasma', 'reseller', 'ABU1'), 'https://zamarket.shop/r/abu1')
+  assert.equal(storeShareUrl('https://zamarket.shop', 'rasma', 'reseller', 'ABU1'), 'https://zamarket.shop/r/abu1/shop/rasma')
+  assert.equal(storeShareUrl('https://zamarket.shop', '', 'reseller', 'ABU1'), 'https://zamarket.shop/r/abu1')
   assert.equal(storeShareUrl('https://zamarket.shop', 'rasma', 'customer', ''), 'https://zamarket.shop/rasma')
 })
 test('affiliate preview metadata is explicitly built server-side', async () => {
