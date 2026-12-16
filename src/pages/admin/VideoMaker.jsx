@@ -239,7 +239,16 @@ export default function VideoMaker({ affiliate = false }) {
     }
   }, [pick, showSeller, sellerName, kind, opening, cookPhoto, praise])
   const parts = useMemo(() => (subject ? videoParts(subject, kind, link) : null), [subject, kind, link])
-  const draftKey = pick ? `zm-video-v10-${kind}-${pick.id}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}${cookPhoto ? '-p' : ''}${praise ? '-a' : ''}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : touring ? '-tour' : ''}` : ''
+  // A ZaMarket video (sellers, affiliates, shoppers) is written by us: when
+  // its script changes, an arrangement kept from the old script is dropped,
+  // so the new words and scenes always show.
+  const scriptMark = useMemo(() => {
+    if (kind !== 'market' || !parts) return ''
+    const t = JSON.stringify(parts.starter.map((x) => [x.type, x.kicker, x.line, x.lines, x.sub, x.say]))
+    let h = 0; for (let i = 0; i < t.length; i += 1) h = (h * 31 + t.charCodeAt(i)) | 0
+    return `-s${(h >>> 0).toString(36)}`
+  }, [kind, parts])
+  const draftKey = pick ? `zm-video-v10-${kind}-${pick.id}${scriptMark}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}${cookPhoto ? '-p' : ''}${praise ? '-a' : ''}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : touring ? '-tour' : ''}` : ''
   const [editing, setEditing] = useState(false)
   const [motion, setMotionState] = useState(() => defaultMotion(kind))
   // The full video, or the ~30-second ad cut of it.

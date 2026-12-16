@@ -169,3 +169,11 @@ test('cars have a Photo tour video: every photo whole, short labels, no explaini
   // The tour draws the photo whole (scaled to fit, never cropped).
   assert.match(lib, /function drawTour[\s\S]{0,600}Math\.min\(\(W - 40\) \/ img\.width/)
 })
+
+test('the voice is given ZaMarket the way it is said, and still counts it as said', async () => {
+  const fn = await import('../netlify/functions/ai-assist.js')
+  assert.equal(fn.spoken('Welcome to ZaMarket.'), 'Welcome to Zah-market.')
+  assert.equal(fn.spoken('Apply on zamarket dot shop.'), 'Apply on Zah-market dot shop.')
+  assert.equal(fn.saidRatio(fn.spoken('Apply on zamarket dot shop.'), 'Apply on ZaMarket dot shop.'), 1)
+  assert.equal(fn.saidRatio(fn.spoken('Welcome to ZaMarket.'), 'Welcome to Za market.'), 1)
+})

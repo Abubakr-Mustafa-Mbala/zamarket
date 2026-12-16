@@ -259,10 +259,11 @@ export function spoken(text) {
     .replace(/(\d+)\s?%/g, '$1 percent')
     .replace(/(\d+)\+/g, '$1 or more')
     .replace(/(\d)\s?[–—-]\s?(\d)/g, '$1 to $2')
-    .replace(/\bZaMarket\b/g, 'ZaMarket')
+    // Written the way it is said, so the voice never reads "Zee market".
+    .replace(/\bza[\s-]?market\b/gi, 'Zah-market')
 }
 // Digits in a transcript count as their words, so "1,234" matches the line.
-const asWords = (t) => String(t || '').replace(/\d{1,3}(?:,\d{3})+|\d+/g, (m) => numberWords(Number(m.replace(/,/g, '')))).replace(/-/g, ' ')
+const asWords = (t) => String(t || '').replace(/\bza+h?[\s-]?market\b/gi, 'zamarket').replace(/\d{1,3}(?:,\d{3})+|\d+/g, (m) => numberWords(Number(m.replace(/,/g, '')))).replace(/-/g, ' ')
 
 export function saidRatio(asked, said) {
   asked = asWords(asked); said = asWords(said)
