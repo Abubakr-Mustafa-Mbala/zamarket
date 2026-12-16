@@ -278,6 +278,14 @@ function marketScript(item, link) {
     endSay = 'Visit zamarket dot shop.'
     caption = ['ZaMarket: Lusaka’s online marketplace', products.length ? '- Products from local sellers, delivered in Lusaka' : '', cars.length ? '- Cars for sale on ZaMarket Motors' : '', lunch.length ? '- Weekly lunch to your office or door' : '', link || 'https://zamarket.shop', '#ZaMarket #Lusaka #Zambia #ShopLocal'].filter(Boolean).join('\n')
   }
+  // The words-only scenes show the marketplace too: a moving row of real
+  // listings (products, cars, lunch), a different run of them each time.
+  let run = 0
+  slides.forEach((x) => {
+    if ((x.type === 'mbig' || x.type === 'msteps') && !x.photos && pool.length) {
+      x.photos = Array.from({ length: Math.min(8, pool.length) }, (_, j) => pool[(run * 5 + j) % pool.length]); run += 1
+    }
+  })
   const out = slides.map((x) => ({ kicker: '', line: (x.lines || []).join(' ') || '', sub: '', ...x, photo: x.photo || x.photos?.[0] || null }))
   return { slides: out, voice: [...out.map((x) => x.say), endSay].join(' '), caption, endSay, end }
 }
@@ -395,10 +403,10 @@ function drawScene(ctx, slides, imgs, i, local) {
   if (look === 'hookfood') return drawHookFood(ctx, s, img, local)
   if (look === 'hookbusy') return drawHookBusy(ctx, s, img, local)
   if (look === 'mwall') return drawWall(ctx, s, Array.isArray(imgs[i]) ? imgs[i] : [], local)
-  if (look === 'mbig') return drawBig(ctx, s, local)
+  if (look === 'mbig') return drawBig(ctx, s, local, Array.isArray(imgs[i]) ? imgs[i] : [])
   if (look === 'mphone') return drawShopPhone(ctx, s, Array.isArray(imgs[i]) ? imgs[i] : [], local)
   if (look === 'mcats') return drawTiles(ctx, s, Array.isArray(imgs[i]) ? imgs[i] : [], local)
-  if (look === 'msteps') return drawSteps(ctx, s, local)
+  if (look === 'msteps') return drawSteps(ctx, s, local, Array.isArray(imgs[i]) ? imgs[i] : [])
   if (look === 'agreement') return drawAgreement(ctx, s, img, local)
   if (look === 'trust') return drawTrust(ctx, s, img, local)
   if (look === 'menu') return drawMenu(ctx, s, Array.isArray(imgs[i]) ? imgs[i] : [], local)
@@ -580,8 +588,36 @@ function drawWall(ctx, s, imgs, local) {
   }
 }
 
+// A row of real listings gliding across the screen, like scrolling the shop:
+// photo cards with a price-bar and a title line, behind none of the words.
+function listingRow(ctx, imgs, y, h, local, dir) {
+  if (!imgs.length) return
+  const cw = Math.round(h * 0.78); const g = 26; const step = cw + g
+  const a = ease(local / 0.35)
+  if (a <= 0) return
+  ctx.save(); ctx.globalAlpha = a
+  const off = ((local * 90 * dir) % step + step) % step
+  for (let n = -1; n * step < W + step; n += 1) {
+    const img = imgs[((n % imgs.length) + imgs.length) % imgs.length]
+    const x = n * step + off - step + 40
+    ctx.save(); roundRect(ctx, x, y, cw, h, 26); ctx.clip()
+    ctx.fillStyle = '#2C2C2E'; ctx.fillRect(x, y, cw, h)
+    fill(ctx, img, x, y, cw, h - 70)
+    ctx.fillStyle = '#1C1C1E'; ctx.fillRect(x, y + h - 70, cw, 70)
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; roundRect(ctx, x + 18, y + h - 52, cw * 0.62, 12, 6); ctx.fill()
+    ctx.fillStyle = '#8A6CFF'; roundRect(ctx, x + 18, y + h - 30, cw * 0.32, 12, 6); ctx.fill()
+    ctx.restore()
+  }
+  // Soft fade at both edges so the row melts into the scene.
+  for (const [x0, x1] of [[0, 120], [W, W - 120]]) {
+    const e = ctx.createLinearGradient(x0, 0, x1, 0); e.addColorStop(0, 'rgba(0,0,0,.9)'); e.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = e; ctx.fillRect(Math.min(x0, x1), y - 10, 120, h + 20)
+  }
+  ctx.restore()
+}
+
 // Big statement: short lines landing one after another, the last in violet.
-function drawBig(ctx, s, local) {
+function drawBig(ctx, s, local, imgs = []) {
   const g = ctx.createLinearGradient(0, 0, W, H)
   g.addColorStop(0, '#1C1C1E'); g.addColorStop(0.55, '#1C1C1E'); g.addColorStop(1, '#000000')
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
@@ -589,6 +625,7 @@ function drawBig(ctx, s, local) {
   const lx = W * (0.3 + 0.4 * Math.sin(local * 0.6)); const glow = ctx.createRadialGradient(lx, 760, 30, lx, 760, 640)
   glow.addColorStop(0, 'rgba(255,255,255,.04)'); glow.addColorStop(1, 'rgba(255,255,255,0)')
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H)
+  listingRow(ctx, imgs, 170, 430, local, -1)
   ctx.save(); ctx.globalAlpha = ease((local - 0.05) / 0.35); ctx.fillStyle = '#AEAEB2'; ctx.font = '800 42px Inter, Arial, sans-serif'; ctx.textAlign = 'left'
   ctx.fillText(String(s.kicker || '').toUpperCase(), 72, 660); ctx.restore()
   // A violet bar that grows under the kicker.
@@ -668,8 +705,9 @@ function drawTiles(ctx, s, imgs, local) {
 }
 
 // Three steps, ticked off one by one down a violet line.
-function drawSteps(ctx, s, local) {
+function drawSteps(ctx, s, local, imgs = []) {
   scene(ctx)
+  listingRow(ctx, imgs, 1490, 290, local, 1)
   heading(ctx, s, local, 330)
   const items = (s.items || []).slice(0, 3)
   const top = 640; const gapY = 330
@@ -1801,7 +1839,7 @@ function wrapText(ctx, text, max) {
 // week menu, which keeps its places so each day keeps its own dish).
 export function sceneImages(x, get) {
   if (x.type === 'menu' || x.type === 'mcats') return (x.photos || []).map((u) => get(u) || null)
-  if (x.type === 'mwall' || x.type === 'mphone') return (x.photos || []).map(get).filter(Boolean)
+  if (x.type === 'mwall' || x.type === 'mphone' || x.type === 'mbig' || x.type === 'msteps') return (x.photos || []).map(get).filter(Boolean)
   if (x.type === 'collage' || x.type === 'offer') return (x.photos || []).map(get).filter(Boolean)
   return get(x.photo) || null
 }
