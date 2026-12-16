@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { THEMES, themeVars } from '../../lib/storeTheme'
 import './VendorStorefront.css'
 import { sized } from '../../lib/img'
+import { useTheme } from '../../lib/theme'
 
 // The public face of a seller's shop, from the approved storefront design.
 //
@@ -21,10 +22,12 @@ export const anchorFor = (name) => `zsv-${String(name).toLowerCase().replace(/[^
 
 // The approved design is violet. A seller who has chosen their own colours in
 // "My shop" keeps them: the same layout is drawn in their palette.
-export function storefrontVars(store) {
+// In light mode the seller's colours are drawn on the light shop, so text
+// is dark on light and never pale on white.
+export function storefrontVars(store, mode = 'dark') {
   const chosen = store?.theme?.colour && THEMES.some((t) => t.key === store.theme.colour)
   if (!chosen) return {}
-  const v = themeVars(store)
+  const v = themeVars(store, mode === 'light' ? { site: '#FBFBFB' } : {})
   return {
     '--zsv-bg': v['--store-bg'],
     '--zsv-panel': v['--store-card'],
@@ -171,6 +174,7 @@ export default function VendorStorefront({
   share, renderProduct, special = null, highlights = null,
 }) {
   useCompactHeader()
+  const [mode] = useTheme()
   const [selectedCategory, setSelectedCategory] = useState(null)
   const filled = groupOrder.filter((name) => groups[name]?.length)
   const productList = filled.flatMap((name) => groups[name])
@@ -188,7 +192,7 @@ export default function VendorStorefront({
   const ready = shown.filter((p) => !isAhead(p))
   const preorders = shown.filter((p) => isAhead(p))
   return (
-    <div className="zsv" style={storefrontVars(store)} data-testid="vendor-storefront">
+    <div className="zsv" style={storefrontVars(store, mode)} data-testid="vendor-storefront">
       <nav className="zsv-crumbs" aria-label="Breadcrumb">
         <Link to="/">Home</Link><span aria-hidden>›</span><Link to="/sellers">Stores</Link><span aria-hidden>›</span>
         <span aria-current="page">{store.business_name}</span>

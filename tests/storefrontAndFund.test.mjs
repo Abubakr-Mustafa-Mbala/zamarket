@@ -40,7 +40,7 @@ test('a seller who chose their own colours keeps them', async () => {
   const { storefrontVars } = await import('../src/components/storefront/VendorStorefront.jsx').catch(() => ({}))
   const sf = read('src/components/storefront/VendorStorefront.jsx')
   assert.match(sf, /const chosen = store\?\.theme\?\.colour && THEMES\.some/)
-  assert.match(sf, /style=\{storefrontVars\(store\)\}/)
+  assert.match(sf, /style=\{storefrontVars\(store, mode\)\}/)
   if (storefrontVars) assert.deepEqual(storefrontVars({}), {})
 })
 
@@ -232,4 +232,12 @@ test('the product page never grows wider than a phone, and photos open full scre
   assert.match(mp, /<PhotoViewer images=\{p\.images \|\| \[\]\} start=\{img\}/)
   const pv = read('src/components/PhotoViewer.jsx')
   assert.match(pv, /document\.body\.style\.overflow = prev/)
+})
+
+test('in light mode a dark-coloured shop is drawn on the light shop: dark text, never pale on white', async () => {
+  const { themeVars } = await import('../src/lib/storeTheme.js')
+  const shop = { theme: { colour: 'aubergine', style: 'clean' } }
+  const lum = (h) => { const n = parseInt(h.replace('#', '').slice(0, 6), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 }
+  assert.ok(lum(themeVars(shop)['--store-ink']) > 200)
+  assert.ok(lum(themeVars(shop, { site: '#FBFBFB' })['--store-ink']) < 60)
 })

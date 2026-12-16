@@ -72,9 +72,10 @@ export const themeOf = (vendor) => {
 // Everything the store page needs, derived so that nothing can come out
 // unreadable. `strength` is how much of the chosen background actually shows:
 // Clean keeps the marketplace's own background, Tinted and Bold take it over.
-export function themeVars(vendor) {
+// `site` is the page the shop sits on: the dark shop by default, or the
+// light shop when a visitor has picked light mode.
+export function themeVars(vendor, { site = '#0E1013' } = {}) {
   const { colour, style } = themeOf(vendor)
-  const site = '#0E1013'
   const strength = style.key === 'bold' ? 1 : style.key === 'tinted' ? 0.82 : 0
   const bg = strength === 0 ? site : mix(site, colour.bg, strength)
 

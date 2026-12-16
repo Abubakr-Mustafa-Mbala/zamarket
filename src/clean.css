@@ -304,3 +304,7 @@ a.mosaic-tile:hover img { transform: scale(1.03); }
 .shop .vx-banner-car img { width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.6) 30%, #000 65%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.6) 30%, #000 65%); filter: none; }
 .shop .vx-banner-svg { max-width: 220px; margin-right: 16px; }
 @media (max-width: 760px) { .shop .vx-banner { height: 92px; margin: 8px 12px 4px !important; padding: 0 16px !important; border-radius: 14px !important; } .shop .vx-banner-copy { max-width: 58%; } .shop .vx-banner h1 { font-size: 1.15rem; white-space: nowrap; } .shop .vx-banner p { font-size: .76rem; line-height: 1.3; } .shop .vx-banner-car { width: 50%; } .shop .vx-banner-car img { -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.5) 40%, #000 75%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.5) 40%, #000 75%); } }
+
+/* Phones: the footer ends clear of the bottom bar and the "Ask a question"
+   button, so every contact link (phone, WhatsApp, Instagram) can be tapped. */
+@media (max-width: 860px) { .shop-footer { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); } }
