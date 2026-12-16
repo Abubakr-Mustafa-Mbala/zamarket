@@ -1193,7 +1193,7 @@ function counter(ctx, no, total, x, y, local, align) {
 function wordsAt(ctx, s, local, y, { plain = false } = {}) {
   ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
   const k = ease((local - 0.15) / 0.5)
-  if (s.kicker) { ctx.globalAlpha = k; ctx.fillStyle = '#AEAEB2'; ctx.font = '800 40px Inter, Arial, sans-serif'; ctx.fillText(s.kicker.toUpperCase(), 72 + (1 - k) * 40, y); y += 84 }
+  if (s.kicker) { ctx.globalAlpha = k; ctx.fillStyle = '#AEAEB2'; const kf = fitText(ctx, s.kicker.toUpperCase(), W - 144, { weight: 800, from: 40, to: 28, lines: 1 }); ctx.fillText(kf.lines[0] || '', 72 + (1 - k) * 40, y); y += 84 }
   ctx.globalAlpha = 1
   const { lines, size } = fitText(ctx, s.line || '', W - 144, { from: plain ? 84 : 80, to: 50, lines: 3 })
   const lh = Math.round(size * 1.22)
@@ -1203,7 +1203,13 @@ function wordsAt(ctx, s, local, y, { plain = false } = {}) {
     ctx.fillStyle = '#fff'; ctx.fillText(l, 72, y + (1 - r) * lh)
     ctx.restore(); y += lh
   })
-  if (s.sub) { const r = ease((local - 0.45) / 0.5); ctx.globalAlpha = r; ctx.fillStyle = '#D1D1D6'; ctx.font = '800 56px Inter, Arial, sans-serif'; ctx.fillText(s.sub, 72, y + 10) }
+  if (s.sub) {
+    // The line under the headline shrinks to fit the screen, and only if it
+    // still does not fit at a readable size does it take a second line.
+    const r = ease((local - 0.45) / 0.5); ctx.globalAlpha = r; ctx.fillStyle = '#D1D1D6'
+    const sf = subFit(ctx, s.sub)
+    sf.lines.forEach((l, j) => ctx.fillText(l, 72, y + 10 + j * Math.round(sf.size * 1.2)))
+  }
   ctx.restore()
 }
 
@@ -1216,7 +1222,8 @@ function wordsBottom(ctx, s, local, { gradient = true, bar = false } = {}) {
     ctx.fillStyle = g; ctx.fillRect(0, H * 0.45, W, H * 0.55)
   }
   const fitted = fitText(ctx, s.line || '', W - 144, { from: 80, to: 50, lines: 3 })
-  const y = H - 300 - fitted.lines.length * Math.round(fitted.size * 1.22) - (s.sub ? 70 : 0)
+  const sub = s.sub ? subFit(ctx, s.sub) : null
+  const y = H - 300 - fitted.lines.length * Math.round(fitted.size * 1.22) - (sub ? 70 + (sub.lines.length - 1) * Math.round(sub.size * 1.2) : 0)
   if (bar) { const k = ease((local - 0.05) / 0.6); ctx.fillStyle = '#8A6CFF'; ctx.fillRect(72, y - (s.kicker ? 150 : 115), 140 * k, 10) }
   wordsAt(ctx, s, local, y)
 }
@@ -1237,6 +1244,7 @@ function drawChrome(ctx, t, total) {
 }
 
 export function drawFrame(ctx, t, slides, imgs, end) {
+  keepTextOnScreen(ctx)
   const total = slides.length * SLIDE
   ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H)
   if (t >= total) {
@@ -1566,9 +1574,9 @@ function drawTrust(ctx, s, img, local) {
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
     ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-4, 11); ctx.lineTo(15, -10); ctx.stroke()
     ctx.restore()
-    ctx.fillStyle = '#fff'; ctx.font = '800 42px Inter, Arial, sans-serif'
-    let v = t; while (v.length > 3 && ctx.measureText(v).width > W - 180 - 72) v = v.slice(0, -2)
-    ctx.fillText(v === t ? v : `${v.trim()}…`, 168, y)
+    ctx.fillStyle = '#fff'
+    const tf = fitText(ctx, t, W - 168 - 72, { weight: 800, from: 42, to: 30, lines: 1 })
+    ctx.fillText(tf.lines.join(' '), 168, y)
   })
   ctx.restore()
 }
@@ -1718,6 +1726,32 @@ function roundRect(ctx, x, y, w, h, r) {
 
 // The words of a scene at the largest size that shows ALL of them in the
 // lines given; never cut off mid-sentence.
+// The line under a headline: as large as fits on one line (56 down to 40),
+// else two lines.
+function subFit(ctx, text) {
+  const one = fitText(ctx, text, W - 144, { weight: 800, from: 56, to: 40, lines: 1 })
+  if (one.lines.length <= 1) return one
+  return fitText(ctx, text, W - 144, { weight: 800, from: 48, to: 36, lines: 2 })
+}
+
+// A safety net for every word in a video: text drawn straight onto the frame
+// never runs past the screen's side margins, whatever font the phone or
+// computer has. (Text already sized to fit is untouched.)
+const MARGIN = 40
+function keepTextOnScreen(ctx) {
+  if (ctx.__zmFit) return
+  const draw = ctx.fillText.bind(ctx)
+  ctx.fillText = (t, x, y, maxW) => {
+    const m = ctx.getTransform()
+    if (m.b || m.c || Math.abs(m.a - 1) > 1e-6 || Math.abs(m.d - 1) > 1e-6) return maxW == null ? draw(t, x, y) : draw(t, x, y, maxW)
+    const at = x + m.e, al = ctx.textAlign
+    const room = al === 'center' ? 2 * Math.min(at - MARGIN, W - MARGIN - at) : (al === 'right' || al === 'end') ? at - MARGIN : W - MARGIN - at
+    const lim = Math.max(40, room)
+    return draw(t, x, y, maxW == null ? lim : Math.min(maxW, lim))
+  }
+  ctx.__zmFit = true
+}
+
 function fitText(ctx, text, maxW, { weight = 900, from = 80, to = 48, lines: most = 3 } = {}) {
   let size = from; let lines = []
   for (; size >= to; size -= 4) {
