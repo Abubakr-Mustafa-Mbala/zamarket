@@ -71,7 +71,8 @@ export async function shrink(blob, w, quality = 0.8) {
   const bmp = await createImageBitmap(blob)
   try {
     const b = stripBox(bmp)
-    const scale = Math.min(1, w / b.w)
+    // Width for the slot it fills; a very tall photo is also kept to twice that high.
+    const scale = Math.min(1, w / b.w, (w * 2) / b.h)
     const cw = Math.max(1, Math.round(b.w * scale))
     const ch = Math.max(1, Math.round(b.h * scale))
     const c = document.createElement('canvas')
