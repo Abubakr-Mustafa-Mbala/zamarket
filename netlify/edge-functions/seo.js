@@ -204,7 +204,7 @@ export default async function handler(request, context) {
   let title = `${SHOP} | Shop online in Lusaka, Zambia`
   let shareTitle = ''
   let description = 'Browse products from local sellers in Lusaka, Zambia. Compare prices and order phones, fashion, home essentials, food and more on ZaMarket.'
-  let image = `${SITE}/social.png`
+  let image = `${SITE}/social.png?v=2`
   let robots = parts.length && (PRIVATE.has(parts[0]) || parts[0] === 'search') ? 'noindex,follow' : 'index,follow'
   let schema = null
   let initialContent = ''
@@ -236,7 +236,7 @@ export default async function handler(request, context) {
           author: { '@type': 'Organization', name: post.author || SHOP },
           publisher: { '@type': 'Organization', name: SHOP },
           datePublished: post.published_at || undefined,
-          image: image !== `${SITE}/social.png` ? image : undefined,
+          image: image !== `${SITE}/social.png?v=2` ? image : undefined,
         }
         // Initial HTML is visible to all visitors, not just crawlers. React
         // replaces this fallback when JS starts; content stays consistent.

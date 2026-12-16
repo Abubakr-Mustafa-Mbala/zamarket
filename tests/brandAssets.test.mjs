@@ -77,10 +77,9 @@ test('the installed app has a maskable icon so Android does not letterbox it', (
 
 test('the name is ZaMarket, with no extra S anywhere', () => {
   const m = JSON.parse(read('public/site.webmanifest'))
-  // `name` prints under the icon on the install splash — the one place on
-  // the installed app where the wordmark fits, so it carries the full one.
-  // `short_name` is the home-screen label, where only a word fits.
-  assert.equal(m.name, 'ZAMARKET.SHOP')
+  // Plain and readable everywhere: the stretched ZAMARKET.SHOP wordmark is
+  // retired (it read as AI-made in link previews).
+  assert.equal(m.name, 'ZaMarket')
   assert.equal(m.short_name, 'ZaMarket')
   for (const file of ['index.html', 'public/site.webmanifest']) {
     assert.doesNotMatch(read(file), /ZA Markets|ZaMarkets|ZMARKETS/i, `${file} has a plural name`)
@@ -102,7 +101,7 @@ test('the header mark is drawn from the same paths as the favicon', () => {
     return m && m[1]
   }
   const creamSvg = svg.match(/<path fill="#FAF9F6"[^>]*d="([^"]+)"/)[1]
-  const violetSvg = svg.match(/<path fill="#9432F4"[^>]*d="([^"]+)"/)[1]
+  const violetSvg = svg.match(/<path fill="#7C5CFF"[^>]*d="([^"]+)"/)[1]
   assert.ok(mark.includes(creamSvg), 'BrandMark has drifted from favicon.svg')
   assert.ok(mark.includes(violetSvg), 'BrandMark violet path has drifted from favicon.svg')
   assert.match(mark, /viewBox="235\.7 175\.7 597\.4 597\.4"/)
@@ -216,4 +215,11 @@ test('the brand is spelled ZaMarket everywhere a person or a crawler sees it', (
     }
   }
   assert.deepEqual(bad, [], `wrong spelling of the brand:\n${bad.join('\n')}`)
+})
+
+test('the brand purple is the calm one: the neon purple and glow are gone', () => {
+  for (const file of ['public/favicon.svg', 'index.html', 'src/components/BrandMark.jsx', 'src/lib/posterKit.js']) {
+    assert.doesNotMatch(read(file), /#9432F4/i, `${file} still has the neon purple`)
+  }
+  assert.match(read('public/favicon.svg'), /#7C5CFF/)
 })

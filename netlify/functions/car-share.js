@@ -54,7 +54,7 @@ export function carMeta(p) {
   const title = `${name}${price ? ` — ${price}` : ''} | ZaMarket Motors`
   const facts = [v.mileage_km && km(v.mileage_km), v.transmission, v.fuel, v.engine, v.location].filter(Boolean)
   const description = `${price ? `${price}${note ? ` (${note})` : ''}. ` : ''}${facts.join(' · ')}${facts.length ? '. ' : ''}Photos, full details and enquiries on ZaMarket Motors.`.slice(0, 280)
-  const image = (p.images || []).find((x) => typeof x === 'string' && /^https:\/\//i.test(x)) || `${SITE}/social.png`
+  const image = (p.images || []).find((x) => typeof x === 'string' && /^https:\/\//i.test(x)) || `${SITE}/social.png?v=2`
   return { title, description, image }
 }
 
@@ -65,7 +65,7 @@ export function carPage({ slug, search, meta }) {
   q.delete('r')
   const rest = q.toString() ? `?${q}` : ''
   const target = ref ? `/r/${ref}/${encodeURIComponent(slug)}${rest}` : `/p/${encodeURIComponent(slug)}${rest}`
-  const m = meta || { title: 'ZaMarket Motors — cars for sale in Zambia', description: 'Photos, full details and enquiries on ZaMarket Motors.', image: `${SITE}/social.png` }
+  const m = meta || { title: 'ZaMarket Motors — cars for sale in Zambia', description: 'Photos, full details and enquiries on ZaMarket Motors.', image: `${SITE}/social.png?v=2` }
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>${esc(m.title)}</title>
 <meta name="description" content="${esc(m.description)}">

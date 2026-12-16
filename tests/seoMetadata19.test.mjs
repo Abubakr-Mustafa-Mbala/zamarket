@@ -8,7 +8,7 @@ test('client-side SEO uses canonical site helper, not current preview origin', (
   assert.doesNotMatch(seo, /window\.location\.origin \+ window\.location\.pathname/)
 })
 test('navigating away from a product resets old open-graph image and metadata', () => {
-  assert.match(seo, /image \|\| `\$\{PUBLIC_SITE\}\/social\.png`/)
+  assert.match(seo, /image \|\| `\$\{PUBLIC_SITE\}\/social\.png\?v=2`/)
   assert.match(seo, /const activeTitle = title \|\|/)
   assert.match(seo, /const activeDescription = description \|\|/)
 })

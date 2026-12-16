@@ -372,7 +372,7 @@ export function brandMark(ctx, x, y, size, ink) {
   ctx.scale(0.879121, 0.879121)
   ctx.fillStyle = ink || '#FAF9F6'
   ctx.fill(paths[0], 'evenodd')
-  ctx.fillStyle = ink || '#9432F4'
+  ctx.fillStyle = ink || '#7C5CFF'
   ctx.fill(paths[1], 'evenodd')
   ctx.restore()
 }

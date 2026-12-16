@@ -27,7 +27,7 @@ export function useSeo({ title, description, image, canonical, noIndex } = {}) {
     set('meta[property="og:title"]', { property: 'og:title', content: activeTitle })
     // Reset on every navigation so a former product photo does not bleed
     // into a later article or category preview.
-    set('meta[property="og:image"]', { property: 'og:image', content: image || `${PUBLIC_SITE}/social.png` })
+    set('meta[property="og:image"]', { property: 'og:image', content: image || `${PUBLIC_SITE}/social.png?v=2` })
     const url = canonicalHref(canonical || window.location.pathname)
     set('link[rel="canonical"]', { rel: 'canonical', href: url })
     set('meta[property="og:url"]', { property: 'og:url', content: url })

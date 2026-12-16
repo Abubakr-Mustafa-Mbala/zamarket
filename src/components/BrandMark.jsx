@@ -18,7 +18,7 @@ function BrandMark({ size = 30, title = 'ZaMarket', ink }) {
       viewBox="235.7 175.7 597.4 597.4" role="img" aria-label={title} focusable="false">
       <g transform={transform}>
         <path fill={ink || '#FAF9F6'} fillRule="evenodd" d={CREAM} />
-        <path fill="#9432F4" fillRule="evenodd" d={VIOLET} />
+        <path fill="#7C5CFF" fillRule="evenodd" d={VIOLET} />
       </g>
     </svg>
   )
