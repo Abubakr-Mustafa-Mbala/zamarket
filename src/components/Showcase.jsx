@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { sized } from '../lib/img'
 
 // Real product photos from the marketplace as a whole: one per seller where
 // possible, so the opening shows ZaMarket, never one shop. Nothing is made up;
@@ -65,8 +66,8 @@ function Mosaic({ photos, link = true }) {
   return (
     <div className={`mosaic n${photos.length}`}>
       {photos.map((p) => link
-        ? <Link key={p.id || p.slug} to={`/p/${p.slug}`} className="mosaic-tile" aria-label={p.name}><img src={p.images[0]} alt="" loading="eager" /></Link>
-        : <span key={p.id || p.slug} className="mosaic-tile"><img src={p.images[0]} alt="" /></span>)}
+        ? <Link key={p.id || p.slug} to={`/p/${p.slug}`} className="mosaic-tile" aria-label={p.name}><img src={sized(p.images[0])} alt="" loading="eager" /></Link>
+        : <span key={p.id || p.slug} className="mosaic-tile"><img src={sized(p.images[0])} alt="" /></span>)}
     </div>
   )
 }

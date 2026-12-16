@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { money } from '../lib/format'
 import OfferingCard from './OfferingCard'
 import PhotoViewer from './PhotoViewer'
+import { sized } from '../lib/img'
 
 // Turns the product form into what the marketplace will show: the card
 // shoppers see while browsing, and the top of the product page.
@@ -66,12 +67,12 @@ export default function ProductPreview({ draft, vendorName, takeHome = false }) 
             <div className="pdp-gallery">
               <div className="main-img">
                 {photo
-                  ? <button type="button" className="main-img-open" onClick={() => setViewer(true)} aria-label="Open photo full screen"><img src={photo} alt={p.name} /><span className="main-img-hint" aria-hidden>Tap to zoom</span></button>
+                  ? <button type="button" className="main-img-open" onClick={() => setViewer(true)} aria-label="Open photo full screen"><img src={sized(photo, 'big')} alt={p.name} /><span className="main-img-hint" aria-hidden>Tap to zoom</span></button>
                   : <span className="pp-nophoto">Add photos to see them here</span>}
               </div>
               {p.images.length > 1 && (
                 <div className="thumbs">
-                  {p.images.map((src, i) => <button type="button" key={`${src}-${i}`} className={i === img ? 'on' : ''} onClick={() => setImg(i)}><img src={src} alt="" /></button>)}
+                  {p.images.map((src, i) => <button type="button" key={`${src}-${i}`} className={i === img ? 'on' : ''} onClick={() => setImg(i)}><img src={sized(src)} alt="" /></button>)}
                 </div>
               )}
             </div>

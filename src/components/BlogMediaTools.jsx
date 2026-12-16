@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { ARTICLE_MEDIA_BUCKET, mediaMarkdown, validateArticleFile } from '../lib/blogMedia'
+import { makeVariants } from '../lib/img'
 
 /** Upload permissions are enforced by the storage bucket, not browser UI. */
 export default function BlogMediaTools({ onInsert, onCover, notify, fallbackAlt = '' }) {
@@ -31,6 +32,7 @@ export default function BlogMediaTools({ onInsert, onCover, notify, fallbackAlt 
         upsert: false, cacheControl: '3600', contentType: file.type,
       })
       if (error) throw new Error(`${error.message}. Make sure the blog-media migration has been applied.`)
+      if (file.type.startsWith('image/') && /\.(jpe?g|png|webp)$/i.test(pathname)) makeVariants(supabase, ARTICLE_MEDIA_BUCKET, pathname, file).catch(() => {})
       const { data } = supabase.storage.from(ARTICLE_MEDIA_BUCKET).getPublicUrl(pathname)
       const publicUrl = data?.publicUrl
       if (!publicUrl) throw new Error('Could not obtain a public image URL.')

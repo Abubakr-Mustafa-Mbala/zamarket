@@ -14,6 +14,7 @@ import { openAsk } from '../../lib/questions'
 import { withRef } from '../../lib/waRef'
 import { agreementPreview, AGREEMENT_TITLE } from '../../lib/agreements'
 import { downloadDoc } from '../../lib/docDownload'
+import { sized } from '../../lib/img'
 
 // What the customer will actually be charged for delivery.
 //
@@ -57,7 +58,7 @@ function CartLine({ it, setQty, onRemove }) {
   return (
     <div className="card stack-sm cart-line">
       <div className="cart-line-top">
-        {it.image ? <img className="cart-thumb" src={it.image} alt="" /> : <span className="cart-thumb" aria-hidden="true" />}
+        {it.image ? <img className="cart-thumb" src={sized(it.image)} alt="" /> : <span className="cart-thumb" aria-hidden="true" />}
         <div className="cart-line-text">
           <div className="strong">{it.name}</div>
           {isAhead(it) && <div className="small co-preorder-tag">{aheadShort(it)}</div>}
@@ -153,7 +154,7 @@ function Bumps() {
         const save = Number(o.normal_value) - Number(o.deal_price)
         return (
           <div key={o.id} className="bump">
-            {p.images?.[0] ? <img src={p.images[0]} alt="" /> : <div className="ph" />}
+            {p.images?.[0] ? <img src={sized(p.images[0])} alt="" /> : <div className="ph" />}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="strong small">{o.type === 'upsell' ? 'Upgrade: ' : 'Add '}{p.name} for {money(o.deal_price)}</div>
               <div className="tiny muted">{o.name}{save > 0 ? ` · save ${money(save)}` : ''}</div>
@@ -397,7 +398,7 @@ export function Checkout() {
         <div className="co-summary-list">
           {items.map((i) => (
             <div key={i.key} className="co-line">
-              {i.image ? <img src={i.image} alt="" /> : <span className="co-line-ph" aria-hidden="true" />}
+              {i.image ? <img src={sized(i.image)} alt="" /> : <span className="co-line-ph" aria-hidden="true" />}
               <span>{i.qty} × {i.name}{isAhead(i) && <em className="co-line-pre"> · {aheadShort(i)}</em>}</span>
               <span className="money">{money(i.qty * i.price)}</span>
             </div>

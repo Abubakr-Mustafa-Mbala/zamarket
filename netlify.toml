@@ -5,6 +5,12 @@
 # Page files carry a hash of their contents in the name, so a given name always
 # means the same bytes and can be kept forever.
 [[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"

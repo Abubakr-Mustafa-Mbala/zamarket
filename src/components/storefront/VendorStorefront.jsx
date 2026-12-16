@@ -3,6 +3,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { THEMES, themeVars } from '../../lib/storeTheme'
 import './VendorStorefront.css'
+import { sized } from '../../lib/img'
 
 // The public face of a seller's shop, from the approved storefront design.
 //
@@ -67,11 +68,11 @@ function Hero({ store, products, verified, share }) {
   const art = cover ? [] : photos
   return (
     <section className={`zsv-hero ${art.length ? '' : 'no-art'} ${cover ? 'has-cover' : ''}`} aria-labelledby="zsv-store-name">
-      {cover && <img className="zsv-hero-cover" src={cover} alt="" aria-hidden />}
+      {cover && <img className="zsv-hero-cover" src={sized(cover, 'big')} alt="" aria-hidden />}
       <div className="zsv-hero-glow" aria-hidden />
       <div className="zsv-hero-id">
         {store.logo_url
-          ? <img className="zsv-logo" src={store.logo_url} alt={`${store.business_name} logo`} />
+          ? <img className="zsv-logo" src={sized(store.logo_url)} alt={`${store.business_name} logo`} />
           : <span className="zsv-monogram" aria-hidden>{initialsOf(store.business_name)}</span>}
         <div className="zsv-brand-text">
           <h1 id="zsv-store-name">{store.business_name}</h1>
@@ -88,7 +89,7 @@ function Hero({ store, products, verified, share }) {
         <div className={`zsv-hero-art n${art.length}`} aria-hidden>
           {art.map((src, i) => (
             <span key={`${src}-${i}`} className={`zsv-shot s${i + 1}`}>
-              <img src={src} alt="" loading={i === 0 ? 'eager' : 'lazy'} />
+              <img src={sized(src)} alt="" loading={i === 0 ? 'eager' : 'lazy'} />
             </span>
           ))}
         </div>
@@ -154,7 +155,7 @@ function ShopCategories({ groups, order, selected, onChoose, total }) {
             <button type="button" key={name} className={`zsv-category-tile ${selected === name ? 'active' : ''}`}
               aria-pressed={selected === name} onClick={() => onChoose(name)}>
               <span className="zsv-category-photo">
-                {image ? <img src={image} alt="" loading="lazy" /> : <span className="zsv-category-no-image" aria-hidden>▧</span>}
+                {image ? <img src={sized(image)} alt="" loading="lazy" /> : <span className="zsv-category-no-image" aria-hidden>▧</span>}
               </span>
               <strong>{name}</strong><small>{items.length} {items.length === 1 ? 'item' : 'items'}</small>
             </button>

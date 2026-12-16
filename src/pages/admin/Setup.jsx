@@ -6,6 +6,7 @@ import { DEFAULT_DEPARTMENTS, ICON_KEYS, iconByKey } from '../../lib/categories'
 import { money, pct, date, datetime, n, title } from '../../lib/format'
 import { Badge, Table, Loading, Field, Input, Select, Textarea, Segmented, useToast, Stat, Tabs, CopyLine } from '../../components/ui'
 import TwoStep from '../../components/TwoStep'
+import SmallPhotos from '../../components/SmallPhotos'
 
 // ---------------- Reports ----------------
 export function Reports() {
@@ -430,6 +431,8 @@ export function Settings() {
         <Field label="Vendor rules"><Textarea value={f.vendor_terms ?? ''} onChange={set('vendor_terms')} rows={5} /></Field>
         <p className="tiny muted">Have someone check these against Zambian law before you rely on them in a dispute.</p>
       </section>
+
+      <SmallPhotos />
 
       {isFounder && <ResetData />}
 

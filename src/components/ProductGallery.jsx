@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { sized } from '../lib/img'
 
 // Keyboard-accessible product gallery; no new dependencies or database changes.
 export default function ProductGallery({ images = [], name = 'Product', fallback }) {
@@ -20,11 +21,11 @@ export default function ProductGallery({ images = [], name = 'Product', fallback
   const current = valid[Math.min(selected, valid.length - 1)]
   return <div className="of-gallery">
     <button type="button" className="of-gallery-main" onClick={() => setZoom(true)} aria-label={`Enlarge image ${selected + 1} of ${valid.length} for ${name}`}>
-      <img src={current} alt={`${name}, image ${selected + 1} of ${valid.length}`} fetchPriority="high" />
+      <img src={sized(current, 'big')} alt={`${name}, image ${selected + 1} of ${valid.length}`} fetchPriority="high" />
       <span className="of-gallery-hint">View larger · {selected + 1}/{valid.length}</span>
     </button>
     {valid.length > 1 && <div className="of-gallery-thumbs" aria-label="Product photos">
-      {valid.map((url, i) => <button type="button" key={`${url}-${i}`} className={i === selected ? 'active' : ''} aria-label={`Show image ${i + 1}`} aria-pressed={i === selected} onClick={() => setSelected(i)}><img src={url} alt="" loading="lazy" /></button>)}
+      {valid.map((url, i) => <button type="button" key={`${url}-${i}`} className={i === selected ? 'active' : ''} aria-label={`Show image ${i + 1}`} aria-pressed={i === selected} onClick={() => setSelected(i)}><img src={sized(url)} alt="" loading="lazy" /></button>)}
     </div>}
     {zoom && <div className="of-gallery-lightbox" role="dialog" aria-modal="true" aria-label={`${name} image viewer`} onClick={() => setZoom(false)}>
       <button type="button" className="of-gallery-close" onClick={() => setZoom(false)} aria-label="Close image viewer">×</button>

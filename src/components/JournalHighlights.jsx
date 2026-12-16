@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { date } from '../lib/format'
 import Icon from '../lib/icons'
+import { sized } from '../lib/img'
 
 // Public, published-only homepage preview. Use the same RPC as /blog rather
 // than introducing a new table permission or a second source of truth.
@@ -46,7 +47,7 @@ export default function JournalHighlights() {
           <Link key={post.slug} className="home-journal-card" to={`/blog/${post.slug}`}>
             <span className="home-journal-photo">
               {post.cover_url
-                ? <img src={post.cover_url} alt="" loading="lazy" decoding="async" />
+                ? <img src={sized(post.cover_url)} alt="" loading="lazy" decoding="async" />
                 : <span className="home-journal-placeholder" aria-hidden><Icon.book /></span>}
             </span>
             <span className="home-journal-info">

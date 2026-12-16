@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { makeVariants } from './img'
 
 // Phone photos are uneven: dark rooms, different shapes. Each one keeps its
 // own shape and is gently levelled; the shop's frames do the rest.
@@ -83,8 +84,12 @@ export async function trimPhotoUrl(url, { quality = 0.88 } = {}) {
 
 export async function uploadBlob(blob) {
   const path = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.jpg`
-  const { error } = await supabase.storage.from('product-images').upload(path, blob, { contentType: 'image/jpeg' })
+  // Each photo's address is new and never reused, so phones can keep it for a year.
+  const { error } = await supabase.storage.from('product-images').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' })
   if (error) throw new Error(error.message)
+  // The small copies for cards and pages, made in the background: the upload
+  // is done as soon as the original is stored.
+  makeVariants(supabase, 'product-images', path, blob).catch(() => {})
   return supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl
 }
 

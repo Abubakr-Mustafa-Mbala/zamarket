@@ -15,6 +15,7 @@ import AffiliateTools, { PhotoSaver } from './AffiliateTools'
 import { VI, FACT_ICON } from './icons'
 import { vehicleOf, vehicleTitle, vehicleFacts, bodyGroup, QUICK_QUESTIONS, priceNote } from '../../lib/vehicle'
 import '../../motors.css'
+import { sized } from '../../lib/img'
 
 const photosOf = (p) => (Array.isArray(p?.images) ? p.images : []).filter((s) => typeof s === 'string' && /^https?:\/\//i.test(s))
 
@@ -32,8 +33,8 @@ function Gallery({ p, title }) {
   return (
     <div className="vx-gallery">
       <button type="button" className="vx-gallery-main" onClick={() => setOpen(true)} aria-label={`Open photo ${i + 1} of ${photos.length} full screen`}>
-        <img className="vx-gallery-blur" src={cur} alt="" aria-hidden="true" />
-        <img className="vx-gallery-img" src={cur} alt={`${title}, photo ${i + 1} of ${photos.length}`} fetchPriority="high" />
+        <img className="vx-gallery-blur" src={sized(cur)} alt="" aria-hidden="true" />
+        <img className="vx-gallery-img" src={sized(cur, 'big')} alt={`${title}, photo ${i + 1} of ${photos.length}`} fetchPriority="high" />
         <span className="vx-gallery-count">{VI.camera}{i + 1} / {photos.length}</span>
         <span className="vx-gallery-zoom">Tap to zoom</span>
       </button>
@@ -44,7 +45,7 @@ function Gallery({ p, title }) {
           <div className="vx-thumbs" aria-label="All photos">
             {photos.map((src, k) => (
               <button type="button" key={`${src}-${k}`} className={k === i ? 'on' : ''} onClick={() => setI(k)} aria-label={`Show photo ${k + 1}`} aria-pressed={k === i}>
-                <img src={src} alt="" loading="lazy" />
+                <img src={sized(src)} alt="" loading="lazy" />
               </button>
             ))}
           </div>

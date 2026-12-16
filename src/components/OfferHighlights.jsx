@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { DEAL_COLS } from '../lib/dealCols'
 import { StoreRequestForm } from './StoreRequest'
+import { sized } from '../lib/img'
 
 // A seller's special offers as round highlights on their store, like on an
 // Instagram page: a ring with the food photo, taking almost no space. Tap it
@@ -34,7 +35,7 @@ export default function OfferHighlights({ vendorId, store = null }) {
       <div className="hl-row">
         {deals.map((d) => (
           <button key={d.id} type="button" className={`hl-item ${seen.has(d.id) ? 'seen' : ''}`} onClick={() => open(d)}>
-            <span className="hl-ring"><span className="hl-photo">{d.cover_url ? <img src={d.cover_url} alt="" loading="lazy" /> : null}</span></span>
+            <span className="hl-ring"><span className="hl-photo">{d.cover_url ? <img src={sized(d.cover_url)} alt="" loading="lazy" /> : null}</span></span>
             <b>Weekly lunch</b>
             <small>Offer</small>
           </button>

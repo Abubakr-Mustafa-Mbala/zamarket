@@ -41,6 +41,7 @@ import { useSeo, productSeo } from '../../lib/seo'
 import { productRelevance } from '../../lib/productDiscovery'
 import { productShareUrl } from '../../lib/affiliateLinks'
 import { fetchCataloguePages } from '../../lib/paginatedCatalogue'
+import { sized } from '../../lib/img'
 
 // Poster and sharing tools are heavy (QR codes, image drawing); they load the
 // moment someone opens them, not with every page.
@@ -261,7 +262,7 @@ function VendorHero() {
       >
         <span className="vhero-photo">
           {s.image
-            ? <img src={s.image} alt={s.name} key={s.product_id} />
+            ? <img src={sized(s.image)} alt={s.name} key={s.product_id} />
             : <span className="vhero-ph" aria-hidden><Icon.box /></span>}
           {save > 0 && <span className="vhero-save">Save {money(save)}</span>}
         </span>
@@ -354,7 +355,7 @@ function FounderHero() {
         </Link>
         {f.product && (
           <Link to={`/p/${f.product.slug}`} className="fh-product">
-            {f.product.image ? <img src={f.product.image} alt="" /> : <span className="fh-mark"><Icon.box /></span>}
+            {f.product.image ? <img src={sized(f.product.image)} alt="" /> : <span className="fh-mark"><Icon.box /></span>}
             <span><em>Featured</em>{f.product.name}<b>{money(f.product.price)}</b></span>
           </Link>
         )}
@@ -927,7 +928,7 @@ function SellerCard({ v, shelf = [] }) {
 
   return (
     <Link to={`/${v.slug}`} className="seller">
-      {v.cover_url && <span className="seller-cover-mini" style={{ backgroundImage: `url(${v.cover_url})` }} aria-hidden="true" />}
+      {v.cover_url && <span className="seller-cover-mini" style={{ backgroundImage: `url(${sized(v.cover_url)})` }} aria-hidden="true" />}
       <span className="seller-top">
         {v.logo_url
           ? <img className="seller-mark" src={v.logo_url} alt="" loading="lazy" />
@@ -945,7 +946,7 @@ function SellerCard({ v, shelf = [] }) {
 
       {pics.length > 0 ? (
         <span className="seller-shelf" aria-hidden>
-          {pics.map((p) => <span key={p.id} className="ss-pic"><img src={p.images[0]} alt="" loading="lazy" /></span>)}
+          {pics.map((p) => <span key={p.id} className="ss-pic"><img src={sized(p.images[0])} alt="" loading="lazy" /></span>)}
           {count > pics.length && <span className="ss-more">+{count - pics.length}</span>}
         </span>
       ) : v.tagline ? (
@@ -1305,7 +1306,7 @@ export function ProductPage() {
         <div className="pdp-gallery">
           {p.images?.length > 1 && (
             <div className="thumbs">
-              {p.images.map((src, i) => <button key={i} type="button" className={i === img ? 'on' : ''} onClick={() => setImg(i)} aria-label={`Photo ${i + 1}`}><img src={src} alt="" /></button>)}
+              {p.images.map((src, i) => <button key={i} type="button" className={i === img ? 'on' : ''} onClick={() => setImg(i)} aria-label={`Photo ${i + 1}`}><img src={sized(src)} alt="" /></button>)}
             </div>
           )}
           <div className="main-img">{p.images?.[img]
@@ -1313,7 +1314,7 @@ export function ProductPage() {
               <button type="button" className="main-img-open" onClick={() => setViewer(true)} aria-label="Open photo full screen"
                 onTouchStart={(e) => { swipe.current = e.touches[0].clientX }}
                 onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - (swipe.current ?? e.changedTouches[0].clientX); swipe.current = null; if (Math.abs(dx) > 50 && p.images.length > 1) { e.preventDefault(); setImg((n) => (n + (dx < 0 ? 1 : -1) + p.images.length) % p.images.length) } }}>
-                <img src={p.images[img]} alt={p.name} /><span className="main-img-hint" aria-hidden>{p.images.length > 1 ? `${img + 1} / ${p.images.length}` : 'Tap to zoom'}</span>
+                <img src={sized(p.images[img], 'big')} alt={p.name} /><span className="main-img-hint" aria-hidden>{p.images.length > 1 ? `${img + 1} / ${p.images.length}` : 'Tap to zoom'}</span>
               </button>
               {p.images.length > 1 && <>
                 <button type="button" className="main-img-nav prev" onClick={() => setImg((n) => (n - 1 + p.images.length) % p.images.length)} aria-label="Previous photo">‹</button>

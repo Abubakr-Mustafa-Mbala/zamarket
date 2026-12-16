@@ -94,7 +94,7 @@ test('the hero is one banner: identity, real product photos and the buttons toge
   // The seller's cover is the banner; without one, their real product photos are.
   assert.match(hero, /products\.map\(firstImage\)/)
   assert.match(hero, /const art = cover \? \[\] : photos/)
-  assert.match(hero, /<img className="zsv-hero-cover" src=\{cover\}/)
+  assert.match(hero, /<img className="zsv-hero-cover" src=\{sized\(cover, 'big'\)\}/)
   // Product photos are shown whole.
   assert.match(read('src/components/storefront/VendorStorefront.css'), /\.zsv-shot img \{[^}]*object-fit: contain/)
 })
@@ -156,7 +156,7 @@ test('V45 phone storefront uses one photo-led category selector and a unified ba
   const sf = read('src/components/storefront/VendorStorefront.jsx')
   const css = read('src/components/storefront/VendorStorefront.css')
   assert.match(sf, /const art = cover \? \[\] : photos/)
-  assert.match(sf, /<img className="zsv-hero-cover" src=\{cover\}/)
+  assert.match(sf, /<img className="zsv-hero-cover" src=\{sized\(cover, 'big'\)\}/)
   assert.match(sf, /Shop by category/)
   assert.match(sf, /zsv-view-all/)
   assert.doesNotMatch(sf, /Member since|Shop by collection/)

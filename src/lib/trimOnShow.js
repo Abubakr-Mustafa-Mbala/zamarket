@@ -6,6 +6,7 @@
 import { borderBox } from './borderBox.js'
 
 const OURS = /\/storage\/v1\/object\/public\/product-images\//
+const SMALL = /\/storage\/v1\/object\/public\/product-images\/v\/\d+\//
 const done = new Map() // url -> clean object URL, or '' when nothing to cut
 const queue = []
 let running = 0
@@ -50,6 +51,8 @@ function look(img) {
   // check is made for every new photo, not once per element.
   const src = img.currentSrc || img.src
   if (!OURS.test(src) || src.startsWith('blob:')) return
+  // Small copies were trimmed when they were made: nothing to check or fetch.
+  if (SMALL.test(src)) return
   if (done.has(src)) { const u = done.get(src); if (u) { img.dataset.zmTrimmed = '1'; img.src = u } return }
   img.dataset.zmSrc = src
   queue.push(img)

@@ -11,6 +11,7 @@ import { resolveJournalTheme, publishedJournalCategories } from '../../lib/journ
 import { trackJournalEvent } from '../../lib/journalEvents'
 import { useAuth } from '../../lib/auth'
 import JournalCommunity from '../../components/JournalCommunity'
+import { sized } from '../../lib/img'
 
 export const headingAnchor = (heading, index) => `${String(heading).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section'}-${index}`
 export function journalHeadings(body) {
@@ -82,7 +83,7 @@ export function Article({ body }) {
       if (imageUrl) {
         flushPara(); flushList()
         out.push(<figure className="article-media" key={`${key}-img${out.length}`}>
-          <img src={imageUrl} alt={image[1] || 'Article image'} loading="lazy" decoding="async" />
+          <img src={sized(imageUrl, 'big')} alt={image[1] || 'Article image'} loading="lazy" decoding="async" />
           {image[1] && <figcaption>{image[1]}</figcaption>}
         </figure>)
       } else if (videoInfo) {
@@ -135,7 +136,7 @@ function BuyBlock({ offerings, onProductClick }) {
           return (
             <Link key={o.id} to={to} className="pb-card" onClick={() => onProductClick?.()}>
               <span className="pb-pic">
-                {o.image ? <img src={o.image} alt={o.name} loading="lazy" /> : <span className="ph" aria-hidden><Icon.box /></span>}
+                {o.image ? <img src={sized(o.image)} alt={o.name} loading="lazy" /> : <span className="ph" aria-hidden><Icon.box /></span>}
               </span>
               <span className="pb-body">
                 <strong>{o.name}</strong>
@@ -197,7 +198,7 @@ export function BlogIndex() {
           {visible.map((p) => (
             <Link key={p.slug} to={`/blog/${p.slug}`} className="blog-card">
               <span className="bc-pic">
-                {p.cover_url ? <img src={p.cover_url} alt={p.title} loading="lazy" /> : <span className="ph" aria-hidden />}
+                {p.cover_url ? <img src={sized(p.cover_url)} alt={p.title} loading="lazy" /> : <span className="ph" aria-hidden />}
               </span>
               <span className="bc-body">
                 {p.category && <em className="bc-cat">{p.category}</em>}
@@ -392,7 +393,7 @@ export function BlogPost() {
             {vendorSlug && <Link to={`/${vendorSlug}`}>Explore store <Icon.arrow /></Link>}
           </div>}
         </header>
-        {post.cover_url && <div className="post-cover"><img src={post.cover_url} alt={post.title} fetchPriority="high" /></div>}
+        {post.cover_url && <div className="post-cover"><img src={sized(post.cover_url, 'big')} alt={post.title} fetchPriority="high" /></div>}
       </div>
       <div className="journal-reading-sheet">
         <div className="journal-reading-tools">

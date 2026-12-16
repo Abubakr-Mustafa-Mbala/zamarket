@@ -6,6 +6,7 @@ import { Loading } from '../../components/ui'
 import VehicleCard from '../../components/vehicle/VehicleCard'
 import { vehicleOf, bodyGroup, BODY_GROUPS, filterVehicles, sortVehicles, TRANSMISSIONS, FUELS } from '../../lib/vehicle'
 import '../../motors.css'
+import { sized } from '../../lib/img'
 
 const PRICE_STEPS = [50000, 100000, 150000, 200000, 300000, 500000, 800000]
 const thisYear = new Date().getFullYear()
@@ -79,7 +80,7 @@ export default function Motors() {
           <p>Cars, SUVs and pickups for sale in Zambia</p>
         </div>
         <div className="vx-banner-car" aria-hidden="true">
-          {bannerPhoto ? <img src={bannerPhoto} alt="" /> : BANNER_CAR}
+          {bannerPhoto ? <img src={sized(bannerPhoto, 'big')} alt="" /> : BANNER_CAR}
         </div>
       </section>
 

@@ -4,18 +4,24 @@ import { departmentsFrom, DEFAULT_DEPARTMENTS } from './categories'
 
 let cache = null
 let shopCache = null
+// One request each, however many parts of the page ask at the same moment.
+let shopAsk = null
+let depAsk = null
 
 // Delivery wording customers see, taken from Settings.
 export function useShopInfo() {
   const [info, setInfo] = useState(shopCache || { deliveryIncluded: false, localFee: 30 })
   useEffect(() => {
     if (shopCache) return
-    supabase.from('settings').select('key,value').in('key', ['delivery_included', 'local_delivery_fee']).then(({ data }) => {
+    let live = true
+    shopAsk = shopAsk || supabase.from('settings').select('key,value').in('key', ['delivery_included', 'local_delivery_fee']).then(({ data }) => {
       const m = Object.fromEntries((data || []).map((r) => [r.key, r.value]))
       const rawFee = Number(m.local_delivery_fee ?? 30)
       shopCache = { deliveryIncluded: m.delivery_included === true || m.delivery_included === 'true', localFee: Number.isFinite(rawFee) && rawFee >= 0 ? rawFee : 30 }
-      setInfo(shopCache)
-    })
+      return shopCache
+    }, () => { shopAsk = null; return null })
+    shopAsk.then((v) => { if (live && v) setInfo(v) })
+    return () => { live = false }
   }, [])
   return info
 }
@@ -24,10 +30,13 @@ export function useDepartments() {
   const [list, setList] = useState(cache || departmentsFrom(null))
   useEffect(() => {
     if (cache) return
-    supabase.from('settings').select('value').eq('key', 'departments').maybeSingle().then(({ data }) => {
+    let live = true
+    depAsk = depAsk || supabase.from('settings').select('value').eq('key', 'departments').maybeSingle().then(({ data }) => {
       cache = departmentsFrom({ departments: data?.value })
-      setList(cache)
-    })
+      return cache
+    }, () => { depAsk = null; return null })
+    depAsk.then((v) => { if (live && v) setList(v) })
+    return () => { live = false }
   }, [])
   return list
 }

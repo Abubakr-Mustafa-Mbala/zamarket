@@ -10,6 +10,7 @@ import ShareLunch from './ShareLunch'
 import { useAuth } from '../lib/auth'
 import DishCollage, { collagePhotos } from './DishCollage'
 import '../lunch.css'
+import { sized } from '../lib/img'
 
 const I = (d) => <svg viewBox="0 0 24 24" aria-hidden="true">{d}</svg>
 const ICONS = {
@@ -97,7 +98,7 @@ export function WeeklyLunchOffer({ deal, vendor, preview = false }) {
   return (
     <section className="ln ln-offer" id="lunch" aria-label="Weekly office lunches">
       <div className={`ln-offer-top ${collage ? 'has-collage' : ''}`}>
-        {!collage && photo && <img className="ln-offer-bg" src={photo} alt="" loading="lazy" />}
+        {!collage && photo && <img className="ln-offer-bg" src={sized(photo, 'big')} alt="" loading="lazy" />}
         <div className="ln-offer-fade" />
         <div className="ln-offer-brand">
           <span className="ln-offer-zm"><img src="/favicon.svg" alt="" />ZaMarket</span>
@@ -126,7 +127,7 @@ export function WeeklyLunchOffer({ deal, vendor, preview = false }) {
             {dayCards.map((d) => (
               <Link key={d.date} to={to('week')} className={`ln-offer-day ${d.dish ? '' : 'is-closed'}`}>
                 <em>{DAYNAME[d.weekday]}</em>
-                <span className="ln-offer-day-photo">{d.dish?.images?.[0] ? <img src={d.dish.images[0]} alt="" loading="lazy" /> : null}</span>
+                <span className="ln-offer-day-photo">{d.dish?.images?.[0] ? <img src={sized(d.dish.images[0])} alt="" loading="lazy" /> : null}</span>
                 <strong>{d.dish ? d.dish.name : 'No lunch this day'}</strong>
               </Link>
             ))}

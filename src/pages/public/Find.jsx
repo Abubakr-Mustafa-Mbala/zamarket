@@ -7,6 +7,7 @@ import { useSentBy } from '../../lib/cart'
 import { track } from '../../lib/traffic'
 import { MAKES, BODY_TYPES, FUELS, TRANSMISSIONS, TOWNS } from '../../lib/vehicle'
 import { prettyPhone } from '../../lib/phone'
+import { sized } from '../../lib/img'
 
 // Find my car / Find my product.
 // The buyer says what they want. What already matches is shown at once; the
@@ -69,7 +70,7 @@ export default function FindPage() {
           <div className="fm-matches">
             {matches.map((m) => (
               <Link key={m.slug} to={`/p/${m.slug}`} className="fm-match">
-                {m.image ? <img src={m.image} alt="" loading="lazy" /> : <span className="fm-noimg" aria-hidden="true" />}
+                {m.image ? <img src={sized(m.image)} alt="" loading="lazy" /> : <span className="fm-noimg" aria-hidden="true" />}
                 <span className="fm-match-body">
                   <b>{m.name}</b>
                   {m.possible && <small>Possible match · check your requirements</small>}

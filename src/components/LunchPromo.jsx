@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { sized } from '../lib/img'
 
 // A banner for published lunch plans: on a seller's shop (their own plans)
 // or on Today's deals (all of them). Shows nothing when there are none.
@@ -16,7 +17,7 @@ export default function LunchPromo({ vendorId = null }) {
     <div className="lunch-promo-list">
       {deals.map((d) => (
         <Link key={d.id} to={`/lunch/${d.slug}`} className="lunch-promo">
-          {d.cover_url && <img src={d.cover_url} alt="" loading="lazy" />}
+          {d.cover_url && <img src={sized(d.cover_url, 'big')} alt="" loading="lazy" />}
           <span className="lunch-promo-shade" />
           <span className="lunch-promo-copy">
             <small>Lunch at work</small>

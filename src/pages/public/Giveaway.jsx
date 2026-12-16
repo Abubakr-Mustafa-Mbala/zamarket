@@ -10,6 +10,7 @@ import { useSeo } from '../../lib/seo'
 import { offerCopy, DEAL_TYPES } from '../../lib/offers'
 import Icon from '../../lib/icons'
 import { usablePhone, prettyPhone } from '../../lib/phone'
+import { sized } from '../../lib/img'
 
 // A real prize, real product photography, a free entry and a recorded draw.
 // A promotion page must never invent inventory, discounts, ratings or prizes.
@@ -89,7 +90,7 @@ function GiveawayCard({ g }) {
 function ProductCard({ p }) {
   const canBuy = available(p)
   return <Link className="gw-product" to={productPath(p)}>
-    <div className="gw-product-image">{p.images?.[0] ? <img src={p.images[0]} alt={p.name} loading="lazy"/> : <span className="gw-product-image-fallback"><Icon.box /></span>}
+    <div className="gw-product-image">{p.images?.[0] ? <img src={sized(p.images[0])} alt={p.name} loading="lazy"/> : <span className="gw-product-image-fallback"><Icon.box /></span>}
       {salePrice(p) && canBuy && <span className="gw-product-offer">On offer</span>}
     </div>
     <div className="gw-product-details"><h3>{p.name}</h3>
@@ -296,7 +297,7 @@ export default function GiveawayPage() {
             {saving > 0 && <span className="gw-old-price">{money(offer.normal_value, { whole: true })} before</span>}
             <small>View this offer <Icon.arrow /></small>
           </div>
-          {op.images?.[0] && <img src={op.images[0]} alt="" loading="lazy"/>}
+          {op.images?.[0] && <img src={sized(op.images[0])} alt="" loading="lazy"/>}
         </Link>
       })}</div>
     </section>
@@ -358,7 +359,7 @@ export default function GiveawayPage() {
       </div>
       <div className="gw-prize-art">
         {photo
-          ? <img src={photo} alt={prizeTitle} className="gw-photo"/>
+          ? <img src={sized(photo, 'big')} alt={prizeTitle} className="gw-photo"/>
           : <div className="gw-photo gw-photo-none"><Icon.gift/><span>{prizeTitle}</span></div>}
         <span className="gw-rosette">Grand<br/>prize</span>
         <div className="gw-prize-plaque">
@@ -385,7 +386,7 @@ export default function GiveawayPage() {
           {data.prizes.map((pz) => (
             <div className="gw-prize-row" key={pz.rank}>
               <span className="gw-prize-rank">{ordinal(pz.rank)}</span>
-              {pz.images?.[0] && <img src={pz.images[0]} alt="" loading="lazy" />}
+              {pz.images?.[0] && <img src={sized(pz.images[0])} alt="" loading="lazy" />}
               <div>
                 <strong>{pz.name}</strong>
                 <span>
@@ -790,7 +791,7 @@ function RevealStage({ onClose, campaign, vendorName, prizeName, prizePhoto, pri
           <h2 className="gw-stage-title">{campaign}</h2>
           {vendorName && <p className="gw-stage-sub">Presented by {vendorName}</p>}
           {prizePhoto
-            ? <img className="gw-stage-photo" src={prizePhoto} alt={prizeName} />
+            ? <img className="gw-stage-photo" src={sized(prizePhoto, 'big')} alt={prizeName} />
             : <div className="gw-stage-photo gw-photo-none"><Icon.gift /></div>}
           <div className="gw-winner">
             <span className="gw-eyebrow">The prize</span>
@@ -804,7 +805,7 @@ function RevealStage({ onClose, campaign, vendorName, prizeName, prizePhoto, pri
           <div className="gw-stage-grid">
             {products.slice(0, 4).map((p) => (
               <div className="gw-stage-item" key={p.id}>
-                {p.images?.[0] && <img src={p.images[0]} alt="" />}
+                {p.images?.[0] && <img src={sized(p.images[0])} alt="" />}
                 <strong>{p.name}</strong>
                 <span>{money(p.price, { whole: true })}</span>
               </div>
@@ -819,7 +820,7 @@ function RevealStage({ onClose, campaign, vendorName, prizeName, prizePhoto, pri
               const copy = offerCopy(offer, op.name)
               return (
                 <div className="gw-stage-item gw-stage-offer" key={offer.id}>
-                  {op.images?.[0] && <img src={op.images[0]} alt="" />}
+                  {op.images?.[0] && <img src={sized(op.images[0])} alt="" />}
                   {saving > 0 && <em>Save {money(saving, { whole: true })}</em>}
                   <strong>{copy.bonus || copy.get}</strong>
                   <span>{money(offer.deal_price, { whole: true })}</span>
@@ -987,7 +988,7 @@ function DidntWin({ slug, prizeValue = 0, prizeName = '', prizePhoto = null }) {
         </div>
         <div className="gw-prize-art">
           {prizePhoto
-            ? <img src={prizePhoto} alt={prizeName} className="gw-photo"/>
+            ? <img src={sized(prizePhoto, 'big')} alt={prizeName} className="gw-photo"/>
             : <div className="gw-photo gw-photo-none"><Icon.gift/><span>{prizeName}</span></div>}
           <div className="gw-prize-plaque">
             <span>Earn towards this</span>
@@ -1078,7 +1079,7 @@ function DidntWin({ slug, prizeValue = 0, prizeName = '', prizePhoto = null }) {
               <div className="gw-product gw-share-item" key={p.slug}>
                 <div className="gw-product-image">
                   {p.images?.[0]
-                    ? <img src={p.images[0]} alt={p.name} loading="lazy" />
+                    ? <img src={sized(p.images[0])} alt={p.name} loading="lazy" />
                     : <span className="gw-product-image-fallback"><Icon.box /></span>}
                 </div>
                 <div className="gw-product-details">

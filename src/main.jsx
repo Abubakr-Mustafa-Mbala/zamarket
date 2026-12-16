@@ -22,6 +22,7 @@ import './shop-dark-auto.css'
 import './dark-shop.css'
 import './questions.css'
 import './light-theme.css'
+import { installPhotoFallback } from './lib/img'
 
 // Clear out anything an older version of the site left behind in this browser.
 // We cache nothing ourselves, so whatever is in there is wreckage.
@@ -29,6 +30,8 @@ sweepOnBoot()
 
 startTrimOnShow()
 watchForUpdates()
+installPhotoFallback()
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>

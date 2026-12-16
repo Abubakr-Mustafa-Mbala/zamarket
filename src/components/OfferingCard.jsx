@@ -7,6 +7,7 @@ import { useCart } from '../lib/cart'
 import { useAuth } from '../lib/auth'
 import Icon from '../lib/icons'
 import VehicleCard from './vehicle/VehicleCard'
+import { sized } from '../lib/img'
 
 // The price, written the way a shop writes it: big kwacha, small ngwee.
 function Price({ value, was }) {
@@ -56,7 +57,7 @@ function Media({ p, badge, badgeTone = 'deal' }) {
   return (
     <span className="oc-media">
       {p.images?.[0]
-        ? <img src={p.images[0]} alt="" loading="lazy" />
+        ? <img src={sized(p.images[0])} alt="" loading="lazy" decoding="async" />
         : <span className="oc-fallback" aria-hidden>{fallbackIcon(p)}<em>{typeWord(p) || p.category || 'ZaMarket'}</em></span>}
       {badge && <span className={`oc-badge ${badgeTone}`}>{badge}</span>}
       <SaveButton id={p.id} />

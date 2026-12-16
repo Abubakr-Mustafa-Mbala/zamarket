@@ -20,6 +20,7 @@ import { withRef } from '../../lib/waRef'
 import '../../lunch.css'
 
 import { DEAL_COLS } from '../../lib/dealCols'
+import { sized } from '../../lib/img'
 export { DEAL_COLS }
 export function useDeliveryIncluded() {
   const [inc, setInc] = useState(false)
@@ -58,7 +59,7 @@ export function LunchIndex() {
         <div className="ln-index-grid">
           {deals.map((d) => (
             <Link key={d.id} to={`/lunch/${d.slug}`} className="ln-index-card">
-              <span className="ln-index-photo">{d.cover_url ? <img src={d.cover_url} alt="" loading="lazy" /> : null}</span>
+              <span className="ln-index-photo">{d.cover_url ? <img src={sized(d.cover_url)} alt="" loading="lazy" /> : null}</span>
               <span className="ln-index-body">
                 <small>{vendors[d.vendor_id]?.business_name || ''}</small>
                 <strong>{d.title}</strong>
@@ -216,7 +217,7 @@ export function LunchView({ deal, products, vendor, availability, reviews = [], 
       )}
       {affiliate && !preview && <a className="ln-owner ln-owner-aff" href="#promote"><span>You can earn on this offer.</span><b>Promote it ↓</b></a>}
       <section className={`ln-hero ${collagePhotos(allDishes).length >= 2 ? 'has-collage' : ''}`}>
-        {deal.cover_url && <img className="ln-hero-img" src={deal.cover_url} alt="" />}
+        {deal.cover_url && <img className="ln-hero-img" src={sized(deal.cover_url, 'big')} alt="" />}
         {collagePhotos(allDishes).length >= 2 && <DishCollage className="ln-hero-collage" cover={deal.cover_url} dishes={allDishes} />}
         <div className="ln-hero-shade" />
         <div className="ln-hero-copy">
@@ -278,7 +279,7 @@ export function LunchView({ deal, products, vendor, availability, reviews = [], 
           <div className="ln-reviews">
             {reviews.slice(0, 6).map((r) => (
               <figure key={r.id} className="ln-review">
-                {r.photo_url && <img src={r.photo_url} alt="" loading="lazy" />}
+                {r.photo_url && <img src={sized(r.photo_url)} alt="" loading="lazy" />}
                 {r.product_rating ? <span className="ln-stars" aria-label={`${r.product_rating} out of 5`}>{'★'.repeat(r.product_rating)}{'☆'.repeat(5 - r.product_rating)}</span> : null}
                 {r.comment && <blockquote>{r.comment}</blockquote>}
                 <figcaption>{r.customer_name?.split(' ')[0] || 'A customer'}{r.verified ? ' · ordered on ZaMarket' : ''}</figcaption>
@@ -451,7 +452,7 @@ function MenuCard({ picking = false, weeks, dates, choice, onToggle, onChoose, o
               return (
                 <li key={d.date} className={`ln-mrow ${on ? 'on' : ''} ${d.open ? '' : 'closed'}`}>
                   <button type="button" className="ln-mrow-photo" disabled={!photo} onClick={() => onPhoto?.({ images: dish.images, alt: dish.name })} aria-label={dish ? `See ${dish.name} close up` : undefined}>
-                    {photo ? <img src={photo} alt="" loading="lazy" /> : <span aria-hidden>{weekday.slice(0, 3)}</span>}
+                    {photo ? <img src={sized(photo)} alt="" loading="lazy" /> : <span aria-hidden>{weekday.slice(0, 3)}</span>}
                   </button>
                   <button type="button" className="ln-mrow-pick" disabled={!d.open} aria-pressed={on} onClick={() => onToggle(d.date)}>
                     <span className="ln-mrow-day">{weekday} <i>{n} {mon}</i></span>

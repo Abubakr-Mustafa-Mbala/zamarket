@@ -6,6 +6,7 @@ import { useVehicleContact, askOnWhatsApp, vehicleLink } from './contact'
 import { VI } from './icons'
 import { track } from '../../lib/traffic'
 import '../../motors.css'
+import { sized } from '../../lib/img'
 
 const photosOf = (p) => (Array.isArray(p?.images) ? p.images : []).filter((s) => typeof s === 'string' && /^https?:\/\//i.test(s))
 const HEART = <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 20.3 10.6 19C5.4 14.4 2 11.3 2 7.6 2 4.6 4.4 2.3 7.4 2.3c1.7 0 3.3.8 4.6 2 1.3-1.2 2.9-2 4.6-2 3 0 5.4 2.3 5.4 5.3 0 3.7-3.4 6.8-8.6 11.4L12 20.3Z" /></svg>
@@ -46,7 +47,7 @@ export default function VehicleCard({ p, onAsk, compact = false }) {
       <Link to={to} className="vx-card-link" aria-label={`${title}, ${money(p.price, { whole: true })}`}>
         <span className="vx-card-photo">
           {photos[0]
-            ? <img src={photos[0]} alt="" loading="lazy" />
+            ? <img src={sized(photos[0])} alt="" loading="lazy" decoding="async" />
             : <span className="vx-card-nophoto">{VI.camera}<em>Photos coming</em></span>}
           {photos.length > 0 && <span className="vx-card-count">{VI.camera}1/{photos.length}</span>}
           {sold && <span className="vx-card-sold">Sold</span>}
