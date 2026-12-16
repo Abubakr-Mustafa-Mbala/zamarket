@@ -362,7 +362,7 @@ function lookOf(slides, i) {
   if (s.type === 'tour') return 'tour'
   if (s.type === 'collage') return 'collage'
   if (s.type === 'offer') return 'offer'
-  if (['clock', 'menu', 'route', 'hookfood', 'hookbusy', 'mwall', 'mbig', 'mphone', 'mcats', 'msteps', 'agreement'].includes(s.type)) return s.type
+  if (['clock', 'menu', 'route', 'hookfood', 'hookbusy', 'mwall', 'mbig', 'mphone', 'mcats', 'msteps', 'agreement', 'trust'].includes(s.type)) return s.type
   if (s.type === 'howto') return 'howto'
   if (i === 0 && isWords(s)) return 'hero'
   if (!isWords(s)) return 'photo'
@@ -392,6 +392,7 @@ function drawScene(ctx, slides, imgs, i, local) {
   if (look === 'mcats') return drawTiles(ctx, s, Array.isArray(imgs[i]) ? imgs[i] : [], local)
   if (look === 'msteps') return drawSteps(ctx, s, local)
   if (look === 'agreement') return drawAgreement(ctx, s, img, local)
+  if (look === 'trust') return drawTrust(ctx, s, img, local)
   if (look === 'menu') return drawMenu(ctx, s, Array.isArray(imgs[i]) ? imgs[i] : [], local)
   if (look === 'route') return drawRoute(ctx, s, local)
   if (look === 'tour') return drawTour(ctx, slides, img, i, local)
@@ -1497,6 +1498,81 @@ function drawAgreement(ctx, s, img, local) {
   ctx.restore()
 }
 
+// Order ahead / We buy it for you, in one quick scene: the product photo stays
+// full screen (slow push-in), a small agreement page slides into the corner and
+// is stamped PAID, and three short promises tick in, one after another.
+function drawTrust(ctx, s, img, local) {
+  const p = Math.min(1, local / SLIDE)
+  if (img) fill(ctx, img, 0, 0, W, H, 1.04 + 0.08 * p)
+  else { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1C1C1E'); g.addColorStop(1, '#000'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
+  const g = ctx.createLinearGradient(0, H * 0.38, 0, H)
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.4, 'rgba(0,0,0,.74)'); g.addColorStop(1, 'rgba(0,0,0,.96)')
+  ctx.fillStyle = g; ctx.fillRect(0, H * 0.38, W, H * 0.62)
+
+  // The agreement page, small, top right.
+  const V = '#6D4AE0', INKC = '#17151F', LN = '#E3E0EC', OK = '#1F9D55'
+  const k = back((local - 0.1) / 0.5)
+  if (k > 0) {
+    const pw = 360, ph = 470, px = W - pw - 70, py = 190
+    ctx.save()
+    ctx.translate(px + pw / 2 + (1 - k) * 420, py + ph / 2); ctx.rotate(0.06 - (1 - k) * 0.2)
+    ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 14
+    ctx.fillStyle = '#fff'; roundRect(ctx, -pw / 2, -ph / 2, pw, ph, 14); ctx.fill()
+    ctx.shadowColor = 'transparent'
+    const L = -pw / 2 + 30, R = pw / 2 - 30, T = -ph / 2
+    ctx.fillStyle = V; roundRect(ctx, L, T + 30, 40, 40, 8); ctx.fill()
+    ctx.fillStyle = '#fff'; ctx.font = '900 24px Inter, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Z', L + 20, T + 51)
+    ctx.textAlign = 'left'; ctx.fillStyle = INKC; ctx.font = '800 26px Inter, Arial, sans-serif'; ctx.fillText('ZaMarket', L + 52, T + 51)
+    ctx.fillStyle = V; ctx.font = '900 19px Inter, Arial, sans-serif'; ctx.textBaseline = 'alphabetic'
+    ctx.fillText(s.kind === 'wakala' ? 'WE-BUY-IT-FOR-YOU AGREEMENT' : 'ORDER AHEAD AGREEMENT', L, T + 112, R - L)
+    ctx.fillRect(L, T + 126, R - L, 4)
+    // Lines of terms, drawn as text bars.
+    ctx.fillStyle = LN
+    ;[0.92, 0.8, 0.88, 0.7, 0.9, 0.62].forEach((w, i) => { roundRect(ctx, L, T + 156 + i * 30, (R - L) * w, 12, 6); ctx.fill() })
+    // Both sides agreed.
+    ;['Seller', 'You'].forEach((who, i) => {
+      const a = ease((local - 0.55 - i * 0.2) / 0.25)
+      const bx = L + i * ((R - L) / 2 + 6), bw = (R - L) / 2 - 6, by = T + 350
+      ctx.strokeStyle = LN; ctx.lineWidth = 3; ctx.strokeRect(bx, by, bw, 80)
+      ctx.fillStyle = '#6B6878'; ctx.font = '800 16px Inter, Arial, sans-serif'; ctx.fillText(who.toUpperCase(), bx + 14, by + 28)
+      if (a > 0) { ctx.globalAlpha = a; ctx.fillStyle = OK; ctx.font = '900 24px Inter, Arial, sans-serif'; ctx.fillText('✓ Agreed', bx + 14, by + 62); ctx.globalAlpha = 1 }
+    })
+    // The PAID stamp lands.
+    const st = ease((local - 1.0) / 0.25)
+    if (st > 0) {
+      ctx.save(); ctx.globalAlpha = st; ctx.translate(R - 90, T + 250); ctx.rotate(-0.16); ctx.scale(1.7 - 0.7 * st, 1.7 - 0.7 * st)
+      ctx.strokeStyle = OK; ctx.lineWidth = 6; ctx.strokeRect(-86, -36, 172, 72)
+      ctx.fillStyle = OK; ctx.font = '900 44px Inter, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('PAID', 0, 3)
+      ctx.restore()
+    }
+    ctx.restore()
+  }
+
+  // The words: what it means, then three promises ticking in.
+  const ticks = (s.ticks || []).slice(0, 3)
+  const top = H - 330 - ticks.length * 104 - 170
+  ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
+  const h = ease((local - 0.15) / 0.4)
+  ctx.globalAlpha = h
+  ctx.fillStyle = '#B9A8FF'; ctx.font = '800 40px Inter, Arial, sans-serif'; ctx.fillText(String(s.kicker || '').toUpperCase(), 72, top)
+  ctx.fillStyle = '#fff'; const f = fitText(ctx, s.line || '', W - 144, { from: 84, to: 56, lines: 1 }); ctx.fillText(f.lines[0] || '', 72, top + 96)
+  ticks.forEach((t, i) => {
+    const a = back((local - 0.6 - i * 0.45) / 0.35)
+    if (a <= 0) return
+    const y = top + 190 + i * 104
+    ctx.globalAlpha = Math.min(1, a)
+    ctx.save(); ctx.translate(108, y - 14); ctx.scale(a, a)
+    ctx.fillStyle = OK; ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill()
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+    ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-4, 11); ctx.lineTo(15, -10); ctx.stroke()
+    ctx.restore()
+    ctx.fillStyle = '#fff'; ctx.font = '800 42px Inter, Arial, sans-serif'
+    let v = t; while (v.length > 3 && ctx.measureText(v).width > W - 180 - 72) v = v.slice(0, -2)
+    ctx.fillText(v === t ? v : `${v.trim()}…`, 168, y)
+  })
+  ctx.restore()
+}
+
 function drawSpecs(ctx, s, local) {
   ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, 0, W, H)
   const grow = Math.min(1, local / 0.6)
@@ -2089,6 +2165,7 @@ export function adCut(scenes, secs = 4, target = 32) {
     if (i === 0) return 100
     if (s.type === 'offer') return 90
     if (s.type === 'agreement') return 95
+    if (s.type === 'trust') return 95
     if (s.type === 'msteps' && (s.kicker || '').startsWith('How')) return 85
     if (s.type === 'clock' || s.type === 'hookfood' || s.type === 'hookbusy') return 100
     if (s.type === 'menu') return 72

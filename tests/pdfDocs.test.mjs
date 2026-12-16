@@ -40,13 +40,17 @@ test('checkout agreement: ZaMarket delivers, keeps its share, and guarantees the
   assert.doesNotMatch(wakala, /in trust/)
 })
 
-test('order-ahead and we-buy-it videos show the steps, the written agreement and the free guarantee', async () => {
+test('order-ahead and we-buy-it videos: price first, then one quick in-writing, money-back scene', async () => {
   const { aheadVideo } = await import('../src/lib/madeToOrder.js')
   for (const p of [{ fulfilment: 'salam', salam_days: 14, price: 450, name: 'Hoodie', vendor_name: 'Shop' }, { fulfilment: 'wakala', price: 600, wakala_fee: 100, wakala_cost: 500, name: 'Phone' }]) {
     const v = aheadVideo(p)
-    assert.deepEqual(v.scenes.map((s) => s.type), ['msteps', 'agreement'])
-    assert.match(v.scenes[1].say, /guaranteed by ZaMarket, free of charge/)
-    assert.match(v.scenes[1].say, /emailed to you as a PDF/)
+    // One quick scene over the product photo, not two full-screen cards.
+    assert.deepEqual(v.scenes.map((s) => s.type), ['trust'])
+    assert.match(v.scenes[0].say, /in writing: a signed agreement, emailed to you/)
+    assert.match(v.scenes[0].say, /all your money back, guaranteed by ZaMarket/)
+    assert.equal(v.scenes[0].ticks.length, 3)
+    for (const t of v.scenes[0].ticks) assert.ok(t.length <= 36, t)
+    assert.ok(v.sub.length <= 36, v.sub)
     assert.ok(v.caption.some((c) => /Written agreement/.test(c)))
   }
 })

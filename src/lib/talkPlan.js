@@ -19,7 +19,7 @@ export function captionBites(words, shift = 0) {
 }
 
 // The cards keep their words; on photo scenes the captions say it instead.
-const CARD = new Set(['specs', 'offer', 'howto', 'menu', 'route', 'mwall', 'mbig', 'mphone', 'mcats', 'msteps', 'agreement', 'clock', 'hookfood', 'hookbusy'])
+const CARD = new Set(['specs', 'offer', 'howto', 'menu', 'route', 'mwall', 'mbig', 'mphone', 'mcats', 'msteps', 'agreement', 'trust', 'clock', 'hookfood', 'hookbusy'])
 
 // The video's slides in the order you talked, and when each starts.
 export function planSlides(moments, slides, photos, { captions = true, shift = 0 } = {}) {

@@ -125,17 +125,18 @@ export function aheadVideo(p) {
   if (p?.fulfilment === 'salam') {
     const n = Number(p.salam_days) || 0
     const within = n ? `within ${days(n)} of paying` : 'by a fixed date'
+    const price = money(Number(p.price) || 0, { whole: true })
     return {
-      kicker: 'Order ahead', line: n ? `Pay now. Delivered within ${days(n)}` : 'Pay now. Delivered by a fixed date',
-      sub: 'Exactly as described, or all your money back',
-      say: `Not in stock yet, so order it ahead. Pay the full price now, and it is delivered ${within}, exactly as described, or you get all your money back.`,
-      caption: [`Order ahead: pay the full price now, delivered ${within}`, 'ZaMarket checks it and delivers it to you', 'Not delivered on time? All your money back, guaranteed by ZaMarket', 'Written agreement emailed to you as a PDF'],
+      kicker: 'Order ahead', line: n ? `Pay ${price} now. Delivered in ${days(n)}` : `Pay ${price} now. Delivered by a fixed date`,
+      sub: 'Or all your money back, guaranteed',
+      say: `Order it ahead. Pay ${price} now, and it is delivered ${within}.`,
+      caption: [`Order ahead: pay ${price} now, delivered ${within}`, 'ZaMarket checks it and delivers it to you', 'Not delivered on time? All your money back, guaranteed by ZaMarket', 'Written agreement emailed to you as a PDF'],
       cta: 'Order it ahead on ZaMarket',
+      // One quick scene, over the product photo: in writing, and the money is safe.
       scenes: [
-        { type: 'msteps', kicker: 'How order ahead works', line: 'Three steps', items: [['Pay the full price', 'No deposit, no interest, no extras'], ['ZaMarket checks it', 'Collected from the seller, matched'], ['Delivered to you', n ? `Within ${days(n)} of paying` : 'By the date in your agreement']],
-          say: 'Here is how it works. No deposit and no interest. ZaMarket collects it from the seller, checks it matches the description, and delivers it to you.' },
-        { type: 'agreement', kind: 'salam', kicker: 'In writing', line: 'A written agreement', seller: p.vendor_name || 'The seller', item: p.name || '', price: money(Number(p.price) || 0, { whole: true }), when: n ? `Within ${days(n)}` : 'By a fixed date',
-          say: 'And it is all in writing. The seller signs the agreement when they list it, you agree at checkout, and it is emailed to you as a PDF. If it is not delivered on time, you wait or get all your money back, guaranteed by ZaMarket, free of charge. Scan the code on it to check it is genuine.' },
+        { type: 'trust', kind: 'salam', kicker: 'Your money is safe', line: 'In writing. Guaranteed.',
+          ticks: ['Pay once. No deposit, no interest', 'ZaMarket checks it and delivers', 'Late? All your money back'],
+          say: 'It is all in writing: a signed agreement, emailed to you. And if it is late, you get all your money back, guaranteed by ZaMarket.' },
       ],
     }
   }
@@ -144,15 +145,14 @@ export function aheadVideo(p) {
     const fee = money(Number(p.wakala_fee) || 0, { whole: true })
     return {
       kicker: 'We buy it for you', line: `Item ${cost} + service fee ${fee}`,
-      sub: 'You see the receipt. Costs less? You get the difference',
-      say: `We buy it for you. You pay the item cost, ${cost}, plus a service fee of ${fee}, and it is brought to you. You see the receipt, and if it costs less, you get the difference back.`,
+      sub: 'You see the receipt',
+      say: `We buy it for you: the item, ${cost}, plus a ${fee} service fee, and it is delivered to you.`,
       caption: [`We buy it for you: item ${cost} + service fee ${fee}, delivered`, 'You see the receipt. If it costs less, you get the difference back', 'ZaMarket checks it and delivers it to you', 'Written agreement emailed to you as a PDF'],
       cta: 'Ask us to buy it for you',
       scenes: [
-        { type: 'msteps', kicker: 'How it works', line: 'Three steps', items: [['Pay item + fee', `${cost} + ${fee}`], ['We buy it for you', 'You see the receipt'], ['Delivered to you', 'Checked by ZaMarket first']],
-          say: 'Here is how it works. It is bought for you, ZaMarket checks it is the item you asked for, and delivers it to you.' },
-        { type: 'agreement', kind: 'wakala', kicker: 'In writing', line: 'A written agreement', seller: p.vendor_name || 'The seller', item: p.name || '', cost, fee,
-          say: 'And it is all in writing. The agreement is emailed to you as a PDF. The item money is yours, used only to buy it. If it is not bought, you get all your money back, guaranteed by ZaMarket, free of charge. Scan the code on it to check it is genuine.' },
+        { type: 'trust', kind: 'wakala', kicker: 'Your money is safe', line: 'In writing. Guaranteed.',
+          ticks: ['Costs less? You get the difference', 'ZaMarket checks it and delivers', 'Not bought? All your money back'],
+          say: 'It is all in writing: a signed agreement, emailed to you. You see the receipt, and if it is not bought, you get all your money back, guaranteed by ZaMarket.' },
       ],
     }
   }
