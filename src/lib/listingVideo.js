@@ -218,7 +218,7 @@ const withEnd = (end, script) => ({ ...script, end })
 export const MARKET_TOPICS = [
   ['shoppers', 'ZaMarket for shoppers', 'Show people what they can find and order', 'https://zamarket.shop'],
   ['affiliates', 'Recruit affiliates', 'Who can join, how they earn, how to apply', 'https://zamarket.shop/affiliates'],
-  ['sellers', 'Recruit sellers', 'Why a business should sell on ZaMarket', 'https://zamarket.shop/apply/vendor'],
+  ['sellers', 'Recruit sellers', 'We bring you customers: no fees, full price, we deliver', 'https://zamarket.shop/grow'],
 ]
 
 function marketScript(item, link) {
@@ -239,27 +239,33 @@ function marketScript(item, link) {
     // customers never see what one product pays), and says it is an example.
     const c = Math.max(5, Math.round((Number(item.typicalCommission) || 40) / 5) * 5)
     const k = (n) => `K${n.toLocaleString('en-ZM')}`
+    // Photo-led and short: the money first (a worked example), then what it
+    // takes, how it works, what you share, and the academy.
     slides.push({ type: 'mwall', photos: wall, kicker: 'ZaMarket affiliates', lines: ['Share a link.', 'Earn commission.'], sub: 'On every completed sale you bring', say: 'What if your phone could earn you money? Share products from ZaMarket, and earn a commission on every sale you bring in.' })
-    slides.push({ type: 'mbig', kicker: 'You don’t need', lines: ['A shop.', 'Stock.', 'Just your phone.'], say: 'No shop. No stock. No money to start. Just your phone.' })
+    slides.push({ type: 'mbig', kicker: 'How it adds up', lines: [`1 sale: ${k(c)}`, `5 sales: ${k(c * 5)}`, `20 sales: ${k(c * 20)}`], sub: 'An example · each product pays differently', say: `Say a product pays you ${k(c)}. Five buyers through your link, that is ${k(c * 5)}. Twenty buyers, ${k(c * 20)}. Your dashboard shows what each product pays before you share it.` })
+    slides.push({ photo: shop[0], kicker: 'You don’t need', line: 'A shop. Stock. Just your phone.', sub: 'No money to start', say: 'No shop. No stock. No money to start. Just your phone.' })
+    if (item.carCommission) slides.push({ photo: cars[0] || shop[1] || shop[0], kicker: 'Bigger sales', line: 'Cars pay bigger commission', sub: 'When a buyer you sent completes a deal', say: 'And cars pay a bigger commission, when a buyer you sent completes the deal.' })
     slides.push({ type: 'msteps', kicker: 'How you earn', line: 'Three steps', items: [['Share your link', 'On WhatsApp, Facebook, TikTok'], ['Someone buys', 'We deliver and handle the rest'], ['You earn', 'When the order is completed']], say: 'You share a product with your own link. Someone buys through it, and we deliver it. When the order is completed, the commission is yours.' })
-    slides.push({ type: 'mbig', kicker: 'How it adds up', lines: [`1 sale: ${k(c)}`, `5 sales: ${k(c * 5)}`, `20 sales: ${k(c * 20)}`], sub: 'An example · each product pays differently', say: `Here is how it adds up. Say a product pays you ${k(c)}. Five buyers through your link, that is ${k(c * 5)}. Twenty buyers, ${k(c * 20)}. Your dashboard shows what each product pays before you share it.` })
-    if (item.carCommission) slides.push({ type: 'mbig', kicker: 'Bigger sales', lines: ['Cars pay', 'bigger commission.'], sub: 'When a buyer you sent completes a deal', say: 'And cars pay a bigger commission, when a buyer you sent completes the deal.' })
     slides.push({ type: 'mphone', photos: shop, kicker: 'What you share', line: 'Real products from local sellers', say: 'You share real products from real sellers in Lusaka, things people already buy every day.' })
-    slides.push({ type: 'mbig', kicker: 'You are not alone', lines: ['Trained', 'in our academy.'], sub: 'Ready-made posters and captions', say: 'Once approved, you are trained in our academy, and you get ready-made posters and captions to share.' })
-    slides.push({ type: 'msteps', kicker: 'Start today', line: 'Three steps', items: [['Apply', 'About one minute, no sign-in'], ['Get trained', 'In the ZaMarket academy'], ['Share and earn', 'On completed sales']], say: 'Apply in about a minute. Get trained. Then share, and earn.' })
+    slides.push({ photo: shop[1] || shop[0], kicker: 'You are not alone', line: 'Trained in our academy', sub: 'Ready-made posters and captions', say: 'Once approved, you are trained in our academy, and you get ready-made posters and captions to share. Apply in about a minute.' })
     end = { cta: 'Apply to be an affiliate', foot: 'Earnings depend on completed sales' }
     endSay = 'Apply on zamarket dot shop slash affiliates.'
     caption = ['Earn with ZaMarket: become an affiliate', '- Share real products from local sellers with your own link', '- Commission on every completed sale you bring in', '- Your dashboard shows what each product pays before you share it', '- Training in our academy, ready-made posters and captions', '- No shop, no stock: just your phone', 'Earnings depend on completed sales and are not guaranteed. Applications are reviewed.', `Apply: ${link || 'https://zamarket.shop/affiliates'}`, '#ZaMarket #Zambia #Lusaka #EarnOnline'].join('\n')
   } else if (item.topic === 'sellers') {
-    slides.push({ type: 'mwall', photos: wall, kicker: 'For businesses in Zambia', lines: ['More customers,', 'less work.'], sub: 'Your shop on ZaMarket', say: 'Run a business in Lusaka? Here is how ZaMarket brings you more customers, without more work.' })
-    slides.push({ type: 'mbig', kicker: 'You set the price', lines: ['Ask K500.', 'Receive K500.'], sub: 'Nothing is taken from what you ask', say: 'You decide what you want for each product. Ask for K500, and you receive the full K500. Nothing is taken from it.' })
-    slides.push({ type: 'mphone', photos: shop, kicker: 'Your own shop', line: 'Your products, on your own shop page', say: 'Your products get their own shop page, with photos, prices and ordering, open day and night.' })
-    slides.push({ type: 'mbig', kicker: 'We go out and sell', lines: ['Affiliates share', 'your products.'], say: 'Then trained affiliates share your products with their own customers, on WhatsApp, Facebook and TikTok. More people see your shop, every day.' })
-    slides.push({ type: 'mbig', kicker: 'You just prepare it', lines: ['We confirm.', 'We deliver.'], sub: 'An alert for every order', say: 'When an order comes in, you get an alert. We confirm it with the customer and deliver it, so you can keep running your business.' })
-    slides.push({ type: 'msteps', kicker: 'How to start', line: 'Three steps', items: [['Apply', 'Every application is reviewed'], ['Add your products', 'Photos, prices, details'], ['Get orders', 'An alert for each one']], say: 'Apply, add your products, and start getting orders.' })
-    end = { cta: 'Apply to sell on ZaMarket', foot: 'Applications are reviewed' }
-    endSay = 'Apply on zamarket dot shop.'
-    caption = ['Sell on ZaMarket', '- You set the price, and receive exactly what you ask', '- Your products on your own shop page', '- Trained affiliates share your products', '- An alert for every order; we confirm and deliver', 'Applications are reviewed.', `Apply: ${link || 'https://zamarket.shop/apply/vendor'}`, '#ZaMarket #Lusaka #SmallBusinessZambia #ShopLocal'].join('\n')
+    // The "Grow with ZaMarket" offer (zamarket.shop/grow), line for line:
+    // no fees, the full price, videos made for them, affiliates sharing,
+    // collection and delivery, real numbers every Monday. Photo-led: the
+    // seller's world (real products) fills the screen, words over it.
+    slides.push({ type: 'mwall', photos: wall, kicker: 'For businesses in Lusaka', lines: ['We bring you', 'customers.'], sub: 'No joining fee. No monthly fee.', say: 'Sell in Lusaka? ZaMarket brings you customers, with no joining fee and no monthly fee.' })
+    slides.push({ photo: shop[0], kicker: 'You set the price', line: 'Ask K500. Receive K500.', sub: 'In full, every time', say: 'You set the amount you want for each product. Ask for K500, and you receive the full K500, every time.' })
+    slides.push({ type: 'mphone', photos: shop, kicker: 'We make the content', line: 'Videos and posters of your products', say: 'We turn your photos into videos and posters, for TikTok, Facebook, Instagram and WhatsApp Status.' })
+    slides.push({ photo: shop[2] || shop[0], kicker: 'We go out and sell', line: 'Shared by our affiliates', sub: 'And customers contacted for you', say: 'Our affiliates share your products with the people they know, and we follow up everyone who asks.' })
+    slides.push({ photo: shop[3] || shop[1] || shop[0], kicker: 'You just prepare it', line: 'We collect. We deliver.', sub: 'To the customer, in Lusaka', say: 'When an order comes in, you prepare it. We collect it from you and deliver it to the customer.' })
+    slides.push({ photo: shop[4] || shop[1] || shop[0], kicker: 'Real numbers', line: 'A report every Monday', sub: 'Who saw, asked and ordered', say: 'And every Monday, you get your real numbers: who saw your products, who asked, and who ordered.' })
+    slides.push({ type: 'msteps', kicker: 'How to start', line: 'Three steps', items: [['Apply', 'A few minutes'], ['We review your shop', 'Every application is reviewed'], ['Start selling', 'We bring the customers']], say: 'Apply in a few minutes. We review your business. Then we bring you customers.' })
+    end = { cta: 'Apply: zamarket.shop/grow', foot: 'No joining fee · No monthly fee' }
+    endSay = 'Apply on zamarket dot shop slash grow.'
+    caption = ['Sell on ZaMarket: we bring you customers', '- No joining fee, no monthly fee: ZaMarket earns only when you sell', '- You set your price and receive it in full, every time', '- We make videos and posters of your products', '- Our affiliates share them, and we follow up everyone who asks', '- We collect from you and deliver in Lusaka', '- Your real numbers every Monday', 'Every seller is reviewed first.', `Apply: ${link || 'https://zamarket.shop/grow'}`, '#ZaMarket #Lusaka #SmallBusinessZambia #ShopLocal'].join('\n')
   } else {
     slides.push({ type: 'mwall', photos: wall, kicker: 'Online marketplace', lines: ['Lusaka’s marketplace,', 'in your pocket.'], sub: 'zamarket.shop', say: 'This is ZaMarket: Lusaka’s online marketplace, right in your pocket.' })
     if (tiles.length > 1) slides.push(tileScene('Shop, cars and lunch', `${tiles.map((x) => x[0] === 'Shop' ? 'shop from local sellers' : x[0] === 'Motors' ? 'find a car' : 'order your weekly lunch').join(', ')}, all in one place.`.replace(/^./, (c) => c.toUpperCase())))
@@ -461,7 +467,7 @@ function drawScene(ctx, slides, imgs, i, local) {
     ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'
     const ty = by + 35 + lh / 2
     lines.forEach((l, j) => ctx.fillText(l, bx + 168, ty + j * lh))
-    if (s.sub) { ctx.fillStyle = '#D1D1D6'; ctx.font = '800 46px Inter, Arial, sans-serif'; ctx.fillText(wrapText(ctx, s.sub, bw - 200)[0] || '', bx + 168, ty + lines.length * lh + 6) }
+    if (s.sub) { ctx.fillStyle = '#D1D1D6'; const sf = fitText(ctx, s.sub, bw - 200, { weight: 800, from: 46, to: 30, lines: 1 }); ctx.fillText(sf.lines.join(' '), bx + 168, ty + lines.length * lh + 6) }
     ctx.restore()
     if (no && feats.length > 1) counter(ctx, no, feats.length, W - 72, 230, local, 'right')
     return
@@ -998,8 +1004,9 @@ function drawOffer(ctx, s, photos, local) {
     rows.forEach((r, k) => {
       const ry = y + 104 + k * 66
       ctx.font = '800 36px Inter, Arial, sans-serif'; ctx.fillStyle = '#AEAEB2'; ctx.fillText(r.label, pad + 30, ry)
-      ctx.font = '600 36px Inter, Arial, sans-serif'; ctx.fillStyle = '#fff'
-      ctx.fillText(wrapText(ctx, r.dish, W - pad * 2 - 190)[0] || '', pad + 130, ry)
+      ctx.fillStyle = '#fff'
+      const df = fitText(ctx, r.dish, W - pad * 2 - 190, { weight: 600, from: 36, to: 26, lines: 1 })
+      ctx.fillText(df.lines.join(' '), pad + 130, ry)
     })
     ctx.restore()
     y += boxH + 30
@@ -1063,7 +1070,7 @@ function drawHowto(ctx, s, local) {
   ctx.fillStyle = '#fff'; ctx.font = '900 52px Inter, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(s.step), 110, 318)
   ctx.textAlign = 'left'; ctx.font = '800 30px Inter, Arial, sans-serif'; ctx.fillStyle = '#AEAEB2'; ctx.fillText(`HOW TO BOOK · STEP ${s.step} OF ${steps}`, 180, 282)
   { const f = fitText(ctx, s.line || '', W - 240, { from: 58, to: 36, lines: 1 }); ctx.fillStyle = '#fff'; ctx.fillText(f.lines[0] || '', 180, 345) }
-  if (s.sub) { ctx.font = '600 34px Inter, Arial, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillText(wrapText(ctx, s.sub, W - 240)[0] || '', 180, 400) }
+  if (s.sub) { ctx.fillStyle = 'rgba(255,255,255,.75)'; const sf = fitText(ctx, s.sub, W - 240, { weight: 600, from: 34, to: 24, lines: 1 }); ctx.fillText(sf.lines.join(' '), 180, 400) }
   ctx.restore()
   // The phone
   const P = PHONE
@@ -1663,8 +1670,9 @@ function drawEnd(ctx, t, end, hero = null) {
       do { ctx.font = `900 ${size}px Inter, Arial, sans-serif`; size -= 4 } while (size > 52 && ctx.measureText(end.price).width > W - 120)
       ctx.fillStyle = '#A892FF'; ctx.fillText(end.price, W / 2, 900)
     }
-    ctx.fillStyle = '#D1D1D6'; ctx.font = '700 46px Inter, Arial, sans-serif'
-    ctx.fillText(wrapText(ctx, end.cta || 'See it on ZaMarket', W - 140)[0], W / 2, 1010)
+    ctx.fillStyle = '#D1D1D6'
+    const cf = fitText(ctx, end.cta || 'See it on ZaMarket', W - 140, { weight: 700, from: 46, to: 32, lines: 1 })
+    ctx.fillText(cf.lines.join(' '), W / 2, 1010)
     if (end.qr) { ctx.fillStyle = '#fff'; roundRect(ctx, W / 2 - 190, 1075, 380, 380, 34); ctx.fill(); ctx.drawImage(end.qr, W / 2 - 162, 1103, 324, 324) }
     const y0 = end.qr ? 1540 : 1180
     ctx.fillStyle = '#fff'; ctx.font = '900 68px Inter, Arial, sans-serif'; ctx.fillText(site, W / 2, y0)
