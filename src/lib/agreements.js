@@ -18,7 +18,7 @@ export function agreementPreview(line) {
   if (line.fulfilment === 'salam') {
     const n = Number(line.salam_days) || 0
     return [
-      `What is sold: ${qty} × ${line.name}, matching exactly this description: ${line.salam_spec || ''}. The seller owes an item of this description, not one particular unit.`,
+      `What is sold: ${qty} × ${String(line.name || '').trim()}, matching exactly this description: ${String(line.salam_spec || '').trim().replace(/[.\s]+$/, '')}. The seller owes an item of this description, not one particular unit.`,
       `Price: ${money((Number(line.price) || 0) * qty)}, paid in full when ZaMarket confirms your order; the agreement is made when you pay. ZaMarket, the marketplace, receives it for ${seller} and keeps its agreed share for its services; the rest goes to the seller.`,
       `ZaMarket delivers the item to the address you give below within ${n ? days(n) : 'the agreed time'} of the day you pay, and oversees this agreement until then: it stays in contact with ${seller}, collects the item, and checks that it matches the description before delivering it. Delivery is included in the price; nothing more is charged for it.`,
       `${seller} must have an item matching the description ready for ZaMarket in time, even if their supplier fails them. An item that does not match is not delivered unless you accept it.`,
@@ -30,7 +30,7 @@ export function agreementPreview(line) {
   }
   if (line.fulfilment === 'wakala') {
     return [
-      `You appoint ${seller} as your agent to buy ${qty} × ${line.name} for you.`,
+      `You appoint ${seller} as your agent to buy ${qty} × ${String(line.name || '').trim()} for you.`,
       `Item money: ${money(itemCost(line) * qty)}. It is yours and is used only to buy the item. ZaMarket receives it with the fee for ${seller}.`,
       `Service fee: ${money((Number(line.wakala_fee) || 0) * qty)}, agreed now, for buying the item and bringing it to you. ${seller} shares it with ZaMarket as agreed between them.`,
       "You are shown the supplier's receipt. If the item costs less than the item money, the difference is returned to you.",
