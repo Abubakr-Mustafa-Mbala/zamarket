@@ -9,7 +9,7 @@ test('order ahead (salam) asks for the full price, an exact description and a fi
   assert.match(aheadText(p), /No deposit/)
   assert.match(aheadText(p), /delivered by \w+day \d+ \w+/)
   assert.equal(deliverByDate(p, new Date(2026, 11, 14)), new Date(2026, 11, 28).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))
-  assert.match(aheadShort(p), /pay now, delivered within 2 weeks of paying/)
+  assert.match(aheadShort(p), /pay in full after our call, delivered within 2 weeks of paying/)
 })
 
 test('we buy it for you (wakala) shows the item money held in trust and the fee apart', () => {

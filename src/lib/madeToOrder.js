@@ -67,7 +67,7 @@ export function deliverByDate(p, from = new Date()) {
 export const itemCost = (p) => (Number(p?.wakala_cost) > 0 ? Number(p.wakala_cost) : Math.max(0, (Number(p?.price) || 0) - (Number(p?.wakala_fee) || 0)))
 
 export function aheadShort(p) {
-  if (p?.fulfilment === 'salam') return Number(p.salam_days) ? `Order ahead · pay now, delivered within ${days(Number(p.salam_days))} of paying` : 'Order ahead · pay now, delivered by a fixed date'
+  if (p?.fulfilment === 'salam') return Number(p.salam_days) ? `Order ahead · pay in full after our call, delivered within ${days(Number(p.salam_days))} of paying` : 'Order ahead · pay in full after our call, delivered by a fixed date'
   if (p?.fulfilment === 'wakala') return Number(p.wakala_fee) >= 0 && Number(p.price) > 0 ? `We buy it for you · item ${money(itemCost(p))} + fee ${money(Number(p.wakala_fee) || 0)}` : 'We buy it for you'
   if (p?.fulfilment === 'request') return 'On request · not in stock yet'
   return ''

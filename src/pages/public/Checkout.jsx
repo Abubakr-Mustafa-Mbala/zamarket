@@ -88,6 +88,7 @@ function CartLine({ it, setQty, onRemove }) {
 }
 
 export function Cart() {
+  const shopInfo = useShopInfo()
   const { items, setQty, subtotal, savings, add } = useCart()
   const [downsell, setDownsell] = useState(null)
   const onRemove = async (it) => {
@@ -127,7 +128,7 @@ export function Cart() {
         {savings > 0 && <div className="between small"><span>You're saving</span><span className="save money">{money(savings)}</span></div>}
         <div className="between"><span className="strong">Subtotal</span><span className="strong money">{money(subtotal)}</span></div>
       </div>
-      <p className="small muted">Delivery in Lusaka District is added at checkout. For other areas we confirm the delivery cost with you by phone before anything is charged.</p>
+      <p className="small muted">{shopInfo.deliveryIncluded ? 'Delivery in Lusaka District is included.' : 'Delivery in Lusaka District is added at checkout.'} For other areas we confirm the delivery cost with you by phone before anything is charged.</p>
       <Link className="btn primary block" to="/checkout">Continue to checkout</Link>
       <p className="cart-ask">Questions before you order? Delivery time, paying on delivery, a discount… <button type="button" className="linklike" onClick={() => openAsk()}>Ask us</button></p>
     </div>
@@ -487,14 +488,14 @@ export function Checkout() {
         {savings > 0 && <div className="between small mt"><span>Offer savings</span><span className="save money">−{money(savings)}</span></div>}
         <div className="between small mt">
           <span>Delivery</span>
-          <span>{!needsDelivery ? 'Not needed' : shop.deliveryIncluded ? <span className="save">Free</span> : !f.district_id ? <span className="muted">Shown when you choose your district</span> : local ? (freeDelivery ? <span className="save">Free</span> : localFee == null ? '…' : money(localFee)) : 'Confirmed by phone'}</span>
+          <span>{!needsDelivery ? 'Not needed' : !f.district_id ? <span className="muted">{shop.deliveryIncluded ? 'Included in Lusaka District' : 'Shown when you choose your district'}</span> : local && shop.deliveryIncluded ? <span className="save">Included</span> : local ? (freeDelivery ? <span className="save">Free</span> : localFee == null ? '…' : money(localFee)) : 'Confirmed by phone'}</span>
         </div>
         {fdNext != null && (!f.district_id || local) && <div className="tiny save">Add {money(fdNext - subtotal)} more for free delivery in Lusaka</div>}
         <CouponRow coupon={coupon} />
-        <div className="between strong mt"><span>Estimated total</span><span className="money">{money(Math.max(subtotal - discount, 0) + fee)}{needsDelivery && f.district_id && !local && !shop.deliveryIncluded ? ' + delivery to confirm' : ''}</span></div>
+        <div className="between strong mt"><span>Estimated total</span><span className="money">{money(Math.max(subtotal - discount, 0) + fee)}{needsDelivery && f.district_id && !local ? ' + delivery to confirm' : ''}</span></div>
         {deposit && <div className="tiny muted mt">Deposit plan: you'll pay a deposit when we confirm, the rest on delivery.</div>}
       </div>
-      {needsDelivery && !shop.deliveryIncluded && f.district_id && !local && (
+      {needsDelivery && f.district_id && !local && (
         <div className="card flat small">You're outside our standard Lusaka delivery area. Place the order anyway. We'll call to confirm whether we can deliver and what it will cost before you pay anything.</div>
       )}
       <p className="small muted">

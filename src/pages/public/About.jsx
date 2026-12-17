@@ -39,8 +39,8 @@ export default function About() {
           <h2>Talk to a person</h2>
           <p className="small muted">Any working day. A real number, answered by us.</p>
           <ul className="contact-list">
-            {phone && <li><span>Phone</span><a href={`tel:${phone}`}>{phone}</a></li>}
-            {wa && <li><span>WhatsApp</span><a href={`https://wa.me/${String(wa).replace(/\D/g, '').replace(/^0/, '260')}${sentBy ? `?text=${encodeURIComponent(withRef('Hi ZaMarket,', sentBy))}` : ''}`} target="_blank" rel="noreferrer">{wa}</a></li>}
+            {phone && <li><span>Phone</span><a href={`tel:${String(phone).replace(/[^\d+]/g, '')}`}>{phone}</a></li>}
+            {wa && <li><span>WhatsApp</span><a href={`https://wa.me/${String(wa).replace(/\D/g, '').replace(/^0/, '260')}${sentBy ? `?text=${encodeURIComponent(withRef('Hi ZaMarket,', sentBy))}` : ''}`} target="_blank" rel="noreferrer">{String(wa).replace(/^\+?260(\d{2})(\d{3})(\d{4})$/, '0$1 $2 $3')}</a></li>}
             {email && <li><span>Email</span><a href={`mailto:${email}`}>{email}</a></li>}
             {address && <li><span>Find us</span><span>{address}</span></li>}
             {reg && <li><span>Registration</span><span>{reg}</span></li>}
