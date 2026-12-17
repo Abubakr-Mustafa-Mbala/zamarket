@@ -491,3 +491,8 @@ tbody tr.click:hover { background:#24273a; }
 .recruit-caption { white-space:pre-wrap;overflow-wrap:anywhere;font-size:.86rem;line-height:1.7;padding:18px;border-radius:10px;background:rgba(120,100,200,.08) }
 .recruit-channel { align-items:flex-start;flex-direction:column }
 .recruit-channel .btn { width:100% }
+
+/* The workspace menu shows the real ZaMarket logo, not a letter in a box. */
+.shell .workspace-mark.logo { background: transparent !important; box-shadow: none !important; }
+.shell .workspace-mark.logo svg { display: block; }
+html[data-theme="light"] .shell .workspace-mark.logo path:first-child { fill: #0E1013; }

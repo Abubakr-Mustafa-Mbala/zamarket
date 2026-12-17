@@ -1870,6 +1870,9 @@ html[data-theme="light"] .recruit-channel {
 html[data-theme="light"] .recruit-caption {
     background: rgba(20,20,30,0.040)
 }
+html[data-theme="light"][data-theme="light"] .shell .workspace-mark.logo path:first-child {
+    fill: #121417
+}
 html[data-theme="light"] .apply-steps li {
     background: rgba(255,255,255,0.03)
 }

@@ -7,6 +7,7 @@ import ErrorBoundary from './ErrorBoundary'
 import ActionBell from './ActionBell'
 import AdminSearch from './AdminSearch'
 import Icon from '../lib/icons'
+import BrandMark from './BrandMark'
 import '../work-theme.css'
 
 const I = {
@@ -18,41 +19,48 @@ const I = {
 }
 
 // Kept for links that were simple-mode hidden before the menu had its own flags.
-const SIMPLE_HIDES = ['/admin/simulator', '/admin/suppliers', '/admin/reports', '/admin/deals']
+const SIMPLE_HIDES = ['/admin/simulator', '/admin/suppliers', '/admin/reports']
 
 // Simple mode is the everyday work only, about fifteen links. Everything else
 // is one switch away (Advanced) and always findable with the search box.
 const STAFF_NAV = [
   { group: 'Today' },
-  { to: '/admin', label: 'Dashboard', end: true },
+  { to: '/admin', label: 'Overview', end: true },
+  { group: 'Sell' },
   { to: '/admin/orders', label: 'Orders' },
-  { to: '/admin/marketing/questions', label: 'Questions' },
-  { to: '/admin/item-requests', label: 'Item requests' },
   { to: '/admin/lunch', label: 'Lunch plans' },
+  { to: '/admin/deals', label: 'Car enquiries' },
+  { to: '/admin/item-requests', label: 'Item requests' },
+  { to: '/admin/deliveries', label: 'Deliveries' },
+  { to: '/admin/marketing/questions', label: 'Questions' },
+  { group: 'Catalogue' },
+  { to: '/admin/products', label: 'Products' },
+  { to: '/admin/vehicles', label: 'Cars' },
+  { to: '/admin/marketing/front-page', label: 'Front page' },
+  { to: '/admin/reviews', label: 'Reviews', advanced: true },
+  { group: 'People' },
+  { to: '/admin/marketing/partners', label: 'Applications' },
+  { to: '/admin/resellers', label: 'Affiliates' },
+  { to: '/admin/vendors', label: 'Sellers' },
+  { to: '/admin/customers', label: 'Customers' },
+  { to: '/admin/marketing/leads', label: 'Leads' },
+  { group: 'Promote' },
+  { to: '/admin/videos', label: 'Video maker' },
+  { to: '/admin/studio', label: 'Posters and studio' },
+  { to: '/admin/marketing/blog', label: 'Journal' },
+  { to: '/admin/traffic', label: 'Visitors' },
+  { to: '/admin/marketing', label: 'Marketing', advanced: true },
   { to: '/admin/marketing/calls', label: 'Today\'s calls', advanced: true },
   { to: '/admin/marketing/car-posts', label: 'Car posts', advanced: true },
-  { to: '/admin/deals', label: 'Enquiries', advanced: true },
-  { group: 'Shop' },
-  { to: '/admin/products', label: 'Products' },
-  { to: '/admin/vehicles', label: 'Vehicles' },
-  { to: '/admin/customers', label: 'Customers' },
-  { to: '/admin/deliveries', label: 'Deliveries' },
-  { group: 'Grow' },
-  { to: '/admin/marketing', label: 'Marketing & Growth' },
-  { to: '/admin/videos', label: 'Video maker' },
-  { to: '/admin/resellers', label: 'Affiliates' },
-  { to: '/admin/vendors', label: 'Vendors' },
-  { to: '/admin/studio', label: 'Creative Studio', advanced: true },
-  { to: '/admin/traffic', label: 'Visitors & Traffic', advanced: true },
   { to: '/admin/find-customers', label: 'Find customers', advanced: true },
   { to: '/admin/offers', label: 'Offers', advanced: true },
   { to: '/admin/affiliate-recruiting', label: 'Affiliate recruitment', advanced: true },
-  { to: '/admin/reviews', label: 'Reviews', advanced: true },
   { group: 'Money' },
-  { to: '/admin/finance', label: 'Finance' },
+  { to: '/admin/finance', label: 'Payouts and finance' },
   { to: '/admin/earnings', label: 'Earnings' },
-  { to: '/admin/money-check', label: 'Check the money', advanced: true },
+  { to: '/admin/money', label: 'Money overview' },
   { to: '/admin/delivery-fund', label: 'Delivery fund', advanced: true },
+  { to: '/admin/money-check', label: 'Check the money', advanced: true },
   { to: '/admin/reports', label: 'Reports', advanced: true },
   { group: 'Stock' },
   { to: '/admin/add-stock', label: 'I bought goods', advanced: true },
@@ -278,7 +286,7 @@ export default function Shell({ kind }) {
   return (
     <div className="shell">
       <aside className="sidenav">
-        <Link to="/" className="workspace-brand" aria-label="ZaMarket marketplace"><span className="workspace-mark">Z</span><span><strong>ZaMarket</strong><small>BUSINESS WORKSPACE</small></span></Link>
+        <Link to="/" className="workspace-brand" aria-label="ZaMarket marketplace"><span className="workspace-mark logo"><BrandMark size={30} /></span><span><strong>ZaMarket</strong><small>BUSINESS WORKSPACE</small></span></Link>
         <div className="workspace-sidenav-label">{roleName} workspace</div>
         <nav className="sidenav-links" aria-label="Workspace navigation">
           {nav.map((n, i) => n.group ? <div key={i} className="group">{n.group}</div> : (
@@ -349,11 +357,12 @@ function marketerRole(role) {
   return ({ founder: 'Founder', ops: 'Operations', finance: 'Finance', delivery: 'Delivery', marketing: 'Marketing manager', vendor: 'Vendor', reseller: 'Affiliate' })[role] || 'Business'
 }
 function navIcon(label) {
-  if (/marketing|campaign|advert|studio|creative/i.test(label)) return <Icon.target />
-  if (/product|inventory|stock|supplie|purchases/i.test(label)) return <Icon.box />
+  if (/^overview$/i.test(label)) return <Icon.house />
+  if (/marketing|campaign|advert|studio|creative|video|journal|visitor|poster/i.test(label)) return <Icon.target />
+  if (/product|inventory|stock|supplie|purchases|cars|front page|lunch|item/i.test(label)) return <Icon.box />
   if (/orders|sale|checkout|deliver/i.test(label)) return <Icon.cart />
   if (/earnings|finance|payout|commission|money/i.test(label)) return <Icon.tag />
-  if (/customer|vendor|affiliate|people|team|lead/i.test(label)) return <Icon.user />
+  if (/customer|vendor|seller|affiliate|people|team|lead|application|question|enquir/i.test(label)) return <Icon.user />
   if (/reports|audit|review/i.test(label)) return <Icon.grid />
   if (/setting|shopfront|shop|store/i.test(label)) return <Icon.house />
   return <Icon.arrow />

@@ -33,6 +33,7 @@ const resellerPages = () => import('./pages/reseller/Reseller')
 const vendorPages = () => import('./pages/vendor/Vendor')
 
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
+const OfficeToday = lazy(() => import('./pages/admin/OfficeToday'))
 const Traffic = lazy(() => import('./pages/admin/Traffic'))
 const VideoMaker = lazy(() => import('./pages/admin/VideoMaker'))
 const OrdersList = named(adminOrders, 'OrdersList')
@@ -140,7 +141,7 @@ function Guard({ roles, children }) {
 
 function StaffHome() {
   const { role } = useAuth()
-  return role === 'marketing' ? <Navigate to="/admin/marketing/inquiries" replace /> : <Dashboard />
+  return role === 'marketing' ? <Navigate to="/admin/marketing/inquiries" replace /> : <OfficeToday />
 }
 
 function Founder({ children }) {
@@ -256,6 +257,7 @@ export default function App() {
       <Route path="/admin/orders/:id/receipt" element={<Guard roles={STAFF}><ErrorBoundary home="/admin/orders"><Receipt /></ErrorBoundary></Guard>} />
       <Route path="/admin" element={<Guard roles={STAFF}><Shell kind="staff" /></Guard>}>
         <Route index element={<StaffHome />} />
+        <Route path="money" element={<Dashboard />} />
         <Route path="add-stock" element={<AddStock />} />
         <Route path="stock-count" element={<StockCount />} />
         <Route path="money-check" element={<MoneyCheck />} />
