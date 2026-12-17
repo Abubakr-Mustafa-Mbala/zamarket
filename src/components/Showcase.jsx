@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { sized } from '../lib/img'
+import { money } from '../lib/format'
+import { Icon } from '../lib/icons'
 
 // Real product photos from the marketplace as a whole: one per seller where
 // possible, so the opening shows ZaMarket, never one shop. Nothing is made up;
@@ -66,7 +68,18 @@ function Mosaic({ photos, link = true }) {
   return (
     <div className={`mosaic n${photos.length}`}>
       {photos.map((p) => link
-        ? <Link key={p.id || p.slug} to={`/p/${p.slug}`} className="mosaic-tile" aria-label={p.name}><img src={sized(p.images[0])} alt="" loading="eager" /></Link>
+        ? (
+          // On the home page each photo says what it is and what it costs,
+          // so a visitor doesn't have to open it to find out.
+          <Link key={p.id || p.slug} to={`/p/${p.slug}`} className="mosaic-tile has-cap"
+            aria-label={Number(p.price) > 0 ? `${p.name}, ${money(p.price)}` : p.name}>
+            <img src={sized(p.images[0])} alt="" loading="eager" />
+            <span className="mosaic-cap" aria-hidden="true">
+              <span className="mosaic-name">{p.name}</span>
+              {Number(p.price) > 0 && <span className="mosaic-price">{money(p.price)}</span>}
+            </span>
+          </Link>
+        )
         : <span key={p.id || p.slug} className="mosaic-tile"><img src={sized(p.images[0])} alt="" /></span>)}
     </div>
   )
@@ -92,11 +105,18 @@ export function HomeHero({ photos }) {
     <section className="home-hero" aria-label="ZaMarket">
       <div className="home-hero-copy">
         <h1>Lusaka's local marketplace</h1>
-        <p>Cars and goods from businesses across Lusaka. Order online and we call you to confirm before any money moves.</p>
+        <p>Cars and goods from businesses across Lusaka.</p>
         <div className="home-hero-ctas">
           <Link to="/search" className="btn primary">Shop all</Link>
           <Link to="/motors" className="btn">Browse cars</Link>
         </div>
+        {/* How buying works, said where a first-time visitor reads it. The
+            same three points the trust line at the bottom of the page makes. */}
+        <ul className="home-hero-facts">
+          <li><Icon.check /> We call to confirm before you pay</li>
+          <li><Icon.check /> Delivered by ZaMarket</li>
+          <li><Icon.check /> Help if something goes wrong</li>
+        </ul>
       </div>
       {photos?.length > 0 && <Mosaic photos={photos} />}
     </section>

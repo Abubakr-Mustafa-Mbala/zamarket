@@ -1,0 +1,42 @@
+/* Home page top section (17 Dec 2026).
+   1. Each of the three photos shows the product's name and price.
+   2. Three short facts about buying sit under the buttons.
+   3. Less empty space between this section and "Worth a look".
+   Light mode stays black and white: nothing here adds a colour. */
+
+/* ---- 1. Name and price on each photo ---------------------------------- */
+.shop .home-hero .mosaic-tile.has-cap { position: relative; }
+.shop .home-hero .mosaic-cap {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: grid; gap: 2px; padding: 40px 12px 12px;
+  background: linear-gradient(to top, rgba(10,10,12,.82), rgba(10,10,12,.45) 55%, rgba(10,10,12,0));
+  color: #fff; pointer-events: none;
+}
+.shop .home-hero .mosaic-name {
+  font-size: .86rem; font-weight: 500; line-height: 1.25;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.shop .home-hero .mosaic-price { font-size: .95rem; font-weight: 600; letter-spacing: -0.01em; }
+
+/* ---- 2. Three facts under the buttons --------------------------------- */
+.shop .home-hero-facts {
+  list-style: none; margin: 6px 0 0; padding: 0;
+  display: grid; gap: 6px; color: var(--muted, #a1a1a6); font-size: .9rem;
+}
+.shop .home-hero-facts li { display: flex; align-items: center; gap: 8px; }
+.shop .home-hero-facts svg { width: 16px; height: 16px; flex: none; color: #A78BFA; stroke-width: 2.2; }
+html[data-theme="light"] .shop .home-hero-facts { color: #48484a; }
+html[data-theme="light"] .shop .home-hero-facts svg { color: #111; }
+
+/* ---- 3. Less empty space under the section ---------------------------- */
+/* The page already spaces its sections apart; the section's own bottom
+   margin doubled that gap. */
+.shop .home > .home-hero { margin-bottom: 0; }
+
+/* ---- Phone ------------------------------------------------------------ */
+@media (max-width: 760px) {
+  .shop .home-hero .mosaic-cap { padding: 28px 8px 8px; }
+  .shop .home-hero .mosaic-name { font-size: .72rem; }
+  .shop .home-hero .mosaic-price { font-size: .8rem; }
+  .shop .home-hero-facts { font-size: .86rem; gap: 5px; }
+}

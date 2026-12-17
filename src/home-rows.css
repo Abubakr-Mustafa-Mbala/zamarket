@@ -1,0 +1,40 @@
+/* Home page rows (17 Dec 2026): the last row of a grid never ends in blank space. */
+
+/* ---- 1. Fill tile ----------------------------------------------------- */
+.shop .fill-tile {
+  position: relative; display: none; overflow: hidden; border-radius: 18px;
+  min-height: 220px; text-decoration: none; isolation: isolate;
+  background: var(--coal-2, #1c1c1e); border: 1px solid var(--line, rgba(255,255,255,.08));
+}
+.shop .fill-tile-bg { position: absolute; inset: 0; display: flex; z-index: -1; }
+.shop .fill-tile-bg img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; opacity: .28; filter: saturate(.85); }
+.shop .fill-tile::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(14,14,16,.82), rgba(14,14,16,.45));
+}
+.shop .fill-tile-text {
+  position: absolute; left: 22px; bottom: 20px; right: 22px;
+  display: inline-flex; align-items: center; gap: 8px;
+  color: #fff; font-weight: 600; font-size: 1.02rem; letter-spacing: -0.01em;
+}
+.shop .fill-tile-text svg { width: 16px; height: 16px; transition: transform .2s ease; }
+.shop .fill-tile:hover .fill-tile-text svg { transform: translateX(3px); }
+
+/* 4 columns (computer) */
+@media (min-width: 1001px) {
+  .shop .fill-tile:not([data-g4="0"]) { display: block; grid-column: span var(--g4); }
+}
+/* 3 columns (tablet) */
+@media (min-width: 701px) and (max-width: 1000px) {
+  .shop .fill-tile:not([data-g3="0"]) { display: block; grid-column: span var(--g3); }
+}
+/* 2 columns (phone) */
+@media (max-width: 700px) {
+  .shop .fill-tile:not([data-g2="0"]) { display: block; grid-column: span var(--g2); min-height: 150px; }
+  .shop .fill-tile-text { left: 14px; bottom: 14px; font-size: .92rem; }
+}
+
+html[data-theme="light"] .shop .fill-tile { background: #f1f1f3; border-color: #e5e7e9; }
+html[data-theme="light"] .shop .fill-tile::after { background: linear-gradient(90deg, rgba(255,255,255,.88), rgba(255,255,255,.55)); }
+html[data-theme="light"] .shop .fill-tile-text { color: #141416; }
+html[data-theme="light"] .shop .fill-tile-bg img { opacity: .5; }

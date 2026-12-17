@@ -733,6 +733,35 @@ export function GoLink() {
 // Credit a store only when the customer ARRIVED on its link (not when browsing in from the marketplace).
 const isEntryPage = () => (window.history.state?.idx ?? 0) === 0
 
+// ---------- home rows ----------
+const isCarDept = (name) => /vehicle|\bcars?\b|motor|suv|pickup|truck|\bvans?\b|\bbus(es)?\b/i.test(String(name || ''))
+const tileLink = (s) => (s.mixed ? '/search' : isCarDept(s.name) ? '/motors' : `/search?cat=${encodeURIComponent(s.name)}`)
+function fillLabel(s, cars) {
+  if (isCarDept(s.name)) return cars > 1 ? `See all ${cars} cars in Motors` : 'See the cars in Motors'
+  if (s.mixed) return 'See all products'
+  return s.total > s.items.length ? `See all ${s.total}` : `See all ${s.name.toLowerCase()}`
+}
+
+// The last row of a grid never ends with blank space. Whatever is left of the
+// row is taken by one tile that leads on to the rest, over a soft collage of
+// the row's own photos. It works out the gap for 4, 3 and 2 columns, so it
+// fits the computer, tablet and phone layouts, and hides where a row is full.
+function FillTile({ items = [], to, label }) {
+  const n = items.length
+  if (!n) return null
+  const gap = (cols) => (cols - (n % cols)) % cols
+  const photos = items.filter((p) => p.images?.[0]).slice(0, 3)
+  return (
+    <Link to={to} className="fill-tile" style={{ '--g4': gap(4), '--g3': gap(3), '--g2': gap(2) }}
+      data-g4={gap(4)} data-g3={gap(3)} data-g2={gap(2)}>
+      <span className="fill-tile-bg" aria-hidden>
+        {photos.map((p) => <img key={p.id} src={sized(p.images[0])} alt="" loading="lazy" />)}
+      </span>
+      <span className="fill-tile-text">{label} <Icon.arrow /></span>
+    </Link>
+  )
+}
+
 // ---------- product card ----------
 function Row({ title, sub, link, weighted, children }) {
   return (
@@ -774,12 +803,20 @@ export function Storefront() {
   // everything else waits below, grouped by department in short shelves, so
   // no single shop (a bakery, say) fills the first screens unasked.
   const hasPicks = picked.length > 0
-  const shelves = departmentShelves(products, { excludeIds: pickedIds, perShelf: hasPicks ? 6 : 12 })
+  // Eight is two full rows of four, so a shelf ends on a full row when it can.
+  const shelves = departmentShelves(products, { excludeIds: pickedIds, perShelf: hasPicks ? 8 : 12 })
   const useShelves = shelves.length >= 2 || (hasPicks && shelves.length >= 1)
   const frontRow = useShelves ? [] : frontPageOrder(nonFood.filter((p) => !pickedIds.has(p.id))).slice(0, 8)
   const shownIds = [...pickedIds, ...(useShelves ? shelves.flatMap((s) => s.items.map((p) => p.id)) : frontRow.map((p) => p.id))]
-  const fresh = justAdded(nonFood, 8).filter((p) => !pickedIds.has(p.id) && !frontRow.some((f) => f.id === p.id))
-  const deals = nonFood.filter((p) => dealFor(offersBy, p.id) || (p.normal_price && Number(p.normal_price) > Number(p.price)))
+  // Nothing is shown twice on the home page: "Just added" and the deals row
+  // only carry what no row above them already shows. A row left with too few
+  // new things is not shown at all.
+  const shownSet = new Set(shownIds)
+  const fresh = justAdded(nonFood, 24).filter((p) => !shownSet.has(p.id)).slice(0, 8)
+  const freshIds = new Set(fresh.map((p) => p.id))
+  const deals = nonFood
+    .filter((p) => dealFor(offersBy, p.id) || (p.normal_price && Number(p.normal_price) > Number(p.price)))
+    .filter((p) => !shownSet.has(p.id) && !freshIds.has(p.id))
   const scheduled = products.filter((p) => ['made_to_order', 'service'].includes(p.fulfilment))
   const rated = products.filter((p) => p.rating).sort((a, b) => b.rating - a.rating || b.review_count - a.review_count)
 
@@ -802,7 +839,7 @@ export function Storefront() {
                 <h2>Worth a look</h2>
                 <Link to="/search">All products <Icon.arrow /></Link>
               </div>
-              <div className="home-product-grid">{picked.map(card)}</div>
+              <div className="home-product-grid">{picked.map(card)}<FillTile items={picked} to="/search" label="See all products" /></div>
             </section>
           )}
           {useShelves ? shelves.map((s, index) => (
@@ -814,7 +851,10 @@ export function Storefront() {
                     {s.total > s.items.length ? `All ${s.total}` : 'See all'} <Icon.arrow />
                   </Link>
                 </div>
-                <div className="home-product-grid">{s.items.map(card)}</div>
+                <div className="home-product-grid">
+                  {s.items.map(card)}
+                  <FillTile items={s.items} to={tileLink(s)} label={fillLabel(s, vehicles.length)} />
+                </div>
               </section>
             </Fragment>
           )) : (
@@ -827,21 +867,23 @@ export function Storefront() {
               <JournalHighlights />
             </>
           )}
-          {fresh.length >= 4 && (
-            <Row title="Just added" link="/search?sort=new">
-              {fresh.map(card)}
-            </Row>
+          {fresh.length >= 2 && (
+            <section className="home-dept" aria-label="Just added">
+              <div className="shelf-head"><h2>Just added</h2><Link to="/search?sort=new">See all <Icon.arrow /></Link></div>
+              <div className="home-product-grid">{fresh.map(card)}<FillTile items={fresh} to="/search?sort=new" label="See everything new" /></div>
+            </section>
           )}
           {deals.length >= 2 && (
-            <Row title="Deals worth a look" link="/search?deals=1">
-              {deals.slice(0, 8).map(card)}
-            </Row>
+            <section className="home-dept" aria-label="Deals worth a look">
+              <div className="shelf-head"><h2>Deals worth a look</h2><Link to="/search?deals=1">See all <Icon.arrow /></Link></div>
+              <div className="home-product-grid">{deals.slice(0, 8).map(card)}<FillTile items={deals.slice(0, 8)} to="/search?deals=1" label="See all deals" /></div>
+            </section>
           )}
           {/* Promotions are still supported, but never displace real products
               from the first screen of the marketplace. */}
           <div className="home-featured-lower"><FounderHero /></div>
           <Merchandised products={nonFood} vendors={vendors} offersBy={offersBy}
-            excludeIds={shownIds} />
+            excludeIds={[...shownIds, ...freshIds, ...deals.slice(0, 8).map((p) => p.id)]} />
           {/* The journal sits under the products, not between the first two
               shelves. Someone arriving at a shop is here to look at what is
               for sale; the reading is there for them once they have. */}
