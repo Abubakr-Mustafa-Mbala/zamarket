@@ -129,7 +129,7 @@ export default function VideoMaker({ affiliate = false }) {
         const carCommission = (ps || []).some((p) => p.offering_type === 'vehicle' && pays(p) > 0)
         // A real example for the affiliate video: the car that pays most today.
         const best = (ps || []).filter((p) => p.offering_type === 'vehicle' && pays(p) > 0).sort((a, b) => pays(b) - pays(a))[0]
-        const carExample = best ? { name: best.name, pays: pays(best) } : null
+        const carExample = best ? { name: best.name, pays: pays(best), photo: (Array.isArray(best.images) ? best.images : []).find((u) => typeof u === 'string') || null } : null
         setItems(MARKET_TOPICS.map(([topic, name, desc, url]) => ({ id: topic, slug: `zamarket-${topic}`, topic, name, desc, link: url, cars, products, food, lunch, typicalCommission, carCommission, carExample, images: [...products, ...cars, ...lunch].slice(0, 1) })))
       }, () => setItems([]))
       return

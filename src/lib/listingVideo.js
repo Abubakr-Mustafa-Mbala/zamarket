@@ -243,14 +243,15 @@ function marketScript(item, link) {
     // customers never see what one product pays), and says it is an example.
     const c = Math.max(5, Math.round((Number(item.typicalCommission) || 40) / 5) * 5)
     const k = (n) => `K${n.toLocaleString('en-ZM')}`
-    slides.push({ type: 'mwall', photos: wall, kicker: 'ZaMarket affiliates', lines: ['Share a link.', 'Earn commission.'], sub: 'On every completed sale you bring', say: 'What if your phone could earn you money? Share products from ZaMarket, and earn a commission on every sale you bring in.' })
-    slides.push({ type: 'mbig', kicker: 'You don’t need', lines: ['A shop.', 'Stock.', 'Just your phone.'], say: 'No shop. No stock. No money to start. Just your phone.' })
-    slides.push({ type: 'msteps', kicker: 'How you earn', line: 'Three steps', items: [['Share your link', 'On WhatsApp, Facebook, TikTok'], ['Someone buys', 'We deliver and handle the rest'], ['You earn', 'When the order is completed']], say: 'You share a product with your own link. Someone buys through it, and we deliver it. When the order is completed, the commission is yours.' })
-    slides.push({ type: 'mbig', kicker: 'Do the maths', lines: [`1 sale: ${k(c)}`, `5 sales: ${k(c * 5)}`, `20 sales: ${k(c * 20)}`], sub: 'An example · each product pays differently', say: `Do the maths. Say a product pays you ${k(c)}. Five buyers through your link, that is ${k(c * 5)}. Twenty buyers, ${k(c * 20)}. Your dashboard shows what each product pays before you share it.` })
+    slides.push({ type: 'mwall', photos: wall, kicker: 'ZaMarket affiliates', lines: ['Share a product.', 'Earn a commission.'], sub: 'From ZaMarket · on every completed sale', say: 'What if your phone could earn you money? Share products from ZaMarket, and earn a commission on every sale you bring in.' })
+    slides.push({ type: 'mbig', kicker: 'You don’t need', lines: ['A shop.', 'Stock.', 'Just your phone.'], say: 'No shop. No stock. Nothing to pay to join. Just your phone.' })
+    slides.push({ type: 'msteps', kicker: 'How you earn', line: 'Three steps', items: [['Share your link', 'Anywhere people see it'], ['Someone buys', 'We deliver and handle the rest'], ['You earn', 'When the order is completed']], chips: ['WhatsApp', 'Facebook', 'TikTok', 'Instagram'], say: 'You share a product with your own link, on WhatsApp, Facebook, TikTok or Instagram. Someone buys through it, and we deliver it. When the order is completed, the commission is yours.' })
+    slides.push({ type: 'mbig', kicker: 'Do the maths', dash: c, lines: [`1 sale: ${k(c)}`, `5 sales: ${k(c * 5)}`, `20 sales: ${k(c * 20)}`], sub: 'An example · each product pays differently', say: `Do the maths. Say a product pays you ${k(c)}. Five buyers through your link, that is ${k(c * 5)}. Twenty buyers, ${k(c * 20)}. Your dashboard shows what each product pays before you share it.` })
     // Cars: share one anywhere, the buyer is tracked through your link, and
     // a real example from the cars listed today (rounded down).
     const ex = item.carExample && Number(item.carExample.pays) >= 100 ? { name: String(item.carExample.name || '').replace(/\s+/g, ' ').trim(), pays: Math.floor(Number(item.carExample.pays) / 100) * 100 } : null
-    if (ex) slides.push({ type: 'mbig', row: 'cars', kicker: 'Cars pay more', lines: ['Share one car.', `Earn ${k(ex.pays)}.`], sub: `Example: ${ex.name.split(' ').slice(0, 3).join(' ')} · paid when the deal completes`, say: `Cars pay a bigger commission. Post a car in Facebook groups, on your Status, anywhere. When a buyer comes through your link, we know they came from you. For example, sharing this ${ex.name.split(' ').slice(0, 3).join(' ')} pays you about ${k(ex.pays)} when the deal completes.` })
+    if (ex && item.carExample.photo) slides.push({ photo: item.carExample.photo, kicker: 'Cars pay more', line: `Share it. Earn ${k(ex.pays)}.`, sub: `Example: ${ex.name.split(' ').slice(0, 3).join(' ')} · paid when the deal completes`, say: `Cars pay a bigger commission. Post a car in Facebook groups, on your Status, anywhere. When a buyer comes through your link, we know they came from you. For example, sharing this ${ex.name.split(' ').slice(0, 3).join(' ')} pays you about ${k(ex.pays)} when the deal completes.` })
+    else if (ex) slides.push({ type: 'mbig', row: 'cars', kicker: 'Cars pay more', lines: ['Share one car.', `Earn ${k(ex.pays)}.`], sub: `Example: ${ex.name.split(' ').slice(0, 3).join(' ')} · paid when the deal completes`, say: `Cars pay a bigger commission. For example, sharing a ${ex.name.split(' ').slice(0, 3).join(' ')} pays you about ${k(ex.pays)} when the deal completes.` })
     else if (item.carCommission) slides.push({ type: 'mbig', row: 'cars', kicker: 'Bigger sales', lines: ['Cars pay', 'bigger commission.'], sub: 'When a buyer you sent completes a deal', say: 'And cars pay a bigger commission, when a buyer you sent completes the deal.' })
     // What you share: everything on ZaMarket (shop, cars, lunch) when there is
     // more than one section, so affiliates see the range; one scene either way.
@@ -659,6 +660,54 @@ function listingRow(ctx, imgs, y, h, local, dir) {
   ctx.restore()
 }
 
+// "Your dashboard": a mini affiliate dashboard, each product with what it
+// pays you (an example; the scene says so).
+function dashCard(ctx, imgs, c, local) {
+  const a = ease(local / 0.35); if (a <= 0) return
+  const x = 72; const y = 150 + (1 - a) * 40; const w = W - 144; const h = 450
+  ctx.save(); ctx.globalAlpha = a
+  roundRect(ctx, x, y, w, h, 34); ctx.fillStyle = '#1C1C1E'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 2; ctx.stroke()
+  ctx.fillStyle = '#fff'; ctx.font = '800 40px Inter, Arial, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Your dashboard', x + 36, y + 66)
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = '600 30px Inter, Arial, sans-serif'; ctx.textAlign = 'right'; ctx.fillText('Pays you', x + w - 36, y + 66)
+  const pays = [c, Math.round((c * 1.5) / 5) * 5, Math.max(5, c - 10)]
+  pays.forEach((v, i) => {
+    const t = ease((local - 0.25 - i * 0.18) / 0.4); if (t <= 0) return
+    const ry = y + 104 + i * 112; ctx.save(); ctx.globalAlpha = a * t
+    const img = imgs[i % Math.max(1, imgs.length)]
+    ctx.save(); roundRect(ctx, x + 36, ry, 88, 88, 18); ctx.clip(); ctx.fillStyle = '#2C2C2E'; ctx.fillRect(x + 36, ry, 88, 88); if (img) fill(ctx, img, x + 36, ry, 88, 88); ctx.restore()
+    ctx.fillStyle = 'rgba(255,255,255,.6)'; roundRect(ctx, x + 150, ry + 22, w * 0.36, 14, 7); ctx.fill()
+    ctx.fillStyle = 'rgba(255,255,255,.28)'; roundRect(ctx, x + 150, ry + 54, w * 0.22, 12, 6); ctx.fill()
+    const label = `K${v}`; ctx.font = '800 38px Inter, Arial, sans-serif'; const tw = ctx.measureText(label).width
+    roundRect(ctx, x + w - 36 - tw - 44, ry + 18, tw + 44, 56, 28); ctx.fillStyle = 'rgba(138,108,255,.22)'; ctx.fill()
+    ctx.fillStyle = '#C9B8FF'; ctx.textAlign = 'right'; ctx.fillText(label, x + w - 58, ry + 59)
+    ctx.restore()
+  })
+  ctx.restore()
+}
+
+// Where people share: a row of labelled pills, popping in one by one. Plain
+// icons in each app's colour (their names written out, not their logos).
+function shareChips(ctx, names, local, y) {
+  const colour = { WhatsApp: '#25D366', Facebook: '#1877F2', TikTok: '#FE2C55', Instagram: '#E1306C' }
+  ctx.save(); ctx.font = '700 40px Inter, Arial, sans-serif'
+  const widths = names.map((n) => ctx.measureText(n).width + 120)
+  const rows = []; let cur = []; let cw = 0
+  widths.forEach((wd, i) => { if (cur.length && cw + wd + 20 > W - 144) { rows.push(cur); cur = []; cw = 0 } cur.push(i); cw += wd + 20 })
+  if (cur.length) rows.push(cur)
+  rows.forEach((row, ri) => {
+    const total = row.reduce((t, i) => t + widths[i] + 20, -20); let x = (W - total) / 2
+    row.forEach((i) => {
+      const t = ease((local - 0.5 - i * 0.15) / 0.3); const yy = y + ri * 110 + (1 - t) * 30
+      ctx.save(); ctx.globalAlpha = t
+      roundRect(ctx, x, yy, widths[i], 88, 44); ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 2; ctx.stroke()
+      ctx.beginPath(); ctx.arc(x + 46, yy + 44, 22, 0, Math.PI * 2); ctx.fillStyle = colour[names[i]] || '#8A6CFF'; ctx.fill()
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(names[i], x + 84, yy + 58)
+      ctx.restore(); x += widths[i] + 20
+    })
+  })
+  ctx.restore()
+}
+
 // Big statement: short lines landing one after another, the last in violet.
 function drawBig(ctx, s, local, imgs = []) {
   const g = ctx.createLinearGradient(0, 0, W, H)
@@ -669,7 +718,7 @@ function drawBig(ctx, s, local, imgs = []) {
   glow.addColorStop(0, 'rgba(255,255,255,.04)'); glow.addColorStop(1, 'rgba(255,255,255,0)')
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H)
   fadedWall(ctx, imgs, local)
-  listingRow(ctx, imgs, 170, 430, local, -1)
+  if (s.dash) dashCard(ctx, imgs, s.dash, local); else listingRow(ctx, imgs, 170, 430, local, -1)
   ctx.save(); ctx.globalAlpha = ease((local - 0.05) / 0.35); ctx.fillStyle = '#AEAEB2'; ctx.font = '800 42px Inter, Arial, sans-serif'; ctx.textAlign = 'left'
   ctx.fillText(String(s.kicker || '').toUpperCase(), 72, 660); ctx.restore()
   // A violet bar that grows under the kicker.
@@ -752,7 +801,7 @@ function drawTiles(ctx, s, imgs, local) {
 function drawSteps(ctx, s, local, imgs = []) {
   scene(ctx)
   fadedWall(ctx, imgs, local)
-  listingRow(ctx, imgs, 1490, 290, local, 1)
+  if (s.chips?.length) shareChips(ctx, s.chips, local, 1560); else listingRow(ctx, imgs, 1490, 290, local, 1)
   heading(ctx, s, local, 330)
   const items = (s.items || []).slice(0, 3)
   const top = 640; const gapY = 330
