@@ -172,8 +172,8 @@ test('cars have a Photo tour video: every photo whole, short labels, no explaini
 
 test('the voice is given ZaMarket the way it is said, and still counts it as said', async () => {
   const fn = await import('../netlify/functions/ai-assist.js')
-  assert.equal(fn.spoken('Welcome to ZaMarket.'), 'Welcome to Zah-market.')
-  assert.equal(fn.spoken('Apply on zamarket dot shop.'), 'Apply on Zah-market dot shop.')
+  assert.equal(fn.spoken('Welcome to ZaMarket.'), 'Welcome to Zaa-market.')
+  assert.equal(fn.spoken('Apply on zamarket dot shop.'), 'Apply on Zaa-market dot shop.')
   assert.equal(fn.saidRatio(fn.spoken('Apply on zamarket dot shop.'), 'Apply on ZaMarket dot shop.'), 1)
   assert.equal(fn.saidRatio(fn.spoken('Welcome to ZaMarket.'), 'Welcome to Za market.'), 1)
 })
