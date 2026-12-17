@@ -180,7 +180,9 @@
 .vx-share.is-affiliate { border: 1px solid var(--vx-accent); border-radius: 14px; padding: 14px; background: rgba(169, 139, 255, .08); }
 .vx-share .vx-btn { width: 100%; }
 
-.vx-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.vx-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; grid-column: 1; }
+/* The panel runs down beside the photos and the details, so the left side never leaves a gap. */
+.vx-top > .vx-panel { grid-column: 2; grid-row: 1 / span 2; }
 .vx-card-block { background: var(--vx-panel); border: 1px solid var(--vx-line); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .vx-card-block h2 { font-size: 1.15rem; }
 .vx-specs { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
@@ -219,6 +221,7 @@
 @media (max-width: 960px) {
   .vx-top { grid-template-columns: minmax(0, 1fr); }
   .vx-panel { position: static; }
+  .vx-top > .vx-panel { grid-column: auto; grid-row: auto; }
   .vx-details { grid-template-columns: minmax(0, 1fr); }
   .vx-filter-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

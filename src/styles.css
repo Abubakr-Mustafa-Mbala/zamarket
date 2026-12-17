@@ -1725,7 +1725,10 @@ h3 { font-size: var(--step-1); font-weight: 700; letter-spacing: -0.01em; }
 @media (max-width: 760px) { .opening { padding: 26px 20px; } }
 
 /* A seller card shows its real shelf rather than a cover photo. */
-.seller-shelf { display: flex; gap: 6px; align-items: stretch; }
+.seller-shelf { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; }
+.ss-row { display: flex; gap: 6px; align-items: stretch; }
+.ss-row .ss-more { align-self: stretch; }
+.ss-pic.ss-hero { flex: 1 1 auto; aspect-ratio: 16 / 10; min-height: 150px; }
 .ss-pic { flex: 1 1 0; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--surface); min-width: 0; }
 .ss-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ss-more { flex: 0 0 38px; display: grid; place-items: center; border-radius: 10px; background: var(--surface-2);

@@ -925,7 +925,9 @@ function useSeoStore(store) {
 function SellerCard({ v, shelf = [] }) {
   const { settings } = useAuth()
   const verifying = settings?.verification_on === 'on'
-  const pics = shelf.filter((p) => p.images?.[0]).slice(0, 3)
+  // One big photo, then up to three small ones: every card has a shop
+  // window that fills it, however many products the seller has.
+  const pics = shelf.filter((p) => p.images?.[0]).slice(0, 4)
   const count = v.product_count ?? shelf.length
 
   return (
@@ -948,8 +950,13 @@ function SellerCard({ v, shelf = [] }) {
 
       {pics.length > 0 ? (
         <span className="seller-shelf" aria-hidden>
-          {pics.map((p) => <span key={p.id} className="ss-pic"><img src={sized(p.images[0])} alt="" loading="lazy" /></span>)}
-          {count > pics.length && <span className="ss-more">+{count - pics.length}</span>}
+          <span className="ss-pic ss-hero"><img src={sized(pics[0].images[0])} alt="" loading="lazy" /></span>
+          {pics.length > 1 && (
+            <span className="ss-row">
+              {pics.slice(1).map((p) => <span key={p.id} className="ss-pic"><img src={sized(p.images[0])} alt="" loading="lazy" /></span>)}
+              {count > pics.length && <span className="ss-more">+{count - pics.length}</span>}
+            </span>
+          )}
         </span>
       ) : v.tagline ? (
         <span className="seller-tag">{v.tagline}</span>

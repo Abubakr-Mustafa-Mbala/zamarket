@@ -145,9 +145,9 @@ export function VehicleView({ p, preview = false, onAsk, onRegister, contact, si
               </div>
             ))}
         </section>
-      </div>
 
-      <div className="vx-details">
+        {/* Under the photos, beside the panel: no empty gap on a computer. */}
+        <div className="vx-details">
         <section className="vx-card-block">
           <h2>Specifications</h2>
           {rest.length ? (
@@ -183,6 +183,7 @@ export function VehicleView({ p, preview = false, onAsk, onRegister, contact, si
           {!sold && <button type="button" className="vx-btn ghost" onClick={() => ask('Can I come and see it? When?')}>Arrange a viewing</button>}
         </section>
 
+        </div>
       </div>
 
       {similar.length > 0 && (

@@ -58,7 +58,7 @@
   .ask.raised { bottom: calc(134px + env(safe-area-inset-bottom, 0px)); }
   /* A product page's buy bar (price, Add to cart, Buy now) sits above the
      bottom navigation: the button moves up over it, never on top of it. */
-  body:has(.mobile-buybar) .ask, body:has(.of-sticky:not(.is-preview)) .ask { bottom: calc(var(--shop-nav-h, 62px) + 84px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.mobile-buybar) .ask, body:has(.of-sticky:not(.is-preview)) .ask, body:has(.vx-sticky:not(.is-preview)) .ask { bottom: calc(var(--shop-nav-h, 62px) + 84px + env(safe-area-inset-bottom, 0px)); }
   /* On a phone it keeps its words, so nobody mistakes it for an advert */
   .ask-fab { height: 40px; padding: 0 14px 0 11px; gap: 6px; font-size: 13px; }
   .ask-fab svg { width: 17px; height: 17px; }
