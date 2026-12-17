@@ -243,7 +243,7 @@ function marketScript(item, link) {
     // customers never see what one product pays), and says it is an example.
     const c = Math.max(5, Math.round((Number(item.typicalCommission) || 40) / 5) * 5)
     const k = (n) => `K${n.toLocaleString('en-ZM')}`
-    slides.push({ type: 'mwall', photos: wall, kicker: 'ZaMarket affiliates', lines: ['Share a product.', 'Earn a commission.'], sub: 'From ZaMarket · on every completed sale', say: 'What if your phone could earn you money? Share products from ZaMarket, and earn on every sale you bring.' })
+    slides.push({ type: 'mwall', photos: wall, kicker: 'ZaMarket affiliates', lines: ['Share a product.', 'Earn a commission.'], sub: 'From ZaMarket · on every completed sale', say: 'An extra income, right from your phone. Share products from ZaMarket, and earn on every sale you bring.' })
     slides.push({ type: 'mbig', kicker: 'You don’t need', lines: ['A shop.', 'Stock.', 'Just your phone.'], say: 'No shop. No stock. Nothing to pay to join. Just your phone.' })
     slides.push({ type: 'msteps', kicker: 'How you earn', line: 'Three steps', items: [['Share your link', 'Anywhere people see it'], ['Someone buys', 'We deliver and handle the rest'], ['You earn', 'When the order is completed']], chips: ['WhatsApp', 'Facebook', 'TikTok', 'Instagram'], say: 'Share your link on WhatsApp, Facebook, TikTok or Instagram. Someone buys, we deliver, and you earn.' })
     slides.push({ type: 'mbig', kicker: 'Do the maths', dash: c, lines: [`1 sale: ${k(c)}`, `5 sales: ${k(c * 5)}`, `20 sales: ${k(c * 20)}`], sub: 'An example · each product pays differently', say: `Say a product pays you ${k(c)}. Five buyers, ${k(c * 5)}. Twenty, ${k(c * 20)}. Your dashboard shows what each pays.` })
