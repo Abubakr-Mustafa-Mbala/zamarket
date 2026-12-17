@@ -243,8 +243,8 @@ function marketScript(item, link) {
     // customers never see what one product pays), and says it is an example.
     const c = Math.max(5, Math.round((Number(item.typicalCommission) || 40) / 5) * 5)
     const k = (n) => `K${n.toLocaleString('en-ZM')}`
-    slides.push({ type: 'mwall', photos: wall, kicker: 'ZaMarket affiliates', lines: ['You share anyway.', 'Get paid for it.'], sub: 'Commission on every completed sale you bring', say: 'You already share things every day: on WhatsApp, Facebook, TikTok, or just by word of mouth. What if that paid you? Share products from ZaMarket, and earn a commission on every sale you bring in.' })
-    slides.push({ type: 'mbig', kicker: 'What it costs you', lines: ['No shop.', 'No stock.', 'Nothing to join.'], say: 'No shop. No stock. Nothing to pay to join. If you have a phone, you can start.' })
+    slides.push({ type: 'mwall', photos: wall, kicker: 'ZaMarket affiliates', lines: ['Share a link.', 'Earn commission.'], sub: 'On every completed sale you bring', say: 'What if your phone could earn you money? Share products from ZaMarket, and earn a commission on every sale you bring in.' })
+    slides.push({ type: 'mbig', kicker: 'You don’t need', lines: ['A shop.', 'Stock.', 'Just your phone.'], say: 'No shop. No stock. No money to start. Just your phone.' })
     slides.push({ type: 'msteps', kicker: 'How you earn', line: 'Three steps', items: [['Share your link', 'On WhatsApp, Facebook, TikTok'], ['Someone buys', 'We deliver and handle the rest'], ['You earn', 'When the order is completed']], say: 'You share a product with your own link. Someone buys through it, and we deliver it. When the order is completed, the commission is yours.' })
     slides.push({ type: 'mbig', kicker: 'Do the maths', lines: [`1 sale: ${k(c)}`, `5 sales: ${k(c * 5)}`, `20 sales: ${k(c * 20)}`], sub: 'An example · each product pays differently', say: `Do the maths. Say a product pays you ${k(c)}. Five buyers through your link, that is ${k(c * 5)}. Twenty buyers, ${k(c * 20)}. Your dashboard shows what each product pays before you share it.` })
     // Cars: share one anywhere, the buyer is tracked through your link, and
