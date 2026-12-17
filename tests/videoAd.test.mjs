@@ -199,3 +199,17 @@ test('you can tell the AI what you want; Write again gives a fresh version', () 
   assert.match(ui, /guide: guide\.trim\(\)/)
   assert.match(read('netlify/functions/ai-assist.js'), /This is a rewrite: open with a different hook/)
 })
+
+test('ZaMarket videos never hold one picture for long: every scene says 25 words or fewer', async () => {
+  // The video code imports without file endings (as Vite does), so bundle it first.
+  const { buildSync } = await import('esbuild')
+  const os = await import('node:os'); const path = await import('node:path'); const url = await import('node:url')
+  const out = path.join(os.tmpdir(), `zm-video-${process.pid}.cjs`)
+  buildSync({ entryPoints: ['src/lib/listingVideo.js'], bundle: true, platform: 'node', format: 'cjs', outfile: out, logLevel: 'error' })
+  const { videoScript } = await import(url.pathToFileURL(out).href)
+  const u = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'c1', 'c2', 'c3', 'l1']
+  for (const topic of ['affiliates', 'sellers', 'shoppers']) {
+    const sc = videoScript({ topic, products: u.slice(0, 8), cars: u.slice(8, 11), lunch: u.slice(11), food: u.slice(11), typicalCommission: 40, carCommission: true, carExample: { name: '2021 Toyota Fortuner 2.8 GD-6', pays: 13983, photo: 'c2' } }, 'market', '')
+    for (const s of sc.slides) assert.ok(String(s.say || '').split(/\s+/).length <= 25, `${topic}: "${s.kicker}" is too long`)
+  }
+})
