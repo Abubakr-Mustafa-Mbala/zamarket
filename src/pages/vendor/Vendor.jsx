@@ -220,7 +220,7 @@ export function VendorProducts() {
                       if (error) return toast(error.message, true)
                       toast(p.featured_in_store
                         ? 'Taken off the front of your store'
-                        : 'Shows first in your store, and can appear on the ZaMarket front page')
+                        : 'Shows first in your store and as the big photo on your store card, and can appear on the ZaMarket front page')
                       reload()
                     }}>{p.featured_in_store ? '★ Featured' : '☆ Feature'}</button>
                   <button className="btn sm" onClick={(e) => { e.stopPropagation(); setAvailability(p) }}>{p.status === 'published' ? 'Mark sold out' : 'Back in stock'}</button>

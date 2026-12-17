@@ -927,7 +927,15 @@ function SellerCard({ v, shelf = [] }) {
   const verifying = settings?.verification_on === 'on'
   // One big photo, then up to three small ones: every card has a shop
   // window that fills it, however many products the seller has.
-  const pics = shelf.filter((p) => p.images?.[0]).slice(0, 4)
+  // The big photo is the product the seller starred (☆ Feature in their
+  // dashboard); with none starred, one is picked at random on each visit.
+  const pics = useMemo(() => {
+    const all = shelf.filter((p) => p.images?.[0])
+    if (!all.length) return []
+    const star = all.find((p) => p.featured_in_store)
+    const hero = star || all[Math.floor(Math.random() * all.length)]
+    return [hero, ...all.filter((p) => p !== hero)].slice(0, 4)
+  }, [shelf])
   const count = v.product_count ?? shelf.length
 
   return (
