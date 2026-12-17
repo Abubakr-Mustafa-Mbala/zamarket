@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { supabase, q } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
@@ -167,10 +167,36 @@ function TrustCell({ v, onDone, verifying }) {
   )
 }
 
+// People who applied on the website without an account land in Leads (so
+// nobody is lost). They are shown here too, on the Applications tab, so an
+// application is never only in Leads.
+const WEB_DONE = ['won', 'lost', 'converted']
+function useWebApplications(kind) {
+  const { data, reload } = useData(async () => q(supabase.from('leads').select('id,name,phone,area,interest,stage,created_at')
+    .eq('source', `${kind}_application`).order('created_at', { ascending: false }).limit(50)), [kind])
+  return { web: (data || []).filter((l) => !WEB_DONE.includes(l.stage)), reload }
+}
+function WebApplications({ list, who }) {
+  if (!list.length) return null
+  const wa = (p) => `https://wa.me/${String(p || '').replace(/\D/g, '').replace(/^0/, '260')}`
+  return (
+    <div className="card stack" style={{ gap: 10 }}>
+      <div className="between"><div><div className="strong">Applied on the website ({list.length})</div><div className="tiny muted">No account yet. Call or WhatsApp them, then help them create their {who} account. They are also in Leads.</div></div><Link className="btn sm" to="/admin/leads">Open Leads</Link></div>
+      {list.map((l) => (
+        <div key={l.id} className="between" style={{ borderTop: '1px solid var(--line)', paddingTop: 10, gap: 10, flexWrap: 'wrap' }}>
+          <div><div className="strong">{l.name}</div><div className="tiny muted">{[l.phone, l.area, date(l.created_at)].filter(Boolean).join(' · ')}</div>{l.interest && <div className="tiny muted">{l.interest}</div>}</div>
+          <div className="row"><a className="btn sm" href={`tel:${String(l.phone || '').replace(/[^\d+]/g, '')}`}>Call</a><a className="btn sm primary" href={wa(l.phone)} target="_blank" rel="noreferrer">WhatsApp</a></div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function Vendors() {
   const { isFounder, settings } = useAuth()
   const toast = useToast()
-  const [tab, setTab] = useState('approved')
+  const location = useLocation()
+  const [tab, setTab] = useState(() => (new URLSearchParams(location.search).get('apps') ? 'pending' : 'approved'))
   const [open, setOpen] = useState(null)
   const { data, loading, reload } = useData(async () => {
     const vendors = await q(supabase.from('vendors').select('*,products(id,status),settlements(gross,marketplace_fee,net_payable,status)').order('created_at', { ascending: false }))
@@ -183,7 +209,8 @@ export function Vendors() {
     }))
   }, [])
   const rows = (data || []).filter((v) => (tab === 'pending' ? v.status === 'pending' : tab === 'approved' ? v.status === 'approved' : !['pending', 'approved'].includes(v.status)))
-  const pending = (data || []).filter((v) => v.status === 'pending').length
+  const { web: webApps } = useWebApplications('vendor')
+  const pending = (data || []).filter((v) => v.status === 'pending').length + webApps.length
   const review = async (id, status) => {
     const reason = ['rejected', 'suspended', 'terminated'].includes(status) ? window.prompt('Reason?') : null
     if (['rejected', 'suspended', 'terminated'].includes(status) && !reason) return
@@ -201,6 +228,7 @@ export function Vendors() {
     <div className="stack">
       <div className="page-head"><div><h1>Vendors</h1><p>Businesses selling through the marketplace. We charge {settings.marketplace_fee_pct}% per sale unless overridden.</p></div></div>
       <Tabs tabs={[['approved', 'Active'], ['pending', `Applications${pending ? ` (${pending})` : ''}`], ['other', 'Inactive']]} value={tab} onChange={setTab} />
+      {tab === 'pending' && <WebApplications list={webApps} who="seller" />}
       {loading ? <Loading /> : (
         <Table rows={rows} onRow={setOpen} empty={tab === 'pending' ? 'No applications waiting' : 'No vendors here'} cols={[
           { key: 'business_name', label: 'Vendor', render: (v) => <div><div className="strong">{v.business_name}</div><div className="tiny muted">{v.category} · {v.location}{v.ahead_allowed ? ' · Trusted for Order ahead' : ''}</div></div> },
@@ -294,8 +322,10 @@ function VendorModal({ v: initial, onClose, onReview, onSave, canReview }) {
 export function Resellers() {
   const { isFounder, settings } = useAuth()
   const toast = useToast()
-  const [tab, setTab] = useState('approved')
+  const location = useLocation()
+  const [tab, setTab] = useState(() => (new URLSearchParams(location.search).get('apps') ? 'pending' : 'approved'))
   const [open, setOpen] = useState(null)
+  const { web: webApps } = useWebApplications('affiliate')
   const { data, loading, reload } = useData(async () => {
     const rs = await q(supabase.from('resellers').select('*,orders(id,status,subtotal,risk_flags),commissions(amount,status)').order('created_at', { ascending: false }))
     return rs.map((r) => {
@@ -311,7 +341,7 @@ export function Resellers() {
     })
   }, [])
   const rows = (data || []).filter((r) => (tab === 'pending' ? r.status === 'pending' : tab === 'approved' ? r.status === 'approved' : !['pending', 'approved'].includes(r.status)))
-  const pending = (data || []).filter((r) => r.status === 'pending').length
+  const pending = (data || []).filter((r) => r.status === 'pending').length + webApps.length
   const review = async (id, status) => {
     const reason = ['rejected', 'suspended', 'terminated'].includes(status) ? window.prompt('Reason?') : null
     if (['rejected', 'suspended', 'terminated'].includes(status) && !reason) return
@@ -342,6 +372,7 @@ export function Resellers() {
         <Stat label="In grace period" value={money((data || []).reduce((t, r) => t + r.pendingAmt, 0))} sub={`${settings.commission_grace_hours ?? 24}h after completion`} />
       </div>
       <Tabs tabs={[['approved', 'Active'], ['pending', `Applications${pending ? ` (${pending})` : ''}`], ['other', 'Inactive']]} value={tab} onChange={setTab} />
+      {tab === 'pending' && <WebApplications list={webApps} who="affiliate" />}
       {loading ? <Loading /> : (
         <Table rows={rows} onRow={setOpen} empty={tab === 'pending' ? 'No applications waiting' : 'No affiliates here'} cols={[
           { key: 'full_name', label: 'Affiliate', render: (r) => <div><div className="strong">{r.full_name}</div><div className="tiny muted">{r.code ? `Code ${r.code}` : r.location}{r.status === 'approved' && !r.academy_code ? ' · no academy code yet' : ''}</div></div> },

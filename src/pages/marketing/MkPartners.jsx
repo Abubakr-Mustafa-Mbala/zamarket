@@ -22,9 +22,21 @@ export default function MkPartners() {
     if (e) throw new Error(/does not exist|schema cache/i.test(e.message) ? 'Run SQL 55 in Supabase to switch this on.' : e.message)
     return d
   }, [days])
+  // Applications sent on the website without an account. They are saved as
+  // leads, so they are shown here too: an application is never only in Leads.
+  const { data: web, reload: reloadWeb } = useData(async () => {
+    const { data: d } = await supabase.from('leads').select('id,name,phone,area,interest,stage,source,created_at')
+      .in('source', ['affiliate_application', 'vendor_application']).in('stage', ['new', 'contacted']).order('created_at', { ascending: false }).limit(50)
+    return d || []
+  }, [])
+  const contacted = async (id) => {
+    const { error: e } = await supabase.from('leads').update({ stage: 'contacted', last_contact_at: new Date().toISOString() }).eq('id', id)
+    if (e) return toast(e.message, true)
+    toast('Marked as contacted'); reloadWeb()
+  }
   // a notification's link: show that application
-  useOpenParam(!!data, (id) => {
-    const isSeller = (data?.sellers || []).some((v) => v.id === id)
+  useOpenParam(!!data && !!web, (id) => {
+    const isSeller = (data?.sellers || []).some((v) => v.id === id) || (web || []).some((l) => l.id === id && l.source === 'vendor_application')
     setTab(isSeller ? 'sellers' : 'affiliates')
     focusCard(`p-${id}`)
   })
@@ -45,6 +57,8 @@ export default function MkPartners() {
   const sel = data.sellers || []
   const affWaiting = aff.filter((a) => a.status === 'pending')
   const selWaiting = sel.filter((v) => v.status === 'pending')
+  const affWeb = (web || []).filter((l) => l.source === 'affiliate_application')
+  const selWeb = (web || []).filter((l) => l.source === 'vendor_application')
   const active = aff.filter((a) => a.status === 'approved')
   const selling = active.filter((a) => a.orders > 0)
 
@@ -56,15 +70,27 @@ export default function MkPartners() {
   return (
     <div className="stack disc">
       <div className="wanted-stats">
-        <div><b>{affWaiting.length + selWaiting.length}</b><span>applications waiting</span></div>
+        <div><b>{affWaiting.length + selWaiting.length + affWeb.length + selWeb.length}</b><span>applications waiting</span></div>
         <div><b>{active.length}</b><span>active affiliates</span></div>
         <div><b>{selling.length}</b><span>affiliates who sold in {days} days</span></div>
       </div>
       <div className="sr-kinds" role="tablist">
-        {[['affiliates', `Affiliates${affWaiting.length ? ` (${affWaiting.length} waiting)` : ''}`], ['sellers', `Sellers${selWaiting.length ? ` (${selWaiting.length} waiting)` : ''}`]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+        {[['affiliates', `Affiliates${affWaiting.length + affWeb.length ? ` (${affWaiting.length + affWeb.length} waiting)` : ''}`], ['sellers', `Sellers${selWaiting.length + selWeb.length ? ` (${selWaiting.length + selWeb.length} waiting)` : ''}`]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
       </div>
 
       {tab === 'affiliates' && <>
+        {affWeb.length > 0 && <div className="card stack">
+          <b>Applied on the website · no account yet</b>
+          <p className="tiny muted" style={{ margin: 0 }}>Call or WhatsApp them, then help them create their affiliate account. They are also in Leads.</p>
+          <ul className="inq-list">{affWeb.map((l) => (
+            <li key={l.id} id={`p-${l.id}`} className={l.stage === 'new' ? 'new' : ''}>
+              <div><b>{l.name}</b><div className="small">{[l.area, l.stage === 'contacted' && 'contacted'].filter(Boolean).join(' · ')}</div>{l.interest && <div className="tiny muted">{l.interest}</div>}<div className="tiny muted">Applied {date(l.created_at)}</div></div>
+              <span className="fm-actions">
+                {l.stage === 'new' && <button type="button" className="btn small ghost" onClick={() => contacted(l.id)}>Mark contacted</button>}
+                <Contact phone={l.phone} name={l.name} />
+              </span>
+            </li>))}</ul>
+        </div>}
         {affWaiting.length > 0 && <div className="card stack">
           <b>Waiting for approval</b>
           <ul className="inq-list">{affWaiting.map((a) => (
@@ -97,6 +123,18 @@ export default function MkPartners() {
       </>}
 
       {tab === 'sellers' && <>
+        {selWeb.length > 0 && <div className="card stack">
+          <b>Applied on the website · no account yet</b>
+          <p className="tiny muted" style={{ margin: 0 }}>Call or WhatsApp them, then help them create their seller account. They are also in Leads.</p>
+          <ul className="inq-list">{selWeb.map((l) => (
+            <li key={l.id} id={`p-${l.id}`} className={l.stage === 'new' ? 'new' : ''}>
+              <div><b>{l.name}</b><div className="small">{[l.area, l.stage === 'contacted' && 'contacted'].filter(Boolean).join(' · ')}</div>{l.interest && <div className="tiny muted">{l.interest}</div>}<div className="tiny muted">Applied {date(l.created_at)}</div></div>
+              <span className="fm-actions">
+                {l.stage === 'new' && <button type="button" className="btn small ghost" onClick={() => contacted(l.id)}>Mark contacted</button>}
+                <Contact phone={l.phone} name={l.name} />
+              </span>
+            </li>))}</ul>
+        </div>}
         {selWaiting.length > 0 && <div className="card stack">
           <b>Waiting for approval</b>
           <ul className="inq-list">{selWaiting.map((v) => (
