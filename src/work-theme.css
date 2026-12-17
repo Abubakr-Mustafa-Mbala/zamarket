@@ -941,6 +941,7 @@ html[data-work="light"] .shell .vx-choose-grid button em { color: #855f18 !impor
 html[data-work="light"] .shell .vx-ai-guide textarea { border: 1px solid rgba(255,255,255,0.14) !important; background: rgba(255,255,255,0.04) !important; }
 html[data-work="light"] .shell .vx-ai-guide-text { border: 1px solid rgba(255,255,255,0.14) !important; background: rgba(255,255,255,0.04) !important; }
 html[data-work="light"] .shell .vx-requests li { background: rgba(255,255,255,0.04) !important; }
+html[data-work="light"] .shell .office { --src-0: #141416 !important; --src-1: #294da4 !important; --src-2: #36a075 !important; --src-3: #8a3650 !important; --src-4: #b47e20 !important; --src-5: #616973 !important; }
 html[data-work="light"] .shell .status-dot { background: #ececee !important; box-shadow: 0 0 0 4px rgba(20,20,22,0.13) !important; }
 html[data-work="light"] .shell .card { background: #f3f3f5 !important; border-color: #dadadf !important; box-shadow: 0 1px 0 rgba(255,255,255,0.025) inset !important; }
 html[data-work="light"] .shell .btn.primary, html[data-work="light"] .shell .btn.buy { background: #141416 !important; color: #ffffff !important; border: 1px solid #ececee !important; box-shadow: 0 8px 24px -14px rgba(20,20,30,0.245) !important; }

@@ -24,7 +24,7 @@ export function sources(dir = 'src') {
 
 const PROPS = /^(--[\w-]+|color|background|background-color|background-image|border|border-(top|right|bottom|left)(-color)?|border-color|outline|outline-color|box-shadow|text-shadow|fill|stroke|accent-color|text-decoration-color)$/i
 // The main buttons keep the brand violet; so do public-shop rules.
-const KEEP = /\.shop\b|html\[data-theme|btn\.primary|\.primary\b|btn-primary|\.cta\b|\.buy\b|:root|^html\b|^body\b/i
+const KEEP = /\.office\b|\.shop\b|html\[data-theme|btn\.primary|\.primary\b|btn-primary|\.cta\b|\.buy\b|:root|^html\b|^body\b/i
 
 const rgbToHsl = (r, g, b) => {
   r /= 255; g /= 255; b /= 255

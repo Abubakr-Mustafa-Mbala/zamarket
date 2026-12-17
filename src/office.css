@@ -51,12 +51,13 @@
 .of-ring-seg { fill: none; stroke-width: 16; }
 .of-ring-n { fill: var(--ink); font-size: 22px; font-weight: 700; }
 .of-ring-l { fill: var(--muted); font-size: 11px; }
-/* Sources in one family: white down to dark grey, biggest first. */
-.of-ring-seg.s0 { stroke: var(--ink); } .of-ring-seg.s1 { stroke: var(--ink-2); } .of-ring-seg.s2 { stroke: var(--muted); }
-.of-ring-seg.s3 { stroke: var(--line-strong); } .of-ring-seg.s4, .of-ring-seg.s5 { stroke: var(--coal-3); }
+/* Sources: a small, muted set so each one can be told apart, never neon. */
+.office { --src-0: #8A6CFF; --src-1: #5B7FD6; --src-2: #58C79A; --src-3: #C9758F; --src-4: #E0A94A; --src-5: #8C949E; }
+.of-ring-seg.s0 { stroke: var(--src-0); } .of-ring-seg.s1 { stroke: var(--src-1); } .of-ring-seg.s2 { stroke: var(--src-2); }
+.of-ring-seg.s3 { stroke: var(--src-3); } .of-ring-seg.s4 { stroke: var(--src-4); } .of-ring-seg.s5 { stroke: var(--src-5); }
 .of-sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
-.of-sw.s0 { background: var(--ink); } .of-sw.s1 { background: var(--ink-2); } .of-sw.s2 { background: var(--muted); }
-.of-sw.s3 { background: var(--line-strong); } .of-sw.s4, .of-sw.s5 { background: var(--coal-3); }
+.of-sw.s0 { background: var(--src-0); } .of-sw.s1 { background: var(--src-1); } .of-sw.s2 { background: var(--src-2); }
+.of-sw.s3 { background: var(--src-3); } .of-sw.s4 { background: var(--src-4); } .of-sw.s5 { background: var(--src-5); }
 
 .of-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
 .of-table td, .of-table th { padding: 8px 4px; border-top: 1px solid var(--line); font-size: 0.86rem; text-align: left; }

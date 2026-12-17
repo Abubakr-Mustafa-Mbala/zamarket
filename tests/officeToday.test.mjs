@@ -18,8 +18,8 @@ test('the office reads everything from office_today in one call, for 7, 28 or 90
   assert.match(page, /const PERIODS = \[\[7, '7 days'\], \[28, '28 days'\], \[90, '90 days'\]\]/)
 })
 
-test('the office uses the site theme only: no hex colours, no glows', () => {
-  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i)
+test('the office uses the site theme only: no glows, and colour only in the sources palette', () => {
+  assert.doesNotMatch(css.replace(/\.office \{ --src-0[^}]*\}/, ''), /#[0-9a-f]{3,8}\b/i)
   assert.doesNotMatch(css, /box-shadow|radial-gradient/)
 })
 
