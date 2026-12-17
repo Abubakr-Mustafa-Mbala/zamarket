@@ -496,3 +496,13 @@ tbody tr.click:hover { background:#24273a; }
 .shell .workspace-mark.logo { background: transparent !important; box-shadow: none !important; }
 .shell .workspace-mark.logo svg { display: block; }
 html[data-theme="light"] .shell .workspace-mark.logo path:first-child { fill: #0E1013; }
+
+/* One slim top row in the workspace: page name, a compact search, then the
+   store link, theme, bell and account. */
+.shell .topbar { min-height: 62px; padding-top: 10px; padding-bottom: 10px; flex-wrap: nowrap; }
+.shell .topbar .admin-search { flex: 0 1 380px; max-width: 380px; margin-right: auto; }
+.shell .workspace-current strong { font-size: 1.05rem; }
+/* "More tools": the rarely used pages, folded away at the bottom of the menu. */
+.shell .more-tools { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.shell .more-tools-toggle { display: flex; justify-content: space-between; width: 100%; background: none; border: 0; color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.shell .more-tools-toggle:hover { background: var(--coal-2); color: var(--ink); }

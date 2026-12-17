@@ -146,7 +146,10 @@ export function AuthProvider({ children }) {
   }, [])
 
   return (
-    <Ctx.Provider value={{ session, user: session?.user || null, profile, role, isStaff, isFounder, isMarketer, seesMoney, settings, loading, advanced, setAdvanced, signOut, refresh, expired }}>
+    // One workspace, no Simple/Advanced switch: ZaMarket staff (not the
+    // marketing manager) always see the full tools; the rarely used ones sit
+    // under "More tools" in the menu.
+    <Ctx.Provider value={{ session, user: session?.user || null, profile, role, isStaff, isFounder, isMarketer, seesMoney, settings, loading, advanced: (isStaff && !isMarketer) || advanced, setAdvanced, signOut, refresh, expired }}>
       {needsCode ? <CodeScreen onDone={codeDone} onSignOut={signOut} /> : children}
     </Ctx.Provider>
   )

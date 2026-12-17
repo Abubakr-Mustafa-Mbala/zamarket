@@ -265,9 +265,17 @@ export default function Shell({ kind }) {
     .filter(item => item.to && (pathname === item.to || pathname.startsWith(`${item.to}/`)))
     .sort((a,b) => b.to.length - a.to.length)[0]?.label || 'Overview'
   const marketer = kind === 'staff' && role === 'marketing'
-  const nav = (marketer ? MARKETING_NAV : kind === 'staff' ? STAFF_NAV : kind === 'reseller' ? RESELLER_NAV : VENDOR_NAV).filter(
+  const allNav = (marketer ? MARKETING_NAV : kind === 'staff' ? STAFF_NAV : kind === 'reseller' ? RESELLER_NAV : VENDOR_NAV).filter(
     (n) => (!n.founder || isFounder) && (!n.advanced || advanced) && (advanced || marketer || !SIMPLE_HIDES.includes(n.to))
-  ).filter((n, i, arr) => !n.group || (arr[i + 1] && arr[i + 1].to))
+  )
+  const tidy = (list) => list.filter((n, i, arr) => !n.group || (arr[i + 1] && arr[i + 1].to))
+  // The sidebar shows the everyday pages; the rarely used ones fold away under
+  // "More tools" (still in search and in the phone's More sheet).
+  const nav = tidy(allNav)
+  const mainNav = tidy(kind === 'staff' && !marketer ? allNav.filter((n) => n.group || !n.advanced) : allNav)
+  const moreTools = kind === 'staff' && !marketer ? tidy(allNav.filter((n) => n.group ? true : n.advanced)) : []
+  const [toolsOpen, setToolsOpen] = useState(() => { try { return localStorage.getItem('zm-more-tools') === '1' } catch { return false } })
+  const toggleTools = () => setToolsOpen((v) => { try { localStorage.setItem('zm-more-tools', v ? '0' : '1') } catch { /* ignore */ } return !v })
   const tabs = marketer ? MOBILE_TABS.marketing : MOBILE_TABS[kind]
   // The "More" sheet used to be one grid of unrelated links. The nav array
   // already carries { group: 'Money' } markers for the sidebar, so the same
@@ -289,9 +297,17 @@ export default function Shell({ kind }) {
         <Link to="/" className="workspace-brand" aria-label="ZaMarket marketplace"><span className="workspace-mark logo"><BrandMark size={30} /></span><span><strong>ZaMarket</strong><small>BUSINESS WORKSPACE</small></span></Link>
         <div className="workspace-sidenav-label">{roleName} workspace</div>
         <nav className="sidenav-links" aria-label="Workspace navigation">
-          {nav.map((n, i) => n.group ? <div key={i} className="group">{n.group}</div> : (
+          {mainNav.map((n, i) => n.group ? <div key={i} className="group">{n.group}</div> : (
             <NavLink key={n.to} to={n.to} end={n.end}><span className="nav-icon" aria-hidden>{navIcon(n.label)}</span><span>{n.label}</span></NavLink>
           ))}
+          {moreTools.length > 0 && (
+            <div className="more-tools">
+              <button type="button" className="more-tools-toggle" aria-expanded={toolsOpen} onClick={toggleTools}><span>More tools</span><span aria-hidden>{toolsOpen ? '−' : '+'}</span></button>
+              {toolsOpen && moreTools.map((n, i) => n.group ? <div key={`m${i}`} className="group">{n.group}</div> : (
+                <NavLink key={n.to} to={n.to} end={n.end}><span className="nav-icon" aria-hidden>{navIcon(n.label)}</span><span>{n.label}</span></NavLink>
+              ))}
+            </div>
+          )}
         </nav>
         <div className="workspace-sidenav-footer">
           <Link to="/"><Icon.house /> View marketplace <Icon.arrow /></Link>
@@ -301,18 +317,9 @@ export default function Shell({ kind }) {
 
       <div className="main">
         <header className="topbar">
-          <div className="workspace-current"><span className="workspace-top-kicker">ZaMarket / {roleName}</span><strong>{navTitle}</strong></div>
+          <div className="workspace-current"><strong>{navTitle}</strong></div>
           {kind === 'staff' && <AdminSearch nav={(marketer ? MARKETING_NAV : STAFF_NAV).filter((n) => !n.founder || isFounder)} />}
           <div className="workspace-top-actions"><Link className="workspace-store-link" to="/"><Icon.house /> <span>View store</span></Link><WorkThemeToggle /><ActionBell /><AccountMenu kind={kind} profile={profile} roleName={roleName} isFounder={isFounder} signOut={signOut} /></div>
-          {kind === 'staff' && !marketer && (
-            <div className="mode-switch">
-              <div className="segmented">
-                <button className={!advanced ? 'on' : ''} onClick={() => setAdvanced(false)} title="Only what you need for daily work">Simple</button>
-                <button className={advanced ? 'on' : ''} onClick={() => setAdvanced(true)} title="Adds costs, margins, marketing and the history of every change">Advanced</button>
-              </div>
-              <span className="mode-note hide-mobile">{advanced ? 'Advanced tools enabled' : 'Focused workspace'}</span>
-            </div>
-          )}
         </header>
         <main className="content">
           {kind === 'staff' && <VideoJobsChip />}

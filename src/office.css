@@ -110,3 +110,16 @@
 .of-spark { width: 84px; }
 .of-table.clip td:first-child { max-width: 0; width: 55%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .of-table td.muted { white-space: nowrap; }
+/* The chart fills its card: the box grows to the card's height. */
+.of-chartcol { display: flex; flex-direction: column; }
+.of-chartbox { flex: 1; min-height: 240px; position: relative; }
+.of-chartbox > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Headline figures: the small trend line sits top right, the words get the full width. */
+.of-kpi { position: relative; display: block; }
+.of-kpi .of-spark { position: absolute; top: 14px; right: 14px; width: 70px; height: 26px; }
+.of-kpi small { padding-right: 76px; display: block; }
+.of-head h1 { font-size: 1.25rem; }
+/* Side-by-side cards end level: the contents spread to fill the card. */
+.of-g11 .of-body { display: flex; flex-direction: column; }
+.of-fill { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.of-table.tall { height: 100%; }

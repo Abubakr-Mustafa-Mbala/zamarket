@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
@@ -37,8 +37,8 @@ function Spark({ values }) {
 
 // Daily visitors: a smooth line over a light grid, a dashed line for a usual
 // day, and the last day marked.
-function VisitorChart({ series, usual }) {
-  const W = 720; const H = 330; const L = 34; const R = 14; const T = 14; const B = 28
+function VisitorChart({ series, usual, W = 720, H = 330 }) {
+  const L = 34; const R = 14; const T = 14; const B = 28
   const vals = series.map((p) => n(p.v))
   const top = Math.max(20, Math.ceil(Math.max(...vals, usual) * 1.1 / 20) * 20)
   const X = (i) => L + (i * (W - L - R)) / Math.max(1, vals.length - 1)
@@ -50,7 +50,7 @@ function VisitorChart({ series, usual }) {
   const marks = [0, Math.round(last / 4), Math.round(last / 2), Math.round((last * 3) / 4), last]
   const tipX = Math.max(L + 4, X(last) - 122)
   return (
-    <svg className="of-chart" viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Visitors each day; the last day had ${vals[last]}`}>
+    <svg className="of-chart" viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={`Visitors each day; the last day had ${vals[last]}`}>
       {ticks.map((t) => <g key={t}><line x1={L} x2={W - R} y1={Y(t)} y2={Y(t)} className="of-grid" /><text x={L - 8} y={Y(t) + 4} textAnchor="end" className="of-axis">{t}</text></g>)}
       {usual > 0 && <line x1={L} x2={W - R} y1={Y(usual)} y2={Y(usual)} className="of-usual" />}
       <path d={`${d} L${X(last)},${Y(0)} L${X(0)},${Y(0)} Z`} className="of-area" />
@@ -65,6 +65,21 @@ function VisitorChart({ series, usual }) {
       </g>
     </svg>
   )
+}
+
+// The chart is drawn at the size of its box (so it fills the card beside a
+// tall neighbour, with no empty space and no stretched text).
+function ChartBox({ children }) {
+  const ref = useRef(null)
+  const [size, setSize] = useState({ w: 720, h: 300 })
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return undefined
+    const ro = new ResizeObserver(([e]) => { const { width, height } = e.contentRect; if (width > 50) setSize({ w: Math.round(width), h: Math.max(220, Math.round(height)) }) })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return <div ref={ref} className="of-chartbox">{children(size.w, size.h)}</div>
 }
 
 function SourceRing({ sources, total }) {
@@ -120,8 +135,7 @@ export default function OfficeToday() {
           </div>
           <Link className="btn sm" to="/admin/products">Add product</Link>
           <Link className="btn sm" to="/admin/vehicles">Add car</Link>
-          <Link className="btn sm" to="/admin/videos">Make a video</Link>
-          <Link className="btn sm primary" to="/">Open the shop</Link>
+          <Link className="btn sm primary" to="/admin/videos">Make a video</Link>
         </div>
       </div>
 
@@ -142,13 +156,13 @@ export default function OfficeToday() {
       <div className="of-g21">
         <section className="of-card">
           <header><h3>Visitors</h3><span>Daily, last {period}</span></header>
-          <div className="of-body">
+          <div className="of-body of-chartcol">
             <div className="of-leg"><span><i className="l" />Visitors</span>{usual > 0 && <span><i className="u" />A usual day ({usual})</span>}</div>
-            {series.length > 1 && <VisitorChart series={series} usual={usual} />}
+            <ChartBox>{(w, h) => series.length > 1 && <VisitorChart series={series} usual={usual} W={w} H={h} />}</ChartBox>
           </div>
         </section>
         <section className="of-card">
-          <header><h3>Where visitors come from</h3><span>Last {period}</span></header>
+          <header><h3>Traffic sources</h3><span>Last {period}</span></header>
           <div className="of-body">
             <div className="of-src">
               <SourceRing sources={sources} total={srcTotal} />
@@ -165,6 +179,7 @@ export default function OfficeToday() {
         <section className="of-card">
           <header><h3>From visit to order</h3><span>Last {period}</span></header>
           <div className="of-body">
+            <div className="of-fill">
             {steps.map(([label, v], i) => (
               <div className="of-step" key={label}>
                 <div className="of-step-t"><span>{label}</span><b>{v.toLocaleString()}</b></div>
@@ -172,6 +187,7 @@ export default function OfficeToday() {
                 <small>{i === 0 ? `All visits, last ${period}` : steps[i - 1][1] ? `${((v / steps[i - 1][1]) * 100).toFixed(1)}% of the step before` : 'None yet'}</small>
               </div>
             ))}
+            </div>
             {n(f.carts) > n(f.orders) && <div className="of-alert">{n(f.carts)} added something to their cart, and {n(f.orders)} ordered. Checkout is where sales are lost.</div>}
             <div className="of-mini">
               <div><small>Best day</small><b>{n(o.best?.v)}</b><small>{o.best ? shortDay(o.best.day) : ''}</small></div>
@@ -213,8 +229,8 @@ export default function OfficeToday() {
           <header><h3>Most viewed products</h3><span>Product page views, last {period}</span></header>
           <div className="of-body">
             {(o.top_products || []).length ? (
-              <table className="of-table clip"><thead><tr><th>Product</th><th>Category</th><th className="num">Views</th><th /></tr></thead>
-                <tbody>{o.top_products.map((p) => <tr key={p.slug}><td><Link to={`/p/${p.slug}`}>{p.name}</Link></td><td className="muted">{p.category}</td><td className="num">{p.n}</td><td><div className="of-mb"><i style={{ width: `${(p.n / o.top_products[0].n) * 100}%` }} /></div></td></tr>)}</tbody></table>
+              <div className="of-fill"><table className="of-table clip tall"><thead><tr><th>Product</th><th>Category</th><th className="num">Views</th><th /></tr></thead>
+                <tbody>{o.top_products.map((p) => <tr key={p.slug}><td><Link to={`/p/${p.slug}`}>{p.name}</Link></td><td className="muted">{p.category}</td><td className="num">{p.n}</td><td><div className="of-mb"><i style={{ width: `${(p.n / o.top_products[0].n) * 100}%` }} /></div></td></tr>)}</tbody></table></div>
             ) : <p className="small muted">Product views show here once people open products.</p>}
           </div>
         </section>
@@ -222,8 +238,8 @@ export default function OfficeToday() {
           <header><h3>Pages people land on</h3><span>Visitors, last {period}</span></header>
           <div className="of-body">
             {(o.top_pages || []).length ? (
-              <table className="of-table"><thead><tr><th>Page</th><th className="num">Visitors</th><th /></tr></thead>
-                <tbody>{o.top_pages.map((p) => <tr key={p.path}><td>{pageName(p.path)}</td><td className="num">{p.v}</td><td><div className="of-mb"><i style={{ width: `${(p.v / o.top_pages[0].v) * 100}%` }} /></div></td></tr>)}</tbody></table>
+              <div className="of-fill"><table className="of-table tall"><thead><tr><th>Page</th><th className="num">Visitors</th><th /></tr></thead>
+                <tbody>{o.top_pages.map((p) => <tr key={p.path}><td>{pageName(p.path)}</td><td className="num">{p.v}</td><td><div className="of-mb"><i style={{ width: `${(p.v / o.top_pages[0].v) * 100}%` }} /></div></td></tr>)}</tbody></table></div>
             ) : <p className="small muted">Pages show here once people visit.</p>}
             <div className="of-shop">
               <div><b>{n(o.shop?.products)}</b><small>live products</small></div>
