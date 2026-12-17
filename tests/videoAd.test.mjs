@@ -213,3 +213,18 @@ test('ZaMarket videos never hold one picture for long: every scene says 25 words
     for (const s of sc.slides) assert.ok(String(s.say || '').split(/\s+/).length <= 25, `${topic}: "${s.kicker}" is too long`)
   }
 })
+
+test('the Video Maker keeps every detail a ZaMarket scene draws (dashboard, app pills, agreement ticks)', async () => {
+  const { buildSync } = await import('esbuild')
+  const os = await import('node:os'); const path = await import('node:path'); const url = await import('node:url')
+  const out = path.join(os.tmpdir(), `zm-parts-${process.pid}.cjs`)
+  buildSync({ entryPoints: ['src/lib/listingVideo.js'], bundle: true, platform: 'node', format: 'cjs', outfile: out, logLevel: 'error' })
+  const { videoParts, videoScript } = await import(url.pathToFileURL(out).href)
+  const u = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'c1', 'c2', 'c3', 'l1']
+  for (const topic of ['affiliates', 'sellers', 'shoppers']) {
+    const item = { topic, products: u.slice(0, 8), cars: u.slice(8, 11), lunch: u.slice(11), food: u.slice(11), typicalCommission: 40, carCommission: true, carExample: { name: '2021 Toyota Fortuner', pays: 13983, photo: 'c2' } }
+    const raw = videoScript(item, 'market', '').slides
+    const kept = videoParts(item, 'market', '').starter
+    raw.forEach((s, i) => { for (const k of Object.keys(s)) if (s[k] != null && !['photo', 'id'].includes(k)) assert.deepEqual(kept[i][k], s[k], `${topic} scene ${i}: "${k}" was dropped`) })
+  }
+})

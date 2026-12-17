@@ -301,6 +301,9 @@ function marketScript(item, link) {
     endSay = 'Visit zamarket dot shop.'
     caption = ['ZaMarket: Lusaka’s online marketplace', products.length ? '- Products from local sellers, delivered in Lusaka' : '', '- We call to confirm before any money moves', '- Something wrong? Repair, replace or your money back', '- Order ahead with a written agreement: late, and all your money back', '- Can’t find it? Request it, or we buy it for you', cars.length ? '- Cars for sale on ZaMarket Motors' : '', lunch.length ? '- Weekly lunch to your office or door' : '', link || 'https://zamarket.shop', '#ZaMarket #Lusaka #Zambia #ShopLocal'].filter(Boolean).join('\n')
   }
+  // ZaMarket's own videos are read with energy: excited, never the tired
+  // "empathy" voice; reassuring only where the line is about safety.
+  slides.forEach((x) => { if (!x.mood) x.mood = /money back|refund|guarantee|pay nothing|safe/i.test(x.say || '') ? 'reassuring' : 'excited' })
   // The words-only scenes show the marketplace too: a moving row of real
   // listings (products, cars, lunch), a different run of them each time.
   // Each scene shows one kind only (goods, cars or food), never a mix; goods
@@ -2120,7 +2123,7 @@ export const sceneId = () => `s${Date.now().toString(36)}${(nextId++).toString(3
 export function videoParts(item, kind = 'product', link = '') {
   const base = videoScript(item, kind, link)
   if (kind === 'market') {
-    const photos = [...new Set([...(item.products || []), ...(item.cars || []), ...(item.lunch || [])])].slice(0, 20)
+    const photos = [...new Set([...(item.products || []), ...(item.cars || []), ...(item.food || []), ...(item.lunch || [])])].slice(0, 20)
     const blocks = base.slides.map((sc, i) => ({ id: `m${i}`, label: sc.line, scene: sc, photo: sc.photo }))
     blocks.push({ id: 'words', label: 'My own words', scene: { kicker: '', line: '', sub: '', say: '' } })
     const starter = base.slides.map((sc) => ({ id: sceneId(), photo: sc.photo || null, ...clean(sc) }))
@@ -2156,7 +2159,7 @@ export function videoParts(item, kind = 'product', link = '') {
   return { photos, blocks, starter, end: base.end, caption: base.caption, endSay: base.endSay }
 }
 
-const KEEP = ['feats', 'fgroup', 'lines', 'tiles', 'items', 'line2', 'punch', 'slot', 'ask', 'when', 'order', 'area', 'note', 'rows', 'photos', 'week', 'pkgs', 'next', 'demo', 'how', 'step', 'steps', 'fixed', 'mood', 'sfx']
+const KEEP = ['feats', 'fgroup', 'lines', 'tiles', 'items', 'line2', 'punch', 'slot', 'ask', 'when', 'order', 'area', 'note', 'rows', 'photos', 'week', 'pkgs', 'next', 'demo', 'how', 'step', 'steps', 'fixed', 'mood', 'sfx', 'dash', 'chips', 'kind', 'ticks']
 const clean = (sc) => ({ type: sc.type || '', kicker: sc.kicker || '', line: sc.line || '', sub: sc.sub || '', say: sc.say || '', ...Object.fromEntries(KEEP.filter((k) => sc[k] != null).map((k) => [k, sc[k]])) })
 
 // A new scene from a block, on a chosen photo.

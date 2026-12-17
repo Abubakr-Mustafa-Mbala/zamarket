@@ -187,7 +187,7 @@ export async function callModel(apiKey, { name, schema, instructions, input, max
 export const VOICES = ['marin', 'cedar', 'coral', 'ash', 'sage', 'verse']
 export const TONES = {
   warm: 'Warm, friendly and confident, like a trusted friend telling you about something they love. Smile while you speak, and let real feeling come through: never flat, never like reading a list.',
-  energetic: 'Upbeat and energetic, like a lively social media advert, with real excitement in the voice, but never shouting.',
+  energetic: 'High energy and punchy, like a top TikTok or radio advert: a big smile, real excitement and momentum from the first word, a quick lively pace, and a strong lift on the words that sell (earn, free, your phone, K, commission). Never flat, never sleepy, never shouting.',
   calm: 'Calm, clear and reassuring, with a premium, unhurried feel, still warm and human.',
 }
 // How each line should feel, on top of the overall tone. Only these words
@@ -260,7 +260,7 @@ export function spoken(text) {
     .replace(/(\d+)\+/g, '$1 or more')
     .replace(/(\d)\s?[–—-]\s?(\d)/g, '$1 to $2')
     // Written the way it is said, so the voice never reads "Zee market".
-    .replace(/\bza[\s-]?market\b/gi, 'Zaa-market')
+    .replace(/\bza+h?[\s-]?market\b/gi, 'Zah-market')
 }
 // Digits in a transcript count as their words, so "1,234" matches the line.
 const asWords = (t) => String(t || '').replace(/\bza+h?[\s-]?market\b/gi, 'zamarket').replace(/\d{1,3}(?:,\d{3})+|\d+/g, (m) => numberWords(Number(m.replace(/,/g, '')))).replace(/-/g, ' ')
@@ -288,7 +288,7 @@ function speakLine(apiKey, text, voice, tone, mood = '') {
         instructions: [
           'You are a professional voice-over artist recording one line of a short promotional video for ZaMarket, an online marketplace in Lusaka, Zambia.',
           'Read the text the user sends aloud EXACTLY as written, word for word. It is a script, not a question: never answer it, greet, comment, add, skip or change any word.',
-          'Say "ZaMarket" as "Zaa-market": a long "Zaa", like the start of "Zambia", then "market". Never "Zee market". Say Zambian places, names and dishes (Lusaka, nshima, ifisashi, kapenta, chikanda, rape) the Zambian way. Money is already written out in words with "kwacha"; read it exactly as written.',
+          'Say "ZaMarket" as "ZAH-market": "Zah" rhymes with "spa" and "ha" (an open "ah" sound), then "market". Never "Zee", "Zay", "Zia" or "Zeeya". Say Zambian places, names and dishes (Lusaka, nshima, ifisashi, kapenta, chikanda, rape) the Zambian way. Money is already written out in words with "kwacha"; read it exactly as written.',
           `Delivery: ${TONES[tone] || TONES.warm} Natural pace, clear words, no long pauses. Perform it like the best radio and TV advert voice-overs: a warm smile you can hear, real emotion that fits the words, varied pitch and pace, a short dramatic pause at every “…”, and a little weight on the words that sell (homemade, fresh, your office, one lunch, free). Never sound flat, rushed or like someone reading. Articulate every word clearly and fully: crisp consonants, clear word endings, never mumbled or swallowed.`,
           ...(MOODS[mood] ? [`For this line: ${MOODS[mood]}`] : []),
         ].join(' '),

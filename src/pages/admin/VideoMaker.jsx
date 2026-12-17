@@ -277,7 +277,11 @@ export default function VideoMaker({ affiliate = false }) {
   const [aiVoice, setAiVoice] = useState(() => { try { return localStorage.getItem('zm-video-ai-voice') || 'marin' } catch { return 'marin' } })
   const [aiTone, setAiTone] = useState(() => { try { return localStorage.getItem('zm-video-ai-tone') || 'warm' } catch { return 'warm' } })
   const pickVoice = (v) => { setAiVoice(v); try { localStorage.setItem('zm-video-ai-voice', v) } catch { /* ignore */ } }
-  const pickTone = (v) => { setAiTone(v); try { localStorage.setItem('zm-video-ai-tone', v) } catch { /* ignore */ } }
+  // ZaMarket's own videos (recruiting sellers and affiliates, shoppers) sound
+  // energetic by default; a tone picked for them is remembered for them only.
+  const toneKey = kind === 'market' ? 'zm-video-ai-tone-market' : 'zm-video-ai-tone'
+  useEffect(() => { try { setAiTone(localStorage.getItem(toneKey) || (kind === 'market' ? 'energetic' : 'warm')) } catch { /* ignore */ } }, [toneKey, kind])
+  const pickTone = (v) => { setAiTone(v); try { localStorage.setItem(toneKey, v) } catch { /* ignore */ } }
   const [hearing, setHearing] = useState(null)
   const chooseShort = (v) => { setShort(v); try { localStorage.setItem('zm-video-ad', v ? '1' : '0') } catch { /* ignore */ } }
   useEffect(() => { let m = null; try { m = localStorage.getItem(`zm-video-motion2-${kind}`) } catch { /* ignore */ } setMotionState(m || defaultMotion(kind)) }, [kind])
