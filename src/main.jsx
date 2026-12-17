@@ -23,7 +23,6 @@ import './dark-shop.css'
 import './questions.css'
 import './light-theme.css'
 import './home-rows.css'
-import './home-hero.css'
 import { installPhotoFallback } from './lib/img'
 
 // Clear out anything an older version of the site left behind in this browser.
