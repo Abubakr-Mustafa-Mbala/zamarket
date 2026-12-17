@@ -484,10 +484,10 @@ function ReferralPanel({ campaign, products }) {
         <>
           <div className="field-row">
             <Field label="Reward for each qualifying sale" hint="A flat amount, not a percentage.">
-              <Input type="number" min="1" value={reward} onChange={(e) => setReward(e.target.value)} />
+              <Input type="number" min="1" value={reward} onChange={setReward} />
             </Field>
             <Field label="Product they may promote" hint="Only products you approve here can earn.">
-              <Select value={pick} onChange={(e) => setPick(e.target.value)}>
+              <Select value={pick} onChange={setPick}>
                 <option value="">Choose a product…</option>
                 {products.filter((p) => p.status === 'published').map((p) => (
                   <option key={p.id} value={p.id}>{p.name} — {money(p.price, { whole: true })}</option>
@@ -659,7 +659,7 @@ function PrizeList({ campaign, products, onChange }) {
 
       <div className="field-row">
         <Field label="Add a prize">
-          <Select value={pick} onChange={(e) => setPick(e.target.value)}>
+          <Select value={pick} onChange={setPick}>
             <option value="">Choose a product…</option>
             {products.filter((x) => x.status === 'published').map((x) => (
               <option key={x.id} value={x.id}>{x.name} — {money(x.price, { whole: true })}</option>
@@ -667,7 +667,7 @@ function PrizeList({ campaign, products, onChange }) {
           </Select>
         </Field>
         <Field label="How many winners get it">
-          <Input type="number" min="1" value={count} onChange={(e) => setCount(e.target.value)} />
+          <Input type="number" min="1" value={count} onChange={setCount} />
         </Field>
         <button className="btn" disabled={busy} onClick={add}>Add</button>
       </div>

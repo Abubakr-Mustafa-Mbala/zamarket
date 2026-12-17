@@ -174,8 +174,8 @@ function Pay({ ask, onClose, onPaid }) {
     <Modal title="Mark as paid" onClose={onClose}>
       <div className="stack-sm">
         <p>{ask.text}</p>
-        <Field label="How did you send it?"><Select value={method} onChange={(e) => setMethod(e.target.value)}>{METHODS.map((m) => <option key={m}>{m}</option>)}</Select></Field>
-        <Field label="Transaction reference" hint="From the confirmation message. It goes on their payout statement."><Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="e.g. MP241215.1142.A1" /></Field>
+        <Field label="How did you send it?"><Select value={method} onChange={setMethod}>{METHODS.map((m) => <option key={m}>{m}</option>)}</Select></Field>
+        <Field label="Transaction reference" hint="From the confirmation message. It goes on their payout statement."><Input value={reference} onChange={setReference} placeholder="e.g. MP241215.1142.A1" /></Field>
         <p className="tiny muted">Paid items cannot be changed. A numbered statement is emailed to them as a PDF, with a copy to hello@zamarket.shop.</p>
         <div className="btn-row">
           <button className="btn" onClick={onClose}>Cancel</button>
