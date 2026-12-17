@@ -104,12 +104,22 @@ export default function VideoMaker({ affiliate = false }) {
     setItems(null); setPick(null)
     if (kind === 'market') {
       Promise.all([
-        supabase.from('public_products').select('images,offering_type,price,commission_type,commission_value').eq('status', 'published').order('created_at', { ascending: false }).limit(80),
+        supabase.from('public_products').select('name,images,category,vendor_id,offering_type,price,commission_type,commission_value').eq('status', 'published').order('created_at', { ascending: false }).limit(80),
         supabase.from('meal_deals').select('cover_url').eq('status', 'published'),
       ]).then(([{ data: ps }, { data: ds }]) => {
         const first = (list) => [...new Set((list || []).map((p) => (p.images || [])[0]).filter(Boolean))]
         const cars = first((ps || []).filter((p) => p.offering_type === 'vehicle')).slice(0, 8)
-        const products = first((ps || []).filter((p) => p.offering_type !== 'vehicle')).slice(0, 10)
+        // Goods and food apart (never mixed in one scene), and goods taken in
+        // turn from each seller, so no single seller fills the video.
+        const isFood = (p) => /food|cake|lunch|meal|snack|drink|bak/i.test(p.category || '')
+        const turnBySeller = (list) => {
+          const by = new Map(); for (const p of list) { const k = p.vendor_id || 'zm'; if (!by.has(k)) by.set(k, []); by.get(k).push(p) }
+          const lanes = [...by.values()]; const out = []
+          for (let i = 0; lanes.some((l) => l[i]); i += 1) for (const l of lanes) if (l[i]) out.push(l[i])
+          return out
+        }
+        const products = first(turnBySeller((ps || []).filter((p) => p.offering_type !== 'vehicle' && !isFood(p)))).slice(0, 10)
+        const food = first(turnBySeller((ps || []).filter((p) => p.offering_type !== 'vehicle' && isFood(p)))).slice(0, 6)
         const lunch = (ds || []).map((d) => d.cover_url).filter(Boolean).slice(0, 4)
         // What a sale typically pays an affiliate today (the middle value
         // across the shop's products), for the recruiting video's example.
@@ -117,7 +127,10 @@ export default function VideoMaker({ affiliate = false }) {
         const shopPays = (ps || []).filter((p) => p.offering_type !== 'vehicle').map(pays).filter((x) => x > 0).sort((a, b) => a - b)
         const typicalCommission = shopPays.length ? shopPays[Math.floor(shopPays.length / 2)] : 0
         const carCommission = (ps || []).some((p) => p.offering_type === 'vehicle' && pays(p) > 0)
-        setItems(MARKET_TOPICS.map(([topic, name, desc, url]) => ({ id: topic, slug: `zamarket-${topic}`, topic, name, desc, link: url, cars, products, lunch, typicalCommission, carCommission, images: [...products, ...cars, ...lunch].slice(0, 1) })))
+        // A real example for the affiliate video: the car that pays most today.
+        const best = (ps || []).filter((p) => p.offering_type === 'vehicle' && pays(p) > 0).sort((a, b) => pays(b) - pays(a))[0]
+        const carExample = best ? { name: best.name, pays: pays(best) } : null
+        setItems(MARKET_TOPICS.map(([topic, name, desc, url]) => ({ id: topic, slug: `zamarket-${topic}`, topic, name, desc, link: url, cars, products, food, lunch, typicalCommission, carCommission, carExample, images: [...products, ...cars, ...lunch].slice(0, 1) })))
       }, () => setItems([]))
       return
     }
@@ -258,7 +271,7 @@ export default function VideoMaker({ affiliate = false }) {
   const chooseStudio = (v) => { setStudio(v); try { localStorage.setItem('zm-video-studio', v ? '1' : '0') } catch { /* ignore */ } }
   // The ticking clock under the 12:30 opening: on unless you turn it off.
   // Sound effects are off unless you switch them on.
-  const [ticks, setTicks] = useState(() => { try { return localStorage.getItem('zm-video-sfx') === '1' } catch { return false } })
+  const [ticks, setTicks] = useState(() => { try { return localStorage.getItem('zm-video-sfx') !== '0' } catch { return true } })
   const chooseTicks = (v) => { setTicks(v); try { localStorage.setItem('zm-video-sfx', v ? '1' : '0') } catch { /* ignore */ } }
   // The AI voice: which voice and how it sounds, remembered on this phone.
   const [aiVoice, setAiVoice] = useState(() => { try { return localStorage.getItem('zm-video-ai-voice') || 'marin' } catch { return 'marin' } })

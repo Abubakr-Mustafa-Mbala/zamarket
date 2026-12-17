@@ -225,10 +225,14 @@ function marketScript(item, link) {
   // Designed scenes, not random photos with words: the shop's real photos are
   // used as moving texture (a wall, the shop on a phone, the three sections),
   // and the message is told in big, bold words in the ZaMarket colours.
+  // Food is never mixed in with clothes and other goods: goods, cars and
+  // food each get their own scenes. (item.products are the shop's goods,
+  // item.food its food and cakes; older callers sent everything as products.)
   const cars = item.cars || []; const products = item.products || []; const lunch = item.lunch || []
-  const pool = [...new Set([...products, ...cars, ...lunch])]
-  const wall = [...new Set([...products.slice(0, 6), ...cars.slice(0, 3), ...lunch.slice(0, 2), ...pool])].slice(0, 12)
-  const shop = [...new Set([...products, ...pool])].slice(0, 8)
+  const food = [...new Set([...(item.food || []), ...lunch])]
+  const pool = [...new Set([...products, ...cars, ...food])]
+  const wall = [...new Set([...products.slice(0, 8), ...cars.slice(0, 4), ...(products.length + cars.length >= 6 ? [] : food)])].slice(0, 12)
+  const shop = (products.length ? products : pool).slice(0, 8)
   const tiles = [products[0] && ['Shop', 'Products from local sellers', products[0]], cars[0] && ['Motors', 'Cars for sale · viewings arranged', cars[0]], lunch[0] && ['Weekly lunch', 'Homemade, to your office', lunch[0]]].filter(Boolean)
   const tileScene = (line, say) => ({ type: 'mcats', kicker: 'Everything in one place', line, tiles: tiles.map(([label, sub, photo]) => ({ label, sub, pi: tiles.findIndex((x) => x[2] === photo) })), photos: tiles.map((x) => x[2]), say })
   const slides = []
@@ -239,14 +243,18 @@ function marketScript(item, link) {
     // customers never see what one product pays), and says it is an example.
     const c = Math.max(5, Math.round((Number(item.typicalCommission) || 40) / 5) * 5)
     const k = (n) => `K${n.toLocaleString('en-ZM')}`
-    slides.push({ type: 'mwall', photos: wall, kicker: 'ZaMarket affiliates', lines: ['You share anyway.', 'Get paid for it.'], sub: 'Commission on every completed sale you bring', say: 'You already share things on WhatsApp every day. What if those shares paid you? Share products from ZaMarket, and earn a commission on every sale you bring in.' })
+    slides.push({ type: 'mwall', photos: wall, kicker: 'ZaMarket affiliates', lines: ['You share anyway.', 'Get paid for it.'], sub: 'Commission on every completed sale you bring', say: 'You already share things every day: on WhatsApp, Facebook, TikTok, or just by word of mouth. What if that paid you? Share products from ZaMarket, and earn a commission on every sale you bring in.' })
     slides.push({ type: 'mbig', kicker: 'What it costs you', lines: ['No shop.', 'No stock.', 'Nothing to join.'], say: 'No shop. No stock. Nothing to pay to join. If you have a phone, you can start.' })
     slides.push({ type: 'msteps', kicker: 'How you earn', line: 'Three steps', items: [['Share your link', 'On WhatsApp, Facebook, TikTok'], ['Someone buys', 'We deliver and handle the rest'], ['You earn', 'When the order is completed']], say: 'You share a product with your own link. Someone buys through it, and we deliver it. When the order is completed, the commission is yours.' })
     slides.push({ type: 'mbig', kicker: 'Do the maths', lines: [`1 sale: ${k(c)}`, `5 sales: ${k(c * 5)}`, `20 sales: ${k(c * 20)}`], sub: 'An example · each product pays differently', say: `Do the maths. Say a product pays you ${k(c)}. Five buyers through your link, that is ${k(c * 5)}. Twenty buyers, ${k(c * 20)}. Your dashboard shows what each product pays before you share it.` })
-    if (item.carCommission) slides.push({ type: 'mbig', kicker: 'Bigger sales', lines: ['Cars pay', 'bigger commission.'], sub: 'When a buyer you sent completes a deal', say: 'And cars pay a bigger commission, when a buyer you sent completes the deal.' })
+    // Cars: share one anywhere, the buyer is tracked through your link, and
+    // a real example from the cars listed today (rounded down).
+    const ex = item.carExample && Number(item.carExample.pays) >= 100 ? { name: String(item.carExample.name || '').replace(/\s+/g, ' ').trim(), pays: Math.floor(Number(item.carExample.pays) / 100) * 100 } : null
+    if (ex) slides.push({ type: 'mbig', row: 'cars', kicker: 'Cars pay more', lines: ['Share one car.', `Earn ${k(ex.pays)}.`], sub: `Example: ${ex.name.split(' ').slice(0, 3).join(' ')} · paid when the deal completes`, say: `Cars pay a bigger commission. Post a car in Facebook groups, on your Status, anywhere. When a buyer comes through your link, we know they came from you. For example, sharing this ${ex.name.split(' ').slice(0, 3).join(' ')} pays you about ${k(ex.pays)} when the deal completes.` })
+    else if (item.carCommission) slides.push({ type: 'mbig', row: 'cars', kicker: 'Bigger sales', lines: ['Cars pay', 'bigger commission.'], sub: 'When a buyer you sent completes a deal', say: 'And cars pay a bigger commission, when a buyer you sent completes the deal.' })
     // What you share: everything on ZaMarket (shop, cars, lunch) when there is
     // more than one section, so affiliates see the range; one scene either way.
-    if (tiles.length > 1) slides.push({ ...tileScene('Products, cars and lunch', `Something for everyone you know: ${tiles.map((x) => x[0] === 'Shop' ? 'products from local sellers' : x[0] === 'Motors' ? 'cars for sale' : 'weekly lunch to offices').join(', ')}.`), kicker: 'What you share' })
+    if (tiles.length > 1) slides.push({ ...tileScene('Products, cars and lunch', `Something for everyone you know: ${tiles.map((x) => x[0] === 'Shop' ? 'products from local sellers' : x[0] === 'Motors' ? 'cars for sale' : 'weekly lunch to offices').join(', ')}.${lunch.length ? ' Bring an office to lunch, and you earn on every lunch delivered, even when they book again.' : ''}`), kicker: 'What you share' })
     else slides.push({ type: 'mphone', photos: shop, kicker: 'What you share', line: 'Real products from local sellers', say: 'You share real products from real sellers in Lusaka, things people already buy every day.' })
     slides.push({ type: 'mbig', kicker: 'Never sold before?', lines: ['We train you.', 'In our academy.'], sub: 'Plus ready-made posters and captions', say: 'Never sold anything before? No problem. Once approved, we train you in our academy, and give you ready-made posters and captions to share.' })
     slides.push({ type: 'msteps', kicker: 'Start today', line: 'Three steps', items: [['Apply', 'About one minute, no sign-in'], ['Get trained', 'In the ZaMarket academy'], ['Share and earn', 'On completed sales']], say: 'Applying takes about a minute, and costs nothing. Get trained. Then share, and earn.' })
@@ -280,11 +288,19 @@ function marketScript(item, link) {
   }
   // The words-only scenes show the marketplace too: a moving row of real
   // listings (products, cars, lunch), a different run of them each time.
-  let run = 0
+  // Each scene shows one kind only (goods, cars or food), never a mix; goods
+  // most, food at most now and then. A scene can ask for its kind (row).
+  const groups = { goods: products, cars, food }
+  const order = ['goods', 'cars', 'goods', 'food'].filter((g) => groups[g].length)
+  const used = { goods: 0, cars: 0, food: 0 }
+  let turn = 0
   slides.forEach((x) => {
-    if ((x.type === 'mbig' || x.type === 'msteps') && !x.photos && pool.length) {
-      x.photos = Array.from({ length: Math.min(8, pool.length) }, (_, j) => pool[(run * 5 + j) % pool.length]); run += 1
+    if ((x.type === 'mbig' || x.type === 'msteps') && !x.photos && order.length) {
+      const g = x.row && groups[x.row]?.length ? x.row : order[turn++ % order.length]
+      const list = groups[g]
+      x.photos = Array.from({ length: Math.min(8, list.length) }, (_, j) => list[(used[g] * 4 + j) % list.length]); used[g] += 1
     }
+    delete x.row
   })
   const out = slides.map((x) => ({ kicker: '', line: (x.lines || []).join(' ') || '', sub: '', ...x, photo: x.photo || x.photos?.[0] || null }))
   return { slides: out, voice: [...out.map((x) => x.say), endSay].join(' '), caption, endSay, end }
@@ -588,6 +604,23 @@ function drawWall(ctx, s, imgs, local) {
   }
 }
 
+// No empty space: the same listings as a faint wall over the whole screen,
+// drifting slowly up, far behind the words (which stay bright and clear).
+function fadedWall(ctx, imgs, local) {
+  if (!imgs.length) return
+  const size = 330; const g = 18; const step = size + g
+  const drift = (local * 26) % step
+  ctx.save(); ctx.globalAlpha = 0.13 * ease(local / 0.4)
+  for (let row = -1; row * step < H + step; row += 1) {
+    for (let col = 0; col < 4; col += 1) {
+      const img = imgs[(row * 3 + col * 2 + 64) % imgs.length]
+      const x = col * step - 120 + (row % 2 ? step / 2 : 0); const y = row * step - drift
+      ctx.save(); roundRect(ctx, x, y, size, size, 22); ctx.clip(); fill(ctx, img, x, y, size, size); ctx.restore()
+    }
+  }
+  ctx.restore()
+}
+
 // A row of real listings gliding across the screen, like scrolling the shop:
 // photo cards with a price-bar and a title line, behind none of the words.
 function listingRow(ctx, imgs, y, h, local, dir) {
@@ -625,6 +658,7 @@ function drawBig(ctx, s, local, imgs = []) {
   const lx = W * (0.3 + 0.4 * Math.sin(local * 0.6)); const glow = ctx.createRadialGradient(lx, 760, 30, lx, 760, 640)
   glow.addColorStop(0, 'rgba(255,255,255,.04)'); glow.addColorStop(1, 'rgba(255,255,255,0)')
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H)
+  fadedWall(ctx, imgs, local)
   listingRow(ctx, imgs, 170, 430, local, -1)
   ctx.save(); ctx.globalAlpha = ease((local - 0.05) / 0.35); ctx.fillStyle = '#AEAEB2'; ctx.font = '800 42px Inter, Arial, sans-serif'; ctx.textAlign = 'left'
   ctx.fillText(String(s.kicker || '').toUpperCase(), 72, 660); ctx.restore()
@@ -707,6 +741,7 @@ function drawTiles(ctx, s, imgs, local) {
 // Three steps, ticked off one by one down a violet line.
 function drawSteps(ctx, s, local, imgs = []) {
   scene(ctx)
+  fadedWall(ctx, imgs, local)
   listingRow(ctx, imgs, 1490, 290, local, 1)
   heading(ctx, s, local, 330)
   const items = (s.items || []).slice(0, 3)
