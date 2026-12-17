@@ -337,6 +337,8 @@
 .shell .pr-photo { border: 1px solid #3a3a3a !important; background: #1c1c1c !important; }
 .shell .pr-photo span { background: rgba(28,28,28,0.8) !important; }
 .shell .pr-row-thumb { background: #1c1c1c !important; border: 1px solid #3a3a3a !important; }
+.shell .vx-card-seen { background: rgba(28,28,28,0.78) !important; }
+.shell .vx-find-tile { background: var(--vx-panel-2, rgba(255,255,255,0.08)) !important; border: 1.5px dashed rgba(72,72,72,0.55) !important; }
 .shell .studio-color-editor { background: linear-gradient(135deg,#242424,#242424) !important; border: 1px solid #3a3a3a !important; }
 .shell .studio-theme-choice { background: #242424 !important; color: #ebebeb !important; border: 1px solid #3a3a3a !important; }
 .shell .studio-theme-choice.selected { border-color: #484848 !important; background: #2c2c2c !important; box-shadow: 0 0 0 2px rgba(0,0,0,0.27058823529411763) !important; }
@@ -1074,6 +1076,10 @@ html[data-work="light"] .shell .pr-state.is-published { background: rgba(44,160,
 html[data-work="light"] .shell .pr-state.is-suspended, html[data-work="light"] .shell .pr-state.is-rejected { background: rgba(145,33,26,0.15) !important; color: #822217 !important; }
 html[data-work="light"] .shell .pr-photo { border: 1px solid #d9d8de !important; background: #fdfdfd !important; }
 html[data-work="light"] .shell .pr-photo span { background: rgba(253,253,253,0.8) !important; color: #141414 !important; }
+html[data-work="light"] .shell .vx-card-seen { background: rgba(250,250,250,0.78) !important; color: #141414 !important; }
+html[data-work="light"] .shell .vx-card-seen svg { color: #29a75e !important; }
+html[data-work="light"] .shell .vx-seen svg { color: #29a75e !important; }
+html[data-work="light"] .shell .vx-find-tile { background: var(--vx-panel-2, rgba(20,20,30,0.040)) !important; border: 1.5px dashed rgba(20,20,30,0.275) !important; }
 html[data-work="light"] .shell .studio-color-editor { background: linear-gradient(135deg,#e5e4e8,#eeeef0) !important; border: 1px solid #dbd8de !important; }
 html[data-work="light"] .shell .studio-color-editor strong { color: #141217 !important; }
 html[data-work="light"] .shell .studio-theme-choice { background: #e8e8eb !important; color: #141416 !important; border: 1px solid #dad8de !important; }

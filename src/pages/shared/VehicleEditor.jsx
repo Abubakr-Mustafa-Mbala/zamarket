@@ -323,6 +323,8 @@ export default function VehicleEditor() {
               <F label="Condition" optional wide><Choices options={CONDITIONS} value={v.condition} onChange={set('condition')} /></F>
               <F label="Papers" optional wide><Choices options={PAPERS} value={v.papers} onChange={set('papers')} /></F>
               <F label="Service history" optional wide><Choices options={SERVICE} value={v.service} onChange={set('service')} /></F>
+              {/* ZaMarket staff only: "Yes" puts a "Seen by ZaMarket" badge on the car. Only when someone from ZaMarket has looked at it in person. */}
+              {isStaff && <F label="Seen in person by ZaMarket" optional wide hint="Yes only if someone from ZaMarket has looked at this vehicle in person. Buyers see a “Seen by ZaMarket” badge."><Choices options={['Yes', 'No']} value={v.seen_by_zamarket} onChange={set('seen_by_zamarket')} /></F>}
               <F label="Known issues" optional wide hint="Being honest about small faults builds trust and saves wasted viewings.">
                 <textarea value={v.known_issues || ''} onChange={(e) => set('known_issues')(e.target.value)} placeholder="e.g. Small dent on the back bumper. Aircon needs a regas." />
               </F>

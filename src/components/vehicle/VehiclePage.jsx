@@ -15,6 +15,7 @@ import AffiliateTools, { PhotoSaver } from './AffiliateTools'
 import { VI, FACT_ICON } from './icons'
 import { vehicleOf, vehicleTitle, vehicleFacts, bodyGroup, QUICK_QUESTIONS, priceNote } from '../../lib/vehicle'
 import '../../motors.css'
+import '../../showroom.css'
 import { sized } from '../../lib/img'
 
 const photosOf = (p) => (Array.isArray(p?.images) ? p.images : []).filter((s) => typeof s === 'string' && /^https?:\/\//i.test(s))
@@ -25,6 +26,9 @@ function Gallery({ p, title }) {
   const photos = photosOf(p)
   const [i, setI] = useState(0)
   const [open, setOpen] = useState(false)
+  // A tall or square photo fills a square frame: no blurred bands at the sides.
+  const [fill, setFill] = useState(false)
+  const fit = (e) => { const { naturalWidth: w, naturalHeight: h } = e.currentTarget; const r = h ? w / h : 0; setFill(r >= 0.7 && r <= 1.45) }
   useEffect(() => { setI(0) }, [p.id])
   if (!photos.length) {
     return <div className="vx-gallery vx-gallery-empty">{VI.camera}<span>The seller's photos will appear here.</span></div>
@@ -34,7 +38,7 @@ function Gallery({ p, title }) {
     <div className="vx-gallery">
       <button type="button" className="vx-gallery-main" onClick={() => setOpen(true)} aria-label={`Open photo ${i + 1} of ${photos.length} full screen`}>
         <img className="vx-gallery-blur" src={sized(cur)} alt="" aria-hidden="true" />
-        <img className="vx-gallery-img" src={sized(cur, 'big')} alt={`${title}, photo ${i + 1} of ${photos.length}`} fetchPriority="high" />
+        <img className={`vx-gallery-img${fill ? ' fill' : ''}`} onLoad={fit} src={sized(cur, 'big')} alt={`${title}, photo ${i + 1} of ${photos.length}`} fetchPriority="high" />
         <span className="vx-gallery-count">{VI.camera}{i + 1} / {photos.length}</span>
         <span className="vx-gallery-zoom">Tap to zoom</span>
       </button>
@@ -96,11 +100,13 @@ export function VehicleView({ p, preview = false, onAsk, onRegister, contact, si
           <h1 className="vx-title">{title}</h1>
           {sub && <p className="vx-sub">{sub}</p>}
           <p className="vx-loc">{VI.pin}<span>{v.location || 'Location on enquiry'}</span><span className="dot" aria-hidden>•</span><span>{p.vendor_name || 'ZaMarket'}</span></p>
+          {v.seen_by_zamarket === 'Yes' && <p className="vx-seen">{VI.check}<span><b>Seen in person by ZaMarket.</b> We looked at it ourselves.</span></p>}
 
           <div className="vx-price-box">
             <span className="vx-price-label">Asking price</span>
             <strong className="vx-price">{money(p.price, { whole: true })}</strong>
             {priceNote(v) && <span className="vx-tag on">{priceNote(v)}</span>}
+            {v.papers && <span className="vx-price-papers">Papers: {v.papers}</span>}
           </div>
 
           {top.length > 0 && (

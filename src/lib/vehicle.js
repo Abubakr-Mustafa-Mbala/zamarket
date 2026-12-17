@@ -133,6 +133,8 @@ export function normaliseVehicle(v) {
     const val = key === 'known_issues' ? String(v?.[key] ?? '').trim() : clean(v?.[key])
     if (val) out[key] = val
   }
+  // Only 'Yes' when someone from ZaMarket has looked at the car in person.
+  if (v?.seen_by_zamarket === 'Yes' || v?.seen_by_zamarket === 'No') out.seen_by_zamarket = v.seen_by_zamarket
   out.features = [...new Set((v?.features || []).map(clean).filter(Boolean))]
   out.price_note = priceNote(v)
   out.negotiable = out.price_note !== ''

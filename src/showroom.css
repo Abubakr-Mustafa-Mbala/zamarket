@@ -1,0 +1,38 @@
+/* Showroom polish (17 Dec). Loaded after motors.css. */
+
+/* Computers: on the showroom and car pages the Ask button is a small round
+   button (still named for screen readers), so it never covers a card's
+   WhatsApp button. Hide (x) and come-back-after-refresh are unchanged. */
+@media (min-width: 761px) {
+  body:has(:is(.vx-showroom, .vx-page)) .ask-fab { width: 48px; height: 48px; padding: 0; justify-content: center; }
+  body:has(:is(.vx-showroom, .vx-page)) .ask-fab > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .vx-showroom { padding-bottom: 72px; }
+}
+
+/* Banner: up to four real cover photos side by side. */
+.vx-banner-car.vx-banner-strip, .shop .vx-banner-car.vx-banner-strip { display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; width: 56%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.6) 22%, #000 45%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.6) 22%, #000 45%); }
+.vx-banner-strip img, .shop .vx-banner-strip img { width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: none; mask-image: none; filter: none; }
+@media (max-width: 760px) { .vx-banner-car.vx-banner-strip, .shop .vx-banner-car.vx-banner-strip { width: 50%; } .vx-banner-strip img:nth-child(n + 3) { display: none; } }
+
+/* "Seen by ZaMarket": only on cars someone from ZaMarket has looked at. */
+.vx-card-seen { position: absolute; left: 12px; top: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 5px 8px; border-radius: 999px;
+  background: rgba(14,12,24,.78); color: #fff; font-size: .8rem; font-weight: 700; }
+.vx-card-seen svg { width: 15px; height: 15px; color: #58d68d; }
+.vx-seen { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: .92rem; color: var(--vx-muted); }
+.vx-seen b { color: var(--vx-text); }
+.vx-seen svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: #58d68d; }
+.vx-price-papers { flex-basis: 100%; font-size: .9rem; color: var(--vx-muted); }
+
+/* Tall or square photos fill a square frame: no blurred bands at the sides. */
+.vx-gallery-img.fill { object-fit: cover; }
+.vx-gallery-main:has(.vx-gallery-img.fill) { aspect-ratio: 1 / 1; }
+
+/* "Find my car" as the last tile of the grid when every car is shown. */
+.vx-find-tile { display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 100%; padding: 24px; border-radius: 18px;
+  background: var(--vx-panel-2, rgba(142,108,255,.08)); border: 1.5px dashed rgba(142,108,255,.55); color: var(--vx-text); text-decoration: none; }
+.vx-find-tile:hover { text-decoration: none; }
+.vx-find-tile b { font-size: 1.2rem; font-weight: 800; letter-spacing: -.01em; }
+.vx-find-tile > span:not(.vx-btn) { color: var(--vx-muted); font-size: .95rem; line-height: 1.45; }
+.vx-find-tile .vx-btn { align-self: flex-start; margin-top: 4px; }
+@media (max-width: 760px) { .vx-find-tile { min-height: 0; padding: 18px; } }

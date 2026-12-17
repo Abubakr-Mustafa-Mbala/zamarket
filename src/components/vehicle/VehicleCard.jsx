@@ -6,6 +6,7 @@ import { useVehicleContact, askOnWhatsApp, vehicleLink } from './contact'
 import { VI } from './icons'
 import { track } from '../../lib/traffic'
 import '../../motors.css'
+import '../../showroom.css'
 import { sized } from '../../lib/img'
 
 const photosOf = (p) => (Array.isArray(p?.images) ? p.images : []).filter((s) => typeof s === 'string' && /^https?:\/\//i.test(s))
@@ -51,6 +52,7 @@ export default function VehicleCard({ p, onAsk, compact = false }) {
             : <span className="vx-card-nophoto">{VI.camera}<em>Photos coming</em></span>}
           {photos.length > 0 && <span className="vx-card-count">{VI.camera}1/{photos.length}</span>}
           {sold && <span className="vx-card-sold">Sold</span>}
+          {!sold && v.seen_by_zamarket === 'Yes' && <span className="vx-card-seen">{VI.check}Seen by ZaMarket</span>}
         </span>
         <span className="vx-card-main">
           <span className="vx-card-title">{title}</span>

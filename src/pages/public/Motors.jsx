@@ -6,6 +6,7 @@ import { Loading } from '../../components/ui'
 import VehicleCard from '../../components/vehicle/VehicleCard'
 import { vehicleOf, bodyGroup, BODY_GROUPS, filterVehicles, sortVehicles, TRANSMISSIONS, FUELS } from '../../lib/vehicle'
 import '../../motors.css'
+import '../../showroom.css'
 import { sized } from '../../lib/img'
 
 const PRICE_STEPS = [50000, 100000, 150000, 200000, 300000, 500000, 800000]
@@ -68,8 +69,14 @@ export default function Motors() {
   const list = useMemo(() => sortVehicles(filterVehicles(cars, f), sort), [cars, params]) // eslint-disable-line react-hooks/exhaustive-deps
   const filtersOn = Boolean(f.make || f.maxPrice || f.transmission || f.fuel || f.minYear || f.q || f.group !== 'All')
   const [all, setAll] = useState(false)
-  const shown = filtersOn || all ? list : list.slice(0, 6)
-  const bannerPhoto = (cars || []).map((p) => (Array.isArray(p.images) ? p.images[0] : null)).find((u) => typeof u === 'string' && /^https?:\/\//i.test(u))
+  // A small showroom shows every car (no half-empty row behind "View all").
+  const shown = filtersOn || all || list.length <= 12 ? list : list.slice(0, 6)
+  const showingAll = !filtersOn && shown.length === list.length && list.length > 0
+  // The banner: up to four real cover photos side by side, not one blurry close-up.
+  const bannerPhotos = [...new Set((cars || []).map((p) => (Array.isArray(p.images) ? p.images[0] : null)).filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u)))].slice(0, 4)
+  // The line under the title names only the body types actually listed.
+  const kinds = groups.length ? groups : ['Cars']
+  const kindLine = `${kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} and ${kinds[kinds.length - 1]}` : kinds[0]} for sale in Zambia`
   const clearAll = () => { setParams(new URLSearchParams(), { replace: true }); setAll(false) }
 
   return (
@@ -77,11 +84,11 @@ export default function Motors() {
       <section className="vx-banner" aria-label="ZaMarket Motors">
         <div className="vx-banner-copy">
           <h1>ZaMarket Motors</h1>
-          <p>Cars, SUVs and pickups for sale in Zambia</p>
+          <p>{kindLine}</p>
         </div>
-        <div className="vx-banner-car" aria-hidden="true">
-          {bannerPhoto ? <img src={sized(bannerPhoto, 'big')} alt="" /> : BANNER_CAR}
-        </div>
+        {bannerPhotos.length
+          ? <div className="vx-banner-car vx-banner-strip" aria-hidden="true">{bannerPhotos.map((u) => <img key={u} src={sized(u)} alt="" />)}</div>
+          : <div className="vx-banner-car" aria-hidden="true">{BANNER_CAR}</div>}
       </section>
 
       {cars && cars.length > 0 && (
@@ -107,13 +114,24 @@ export default function Motors() {
           ) : (
             <section className="vx-list" aria-labelledby="vx-list-title">
               <div className="vx-list-head">
-                <h2 id="vx-list-title">{filtersOn ? `${list.length} vehicle${list.length === 1 ? '' : 's'}` : 'Featured vehicles'}</h2>
+                <h2 id="vx-list-title">{filtersOn ? `${list.length} vehicle${list.length === 1 ? '' : 's'}` : showingAll ? 'All vehicles' : 'Featured vehicles'}</h2>
                 {filtersOn
                   ? <button type="button" className="vx-viewall" onClick={clearAll}>Clear filters</button>
                   : list.length > shown.length && <button type="button" className="vx-viewall" onClick={() => setAll(true)}>View all {list.length}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
               </div>
               {shown.length
-                ? <div className="vx-grid">{shown.map((p) => <VehicleCard key={p.id} p={p} />)}</div>
+                ? (
+                  <div className="vx-grid">
+                    {shown.map((p) => <VehicleCard key={p.id} p={p} />)}
+                    {showingAll && (
+                      <Link className="vx-find-tile" to={findLink(f)}>
+                        <b>Not seeing the right car?</b>
+                        <span>Tell us the car you want and your budget. We tell you the moment a match is listed.</span>
+                        <span className="vx-btn primary">Find my car</span>
+                      </Link>
+                    )}
+                  </div>
+                )
                 : (
                   <div className="vx-empty">
                     <h2>No vehicles match</h2>
@@ -128,7 +146,7 @@ export default function Motors() {
         <nav className="lp-related" aria-label="Browse"><h2 className="small muted" style={{ margin: '16px 0 8px' }}>Browse</h2>
           <div className="sr-kinds">{browse.map((x) => <Link key={x.slug} className="lp-chip" to={`/cars/${x.slug}`}>{x.h1}</Link>)}</div></nav>
       )}
-      {cars !== null && !error && (
+      {cars !== null && !error && !showingAll && (
         <Link className="fm-ask" to={findLink(f)}>
           <span><b>{filtersOn && list.length === 0 ? 'Not listed yet? We can find it.' : 'Not seeing the right car?'}</b>
             <span>Tell us the car you want and your budget. We tell you the moment a match is listed.</span></span>
