@@ -123,3 +123,26 @@
 .of-g11 .of-body { display: flex; flex-direction: column; }
 .of-fill { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
 .of-table.tall { height: 100%; }
+/* The manager's desk (ManagerToday). */
+.mt-bar { fill: var(--src-1); }
+.mt-bar.hit { fill: var(--src-2); }
+.mt-bar.today { fill: var(--src-0); }
+.of-leg i.mt-key { width: 10px; height: 10px; border: 0; border-radius: 2px; background: var(--src-1); }
+.of-leg i.mt-key.hit { background: var(--src-2); }
+.mt-of { font-size: 0.95rem; color: var(--muted); font-weight: 600; }
+.of-mini span { display: block; color: var(--muted); font-size: 0.74rem; }
+.of-alert.soft { border-color: var(--line); background: var(--coal-2); color: var(--muted); margin-top: 12px; }
+.mt-payrow { display: flex; gap: 8px; margin-top: 12px; }
+.of-mini.mt-mini { margin-top: 0; margin-bottom: 12px; }
+.mt-sub { margin: 16px 0 4px; }
+.mt-drop { padding: 0; }
+.mt-drop-h { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 18px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mt-drop-t { flex: 1; min-width: 0; }
+.mt-drop-t b { display: block; font-weight: 600; }
+.mt-drop-t small { color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-drop-c { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.84rem; font-weight: 600; }
+.mt-drop.open .mt-drop-c svg { transform: rotate(180deg); }
+.mt-drop-b { border-top: 1px solid var(--line); }
+.mt-drop .of-ti { color: var(--ink); }
+.mt-note { margin: 8px 0 0; }
+.mt-welcome td { vertical-align: middle; }

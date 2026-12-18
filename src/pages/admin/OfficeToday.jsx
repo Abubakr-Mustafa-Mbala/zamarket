@@ -25,11 +25,11 @@ function pageName(path) {
   if (path.startsWith('/journal')) return 'Journal'
   return path.replace(/^\//, '').replace(/[-/]+/g, ' ').replace(/^./, (c) => c.toUpperCase())
 }
-const shortDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+export const shortDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 const pct = (a, b) => (b > 0 ? Math.round(((a - b) / b) * 100) : null)
-const n = (v) => Number(v) || 0
+export const n = (v) => Number(v) || 0
 
-function Spark({ values }) {
+export function Spark({ values }) {
   const w = 110; const h = 32; const m = Math.max(1, ...values)
   const pts = values.map((v, i) => `${(i * w) / Math.max(1, values.length - 1)},${h - 2 - (v / m) * (h - 4)}`).join(' ')
   return <svg className="of-spark" viewBox={`0 0 ${w} ${h}`} height={h} preserveAspectRatio="none" aria-hidden><polyline points={pts} /></svg>
@@ -69,7 +69,7 @@ function VisitorChart({ series, usual, W = 720, H = 330 }) {
 
 // The chart is drawn at the size of its box (so it fills the card beside a
 // tall neighbour, with no empty space and no stretched text).
-function ChartBox({ children }) {
+export function ChartBox({ children }) {
   const ref = useRef(null)
   const [size, setSize] = useState({ w: 720, h: 300 })
   useEffect(() => {
@@ -82,7 +82,7 @@ function ChartBox({ children }) {
   return <div ref={ref} className="of-chartbox">{children(size.w, size.h)}</div>
 }
 
-function SourceRing({ sources, total }) {
+export function SourceRing({ sources, total, label = 'visitors' }) {
   const r = 54; const c = 2 * Math.PI * r; let off = 0
   return (
     <svg viewBox="0 0 140 140" width="140" height="140" className="of-ring" aria-hidden>
@@ -94,7 +94,7 @@ function SourceRing({ sources, total }) {
         return el
       })}
       <text x="70" y="68" textAnchor="middle" className="of-ring-n">{total.toLocaleString()}</text>
-      <text x="70" y="86" textAnchor="middle" className="of-ring-l">visitors</text>
+      <text x="70" y="86" textAnchor="middle" className="of-ring-l">{label}</text>
     </svg>
   )
 }

@@ -107,7 +107,8 @@ const VENDOR_NAV = [
 // (spend, budgets, coupons, commissions) is not here: it stays with the founder.
 const MARKETING_NAV = [
   { group: 'Start' },
-  { to: '/admin/marketing/role', label: 'Your role' },
+  { to: '/admin', label: 'Today', end: true },
+  { to: '/admin/marketing/role', label: 'Your role and pay' },
   { to: '/admin/marketing', label: 'Overview', end: true },
   { group: 'Every day' },
   { to: '/admin/marketing/calls', label: 'Today\'s calls' },
@@ -140,7 +141,7 @@ const MARKETING_NAV = [
 
 // Where the manager may go. Anything else under /admin (orders, money,
 // stock, settings, the team) sends them back to their workspace.
-export const MARKETER_PATHS = /^\/admin\/(marketing(\/[a-z-]+)?|find-customers|affiliate-recruiting|products(\/[0-9a-f-]+\/page)?|vehicles(\/[a-z0-9-]+)?|studio|videos|traffic)\/?$/
+export const MARKETER_PATHS = /^\/admin(\/?$|\/(marketing(\/[a-z-]+)?|find-customers|affiliate-recruiting|products(\/[0-9a-f-]+\/page)?|vehicles(\/[a-z0-9-]+)?|studio|videos|traffic)\/?$)/
 
 const MOBILE_TABS = {
   marketing: [
@@ -289,7 +290,7 @@ export default function Shell({ kind }) {
   }, []).filter((g) => g.links.length)
 
   // The manager stays in their workspace: orders, money, stock, settings and the team are not theirs.
-  if (marketer && !MARKETER_PATHS.test(pathname)) return <Navigate to="/admin/marketing/inquiries" replace />
+  if (marketer && !MARKETER_PATHS.test(pathname)) return <Navigate to="/admin" replace />
 
   return (
     <div className="shell">

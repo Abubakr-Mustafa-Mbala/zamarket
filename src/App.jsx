@@ -34,6 +34,7 @@ const vendorPages = () => import('./pages/vendor/Vendor')
 
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
 const OfficeToday = lazy(() => import('./pages/admin/OfficeToday'))
+const ManagerToday = lazy(() => import('./pages/admin/ManagerToday'))
 const Traffic = lazy(() => import('./pages/admin/Traffic'))
 const VideoMaker = lazy(() => import('./pages/admin/VideoMaker'))
 const OrdersList = named(adminOrders, 'OrdersList')
@@ -141,7 +142,7 @@ function Guard({ roles, children }) {
 
 function StaffHome() {
   const { role } = useAuth()
-  return role === 'marketing' ? <Navigate to="/admin/marketing/inquiries" replace /> : <OfficeToday />
+  return role === 'marketing' ? <ManagerToday /> : <OfficeToday />
 }
 
 function Founder({ children }) {
