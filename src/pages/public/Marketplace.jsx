@@ -1,3 +1,4 @@
+import { homeFor } from '../../lib/homeFor'
 import { OfferingPage } from './Offering'
 import { useTheme } from '../../lib/theme'
 import PageLinks from '../../components/PageLinks'
@@ -619,7 +620,7 @@ export function PublicShell() {
     if (found) { rememberChannel(found); seenChannel.current = true }
   }, [sp])
   const showBar = count > 0 && !['/cart', '/checkout'].includes(pathname)
-  const home = role === 'reseller' ? '/sell' : role === 'vendor' ? '/vendor' : ['founder', 'ops', 'finance', 'delivery'].includes(role) ? '/admin' : '/account'
+  const home = homeFor(role)
   const go = (e) => {
     e.preventDefault()
     const params = new URLSearchParams()

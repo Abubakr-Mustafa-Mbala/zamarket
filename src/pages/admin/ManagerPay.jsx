@@ -55,7 +55,6 @@ function ManagerCard({ m, month, setMonth, reload }) {
         <div><h3>{m.name}</h3><p className="small muted">Marketing Manager · {m.ref} · {status}{m.agreed_at ? ` ${date(m.agreed_at)}` : ''} · starts {date(m.start_date)}{m.day_off ? ` · day off ${m.day_off}` : ''}</p></div>
         <div className="btn-row">
           {m.agreed_at && <button type="button" className="btn sm" onClick={() => get('employment', m.user_id)}>Agreement PDF</button>}
-          {m.status !== 'ended' && <button type="button" className="btn sm ghost" onClick={() => setEnding(true)}>End agreement</button>}
         </div>
       </div>
       {m.status === 'invited' ? (
@@ -99,6 +98,12 @@ function ManagerCard({ m, month, setMonth, reload }) {
             ))}</div>
           )}
         </>
+      )}
+      {m.status !== 'ended' && (
+        <details className="mp-danger"><summary>Ending the agreement</summary>
+          <p className="small muted">Only if the work is really ending. You will be asked to type their name to confirm.</p>
+          <button type="button" className="btn sm ghost" onClick={() => setEnding(true)}>End agreement…</button>
+        </details>
       )}
       {pay && <PayManager m={m} month={month} ask={pay} onClose={() => setPay(null)} onPaid={reload} />}
       {ending && <EndManager m={m} onClose={() => setEnding(false)} onDone={() => { setEnding(false); reload() }} />}
@@ -191,8 +196,13 @@ function MakeManager({ onClose, onDone }) {
 function EndManager({ m, onClose, onDone }) {
   const toast = useToast()
   const [reason, setReason] = useState('')
+  const [typed, setTyped] = useState('')
+  const [sure, setSure] = useState(false)
   const [busy, setBusy] = useState(false)
+  const first = String(m.name || '').trim().split(/\s+/)[0] || 'END'
+  const ok = sure && reason.trim().length >= 4 && typed.trim().toLowerCase() === first.toLowerCase()
   const go = async () => {
+    if (!ok) return
     setBusy(true)
     const { error } = await supabase.rpc('end_manager', { p_user: m.user_id, p_reason: reason })
     setBusy(false)
@@ -201,11 +211,14 @@ function EndManager({ m, onClose, onDone }) {
     onDone()
   }
   return (
-    <Modal title="End the agreement?" onClose={onClose}>
+    <Modal title={`End ${m.name}'s agreement?`} onClose={onClose}>
       <div className="stack-sm">
-        <p>{m.name}'s account goes back to a seller account. Salary to the last day worked and every share already earned stay owed, and still show here to pay.</p>
+        <p><b>This cannot be undone.</b> {m.name}'s account goes back to a seller account and the manager workspace closes for them. To bring them back later, you would send a new agreement for them to sign again.</p>
+        <p className="small muted">Salary to the last day worked and every share already earned stay owed, and still show here to pay.</p>
         <Field label="Reason" hint="Required. It is kept with the record."><textarea className="input" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
-        <div className="btn-row"><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn danger" disabled={busy || reason.trim().length < 4} onClick={go}>{busy ? 'Saving…' : 'End the agreement'}</button></div>
+        <Field label={`Type ${first} to confirm`}><Input value={typed} onChange={setTyped} placeholder={first} autoComplete="off" /></Field>
+        <label className="row small"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} /> I am sure the work is ending</label>
+        <div className="btn-row"><button type="button" className="btn primary" onClick={onClose}>Keep the agreement</button><button type="button" className="btn danger" disabled={busy || !ok} onClick={go}>{busy ? 'Ending…' : 'End the agreement'}</button></div>
       </div>
     </Modal>
   )

@@ -259,7 +259,7 @@ export function ResetPassword() {
 
 // Plain customer account page (no partner role yet)
 export function Account() {
-  const { profile, user, signOut, loading } = useAuth()
+  const { profile, user, signOut, loading, role } = useAuth()
   const toast = useToast()
   const [linking, setLinking] = useState(false)
   const googleConnected = user?.identities?.some((identity) => identity.provider === 'google')
@@ -271,6 +271,7 @@ export function Account() {
   }
   if (loading) return <Loading />
   if (!profile) return <Navigate to="/login" replace />
+  if (homeFor(role) !== '/account') return <Navigate to={homeFor(role)} replace />
   return (
     <div className="stack" style={{ maxWidth: 520 }}>
       <h1>Hi {profile.full_name || 'there'}</h1>

@@ -520,3 +520,5 @@ html[data-theme="light"] .shell .workspace-mark.logo path:first-child { fill: #0
 .mp-person span { color: var(--muted); font-size: 0.8rem; }
 @media (max-width: 760px) { .mp-grid { grid-template-columns: 1fr; } }
 .mp-all { align-self: flex-start; justify-self: start; }
+.mp-danger { border-top: 1px solid var(--line); padding-top: 8px; }
+.mp-danger summary { cursor: pointer; color: var(--muted); font-size: 0.84rem; }
