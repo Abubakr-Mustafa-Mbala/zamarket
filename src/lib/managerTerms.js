@@ -80,6 +80,11 @@ export function managerSections(e = {}, r = MANAGER_DEFAULTS) {
       'Keep ZaMarket\'s information private, now and after you leave: seller prices, ZaMarket\'s fees, commissions, sales figures, and people\'s phone numbers.',
       'ZaMarket\'s pages, accounts, content and contacts stay with ZaMarket. When the work ends, hand back every login.',
     ] },
+    { title: 'Changes to this agreement', items: [
+      'This is how we start. As ZaMarket grows, ZaMarket may change, add to or remove parts of this agreement, including the work, the pay and the shares.',
+      'You will be told in writing at least 7 days before a change starts. A change counts only from that date: it never touches salary, allowance or shares already earned.',
+      'If you do not accept a change, either of us can end the agreement as below, and you are paid everything earned up to then.',
+    ] },
     { title: 'If the work ends', items: [
       'Either of us can end this agreement at any time by telling the other in writing. Where possible, give 7 days so the work and logins can be handed over.',
       'When the work ends you are paid your salary to the last day worked, any leave owed and every share already earned. Your seller account stays as it is.',
@@ -96,14 +101,12 @@ export const MANAGER_TICKS = [
   'I will keep ZaMarket\'s information private',
   'I will keep every video free of music and never use the Quran in adverts',
   'I will follow the halal rules and report every new order',
+  'I understand this agreement may change, and that I will be told in writing first',
 ]
 
 // A one-look summary of the work, printed after the signatures.
 export const MANAGER_GLANCE = [
-  { label: 'Every working day', lines: ['Check new orders morning, afternoon and evening', 'Reply to messages and comments the same day', 'Post on the pages (videos, cars, products)', 'Call or message everyone due in your workspace', 'Answer shoppers\' questions on the site'] },
+  { label: 'Every working day', lines: ['Check new orders morning, afternoon and evening', 'Reply to messages and comments the same day', 'Post on the pages (videos, cars, products)', 'Contact everyone due in your workspace', 'Answer shoppers\' questions on the site'] },
   { label: 'Every week', lines: ['Welcome and help new affiliates and sellers', 'Check listings, photos and the front page', 'Send Abubakr the weekly update', 'Plan next week\'s content'] },
-  { label: 'Pay and help', lines: ['Salary: 5th of each month', 'Data allowance: as agreed above', 'Shares: ask any time in your workspace', 'Questions: WhatsApp 096 189 0260'] },
-  { label: 'Your workspace', lines: ['zamarket.shop/admin, then Today', 'Everything due today is on that page', 'Switch to your store from the account menu'] },
-  { label: 'Making content', lines: ['Video Maker for videos', 'Creative Studio for posters', 'Content plan for what to post'] },
-  { label: 'Rules to remember', lines: ['No music; nasheed only without instruments', 'No Quran in adverts', 'Prices and discounts: Abubakr only'] },
+  { label: 'Remember', lines: ['No music; nasheed only without instruments', 'No Quran in adverts', 'Prices and discounts: Abubakr only', 'Pay: 5th of each month', 'Questions: WhatsApp 096 189 0260'] },
 ]
