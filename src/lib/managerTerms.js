@@ -38,7 +38,7 @@ export function managerRates(r = MANAGER_DEFAULTS) {
 
 // e: { day_off, data_allowance, allowance_weekly }
 export function managerSections(e = {}, r = MANAGER_DEFAULTS) {
-  const off = e.day_off || 'Sunday'
+  const off = e.day_off
   return [
     { title: 'Your work', items: [
       'Social pages: run ZaMarket\'s Facebook, Instagram, TikTok and WhatsApp (Status and the business number). Post every working day, and reply to comments and messages the same day.',
@@ -54,7 +54,7 @@ export function managerSections(e = {}, r = MANAGER_DEFAULTS) {
     ] },
     { title: 'How you work', items: [
       'The work is remote and has no fixed hours. Plan your own day, but check your workspace morning, afternoon and evening, so that messages, orders and follow-ups are handled every working day.',
-      'Your day off each week is ' + off + ', as you chose when signing. It can be changed later if we both agree.',
+      (off ? 'Your day off each week is ' + off + ', as you chose when signing.' : 'Your day off each week is the day you choose when signing.') + ' It can be changed later if we both agree.',
       'You get paid leave, sick leave and public holidays as Zambian law provides. Tell Abubakr at least a week before taking leave, except when you are ill.',
     ] },
     { title: 'Videos and adverts', items: [

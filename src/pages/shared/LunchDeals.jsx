@@ -554,7 +554,21 @@ function Bookings({ deals }) {
   const [pay, setPay] = useState({ method: 'mtn_money', reference: '' })
   const [reload, setReload] = useState(0)
   useEffect(() => {
-    supabase.from('meal_plans').select('*').order('created_at', { ascending: false }).limit(200).then(({ data }) => setPlans(data || []))
+    supabase.from('meal_plans').select('*').order('created_at', { ascending: false }).limit(200).then(async ({ data }) => {
+      const list = data || []
+      // How far each booking has got: lunches delivered and lunches left.
+      const ids = list.map((p) => p.id)
+      const days = {}
+      if (ids.length) {
+        const { data: ords } = await supabase.from('orders').select('meal_plan_id,status').in('meal_plan_id', ids)
+        for (const o of ords || []) {
+          const d = days[o.meal_plan_id] || (days[o.meal_plan_id] = { done: 0, left: 0 })
+          if (['delivered', 'completed'].includes(o.status)) d.done += 1
+          else if (!['cancelled', 'refunded', 'returned', 'fraud_review', 'failed_delivery'].includes(o.status)) d.left += 1
+        }
+      }
+      setPlans(list.map((p) => ({ ...p, progress: days[p.id] || { done: 0, left: 0 } })))
+    })
   }, [reload])
   const titles = useMemo(() => Object.fromEntries(deals.map((d) => [d.id, d.title])), [deals])
   const list = (plans || []).filter((p) => show === 'all' || p.status === show || (show === 'awaiting_payment' && p.status === 'first_paid'))
@@ -578,6 +592,12 @@ function Bookings({ deals }) {
       {plans === null ? <Loading /> : list.length === 0 ? <p className="ln-muted">Nothing here.</p> : list.map((p) => (
         <div key={p.id} className="ln-plan">
           <div className="ln-plan-top"><strong>LP{p.plan_number} · {p.customer_name}</strong><span className={`ln-pill ${p.status === 'paid' ? '' : 'wait'}`}>{{ paid: 'Paid', cancelled: 'Cancelled', first_paid: 'First lunch paid', trial_ended: 'Stopped after first lunch' }[p.status] || 'Awaiting payment'}</span></div>
+          {(p.progress.done + p.progress.left) > 0 && (
+            <div className="ln-progress" aria-label={`${p.progress.done} delivered, ${p.progress.left} left`}>
+              <i style={{ width: `${(p.progress.done / (p.progress.done + p.progress.left)) * 100}%` }} />
+              <span><b>{p.progress.done}</b> of {p.progress.done + p.progress.left} delivered · <b>{p.progress.left}</b> left</span>
+            </div>
+          )}
           <span>{p.lunches} lunch{p.lunches === 1 ? '' : 'es'} · {money(p.total, { whole: true })} · {{ trial: 'Trial', week: 'Own lunches', team: 'Team' }[p.kind]} · {titles[p.deal_id] || ''}</span>
           {p.request && <span className="ln-request"><b>Request:</b> {p.request} <em>Confirm with the customer and the kitchen.</em></span>}
           <small className="ln-muted"><a className="ln-link" href={`tel:${p.customer_phone}`}>{p.customer_phone}</a> · {p.place === 'home' ? 'Home: ' : ''}{p.workplace}{p.landmark ? ` (near ${p.landmark})` : ''} · {p.delivery_window}{p.payment_method ? ` · pays by ${METHOD[p.payment_method]}` : ''}{p.referral_code ? ` · via ${p.referral_code}` : ''}</small>

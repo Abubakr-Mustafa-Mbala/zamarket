@@ -42,6 +42,13 @@ export function AuthProvider({ children }) {
     }
     setExpired(false)
     setProfile(data || null)
+    if (data && data.role === 'marketing') {
+      // The Marketing Manager may also run their own store: keep it at hand
+      // so they can switch between the two workspaces.
+      const { data: rows } = await supabase.from('vendors').select('*').eq('user_id', userId).order('created_at')
+      const store = (rows || []).find((x) => x.status === 'approved') || (rows || [])[0] || null
+      if (store) setProfile({ ...data, store })
+    }
     if (data && ['vendor', 'reseller'].includes(data.role)) {
       const table = data.role === 'vendor' ? 'vendors' : 'resellers'
       // The approved row first, so an old duplicate can never lock someone out.
@@ -93,7 +100,11 @@ export function AuthProvider({ children }) {
   const signOut = () => supabase.auth.signOut()
   const refresh = () => Promise.all([loadProfile(session?.user?.id), loadSettings()])
 
-  const role = profile?.role || null
+  // A manager with a store works in one of two workspaces at a time.
+  const [asStore, setAsStoreState] = useState(() => localStorage.getItem('zm-as-store') === '1')
+  const hasStore = profile?.role === 'marketing' && !!profile?.store
+  const setAsStore = (on) => { try { localStorage.setItem('zm-as-store', on ? '1' : '0') } catch { /* private mode */ } setAsStoreState(!!on) }
+  const role = hasStore && asStore ? 'vendor' : (profile?.role || null)
   const isStaff = ['founder', 'ops', 'finance', 'delivery'].includes(role)
   const isFounder = role === 'founder'
   // The marketing manager: runs marketing, never sees money going out
@@ -149,7 +160,7 @@ export function AuthProvider({ children }) {
     // One workspace, no Simple/Advanced switch: ZaMarket staff (not the
     // marketing manager) always see the full tools; the rarely used ones sit
     // under "More tools" in the menu.
-    <Ctx.Provider value={{ session, user: session?.user || null, profile, role, isStaff, isFounder, isMarketer, seesMoney, settings, loading, advanced: (isStaff && !isMarketer) || advanced, setAdvanced, signOut, refresh, expired }}>
+    <Ctx.Provider value={{ session, user: session?.user || null, profile: hasStore && asStore ? { ...profile, partner: profile.store } : profile, role, hasStore, asStore: hasStore && asStore, setAsStore, isStaff, isFounder, isMarketer, seesMoney, settings, loading, advanced: (isStaff && !isMarketer) || advanced, setAdvanced, signOut, refresh, expired }}>
       {needsCode ? <CodeScreen onDone={codeDone} onSignOut={signOut} /> : children}
     </Ctx.Provider>
   )

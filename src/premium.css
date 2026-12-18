@@ -506,3 +506,17 @@ html[data-theme="light"] .shell .workspace-mark.logo path:first-child { fill: #0
 .shell .more-tools { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
 .shell .more-tools-toggle { display: flex; justify-content: space-between; width: 100%; background: none; border: 0; color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
 .shell .more-tools-toggle:hover { background: var(--coal-2); color: var(--ink); }
+/* Manager with a store: switch between the two workspaces. */
+.shell .ws-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; padding: 2px; gap: 2px; }
+.shell .ws-switch button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 0.82rem; font-weight: 600; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+.shell .ws-switch button.on { background: var(--coal-2); color: var(--ink); }
+/* Money → Marketing Manager */
+.mp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mp-box { display: grid; gap: 6px; align-content: start; background: var(--coal-2, rgba(127,127,127,.08)); border-radius: 10px; padding: 12px; }
+.mp-box small, .mp-box span { color: var(--muted); font-size: 0.78rem; }
+.mp-box b { font-size: 1.2rem; }
+.mp-details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.mp-person { display: grid; gap: 2px; text-align: left; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.mp-person span { color: var(--muted); font-size: 0.8rem; }
+@media (max-width: 760px) { .mp-grid { grid-template-columns: 1fr; } }
+.mp-all { align-self: flex-start; justify-self: start; }

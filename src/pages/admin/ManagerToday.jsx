@@ -5,7 +5,7 @@ import { useData } from '../../lib/useData'
 import { useAuth } from '../../lib/auth'
 import { money } from '../../lib/format'
 import { waNumber } from '../../lib/phone'
-import { Loading } from '../../components/ui'
+import { Loading, useToast } from '../../components/ui'
 import { SourceRing, Spark, n, shortDay } from './OfficeToday'
 import '../../office.css'
 
@@ -25,6 +25,7 @@ const ago = (t) => {
 
 export default function ManagerToday() {
   const { profile } = useAuth()
+  const toast = useToast()
   const [asked, setAsked] = useState(false)
   const [open, setOpen] = useState(false)
   const { data: o, error, loading, reload } = useData(async () => {
@@ -34,6 +35,7 @@ export default function ManagerToday() {
   }, [])
 
   if (loading && !o) return <Loading shape="page" />
+  if (!error && o?.status !== 'active') return <div className="card stack-sm"><strong>{o?.status === 'ended' ? 'Your Marketing Manager agreement has ended.' : 'Your workspace is being set up.'}</strong><p className="small muted">{o?.status === 'ended' ? 'JazakAllahu khairan for your work. Your earlier pay statements stay in Your role and pay.' : 'Abubakr will send your work agreement shortly.'}</p></div>
   if (error) return <div className="card stack-sm" role="alert"><strong>Your desk could not load.</strong><p className="small muted">{error}</p><button type="button" className="btn sm" onClick={reload}>Try again</button></div>
 
   const firstName = (profile?.full_name || '').split(' ')[0]
@@ -49,6 +51,13 @@ export default function ManagerToday() {
   const shares = pay.lines || []
   const posts = o.posts || []
   const welcome = o.welcome || []
+  const welcomed = (w) => { if (!w.welcomed) supabase.rpc('manager_mark_welcomed', { p_kind: w.kind, p_id: w.id }).then(() => setTimeout(reload, 1500), () => {}) }
+  const askShares = async () => {
+    const { data, error: e } = await supabase.rpc('manager_request_shares')
+    if (e) return toast(e.message, true)
+    setAsked(true); toast(`Asked for ${money(data.total)}. Abubakr has been told.`); reload()
+  }
+  const VIA = { direct: 'Our marketing', affiliate: 'Via affiliate', car_direct: 'Car, our marketing', car_affiliate: 'Car, via affiliate', refund: 'Refunded sale' }
   const call = (p) => `tel:${String(p || '').replace(/\s/g, '')}`
   const wa = (p, name, text) => `https://wa.me/${waNumber(p)}?text=${encodeURIComponent(text || `Hi ${String(name || '').split(' ')[0]}, this is ZaMarket.`)}`
 
@@ -112,8 +121,9 @@ export default function ManagerToday() {
           <header><h3>Also today</h3></header>
           <div className="of-body">
             <Link className="of-task" to="/admin/marketing/questions"><span className="of-ti">Q</span><div><b>Questions from shoppers</b><small>{n(o.questions) ? `${n(o.questions)} without an answer` : 'Every question answered'}</small></div><span className={n(o.questions) ? 'of-chip wait' : 'of-chip ok'}>{n(o.questions) || 'Clear'}</span></Link>
-            <Link className="of-task" to="/admin/marketing/today"><span className="of-ti">T</span><div><b>Today's tasks</b><small>{n(o.tasks_done)} of {n(o.tasks)} done</small></div><span className={n(o.tasks_done) >= n(o.tasks) ? 'of-chip ok' : 'of-chip wait'}>{n(o.tasks_done) >= n(o.tasks) ? 'Done' : `${n(o.tasks) - n(o.tasks_done)} left`}</span></Link>
-            <Link className="of-task" to="/admin/marketing/car-posts"><span className="of-ti">C</span><div><b>Car posts</b><small>{n(o.cars_to_post) ? `${n(o.cars_to_post)} car${n(o.cars_to_post) === 1 ? '' : 's'} not posted this week` : 'Every car posted this week'}</small></div><span className={n(o.cars_to_post) ? 'of-chip wait' : 'of-chip ok'}>{n(o.cars_to_post) ? 'To post' : 'Done'}</span></Link>
+            <Link className="of-task" to="/admin/marketing/partners"><span className="of-ti">A</span><div><b>Applications to contact</b><small>{n(o.applications) ? `${n(o.applications)} ${n(o.applications) === 1 ? 'person wants' : 'people want'} to join` : 'Everyone has been contacted'}</small></div><span className={n(o.applications) ? 'of-chip wait' : 'of-chip ok'}>{n(o.applications) || 'Clear'}</span></Link>
+            <Link className="of-task" to="/admin/marketing/wanted"><span className="of-ti">R</span><div><b>New buyer requests</b><small>{n(o.unseen_requests) ? `${n(o.unseen_requests)} not opened yet` : 'All opened'}</small></div><span className={n(o.unseen_requests) ? 'of-chip wait' : 'of-chip ok'}>{n(o.unseen_requests) || 'Clear'}</span></Link>
+            <Link className="of-task" to="/admin/videos"><span className="of-ti">V</span><div><b>Post today</b><small>A video, a car or a product. No music; nasheed only without instruments.</small></div><span className="of-chip ok">Video maker</span></Link>
           </div>
         </section>
       </div>
@@ -130,7 +140,7 @@ export default function ManagerToday() {
                     <td className="muted">{ago(w.joined)}</td>
                     <td><span className={w.welcomed ? 'of-chip ok' : 'of-chip wait'}>{w.welcomed ? 'Done' : 'Not yet'}</span></td>
                     <td><span className={w.first ? 'of-chip ok' : 'of-chip wait'}>{w.first ? (w.kind === 'seller' ? 'Listed' : 'Shared') : (w.kind === 'seller' ? 'No listing yet' : 'No share yet')}</span></td>
-                    <td className="num"><a className="btn sm" href={wa(w.phone, w.name, w.welcomed ? undefined : `Assalamu alaikum ${String(w.name).split(' ')[0]}, welcome to ZaMarket! I'm ${firstName}, I look after our ${w.kind === 'seller' ? 'sellers' : 'affiliates'}. Can I show you how to get started?`)} target="_blank" rel="noreferrer">WhatsApp</a></td>
+                    <td className="num"><a className="btn sm" onClick={() => welcomed(w)} href={wa(w.phone, w.name, w.welcomed ? undefined : `Assalamu alaikum ${String(w.name).split(' ')[0]}, welcome to ZaMarket! I'm ${firstName}, I look after our ${w.kind === 'seller' ? 'sellers' : 'affiliates'}. Can I show you how to get started?`)} target="_blank" rel="noreferrer">WhatsApp</a></td>
                   </tr>
                 ))}</tbody></table>
             ) : <p className="small muted">New affiliates and sellers appear here when they join, so you can welcome them and help with their first step.</p>}
@@ -151,20 +161,20 @@ export default function ManagerToday() {
 
       <div className="of-g11">
         <section className="of-card">
-          <header><h3>Your pay, {new Date().toLocaleDateString('en-GB', { month: 'long' })}</h3><span>Paid on the 5th of next month</span></header>
+          <header><h3>Your pay, {new Date().toLocaleDateString('en-GB', { month: 'long' })}</h3><span>Salary paid on the {n(pay.pay_day) || 5}th of next month</span></header>
           <div className="of-body">
             <div className="of-fill">
               <div className="of-mini mt-mini">
                 <div><small>Salary</small><b>{money(pay.salary)}</b><span>fixed</span></div>
                 <div><small>From sales</small><b>{money(pay.earned)}</b><span>{shares.length} sale{shares.length === 1 ? '' : 's'}</span></div>
-                <div><small>Ready to ask for</small><b>{money(pay.ready)}</b><span>{money(pay.waiting)} waiting on delivery</span></div>
+                <div><small>{n(pay.requested) ? 'Asked for' : 'Ready to ask for'}</small><b>{money(n(pay.ready) + n(pay.requested))}</b><span>{money(pay.waiting)} waiting on delivery</span></div>
               </div>
               <table className="of-table clip"><thead><tr><th>Sale</th><th>How it came</th><th className="num">Your share</th><th /></tr></thead>
-                <tbody>{shares.map((l) => (
-                  <tr key={l.id}><td>{l.item}</td><td className="muted">{l.via}</td><td className="num">{money(l.amount)}</td><td className="num"><span className={l.ready ? 'of-chip ok' : 'of-chip wait'}>{l.ready ? 'Ready' : 'Waiting'}</span></td></tr>
+                <tbody>{!shares.length && <tr><td colSpan={4} className="muted">Your shares appear here once a sale is delivered.</td></tr>}{shares.map((l) => (
+                  <tr key={l.id}><td>{l.item}</td><td className="muted">{VIA[l.via] || l.via}{l.pct ? ` (${n(l.pct)}%)` : ''}</td><td className="num">{money(l.amount)}</td><td className="num"><span className={['ready', 'paid'].includes(l.status) ? 'of-chip ok' : 'of-chip wait'}>{{ ready: 'Ready', requested: 'Asked', paid: 'Paid', waiting: 'Waiting' }[l.status] || l.status}</span></td></tr>
                 ))}</tbody></table>
               <div className="mt-payrow">
-                <button type="button" className="btn sm primary" disabled={!n(pay.ready) || asked} onClick={() => setAsked(true)}>{asked ? 'Asked, Abubakr will send it' : `Ask for ${money(pay.ready)} now`}</button>
+                <button type="button" className="btn sm primary" disabled={!n(pay.ready) || asked} onClick={askShares}>{n(pay.requested) && !n(pay.ready) ? 'Asked, Abubakr will send it' : `Ask for ${money(pay.ready)} now`}</button>
                 <Link className="btn sm" to="/admin/marketing/role">My agreement</Link>
               </div>
             </div>
@@ -173,11 +183,11 @@ export default function ManagerToday() {
         <section className="of-card">
           <header><h3>Your posts</h3><span>Last 30 days</span></header>
           <div className="of-body">
-            <div className="of-fill"><table className="of-table clip tall"><thead><tr><th>Post</th><th className="num">Views</th><th className="num">Likes</th><th className="num">Shares</th><th className="num">Contacts</th></tr></thead>
-              <tbody>{posts.map((p) => (
-                <tr key={p.id}><td><span className="muted">{p.platform}, {shortDay(p.date)}</span><br />{p.text}</td><td className="num">{n(p.views).toLocaleString()}</td><td className="num">{p.likes}</td><td className="num">{p.shares}</td><td className="num">{p.enquiries ?? '–'}</td></tr>
+            <div className="of-fill"><table className="of-table clip tall"><thead><tr><th>Post</th><th className="num">Views</th><th className="num">Likes</th><th className="num">Shares</th><th className="num">Comments</th></tr></thead>
+              <tbody>{!posts.length && <tr><td colSpan={5} className="muted">No posts in the last 30 days yet.</td></tr>}{posts.map((p) => (
+                <tr key={p.id}><td><span className="muted">{p.platform}, {shortDay(p.date)}</span><br />{p.text}</td><td className="num">{n(p.views).toLocaleString()}</td><td className="num">{p.likes}</td><td className="num">{p.shares}</td><td className="num">{p.comments}</td></tr>
               ))}</tbody></table></div>
-            <p className="small muted">Contacts are people who reached us from that post. Make more of what brings contacts, not only views.</p>
+            <p className="small muted">Make more of what gets comments and shares, not only views. Posts appear here once the pages are synced.</p>
           </div>
         </section>
       </div>

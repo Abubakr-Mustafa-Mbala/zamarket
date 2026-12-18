@@ -146,3 +146,27 @@
 .mt-drop .of-ti { color: var(--ink); }
 .mt-note { margin: 8px 0 0; }
 .mt-welcome td { vertical-align: middle; }
+/* The manager's signing page (ManagerSign). */
+.ms { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.ms-doc .of-body { padding: 26px 30px; }
+.ms-bis { display: block; width: min(320px, 80%); margin: 4px auto 14px; filter: invert(1) brightness(0.92); }
+:root[data-work='light'] .ms-bis { filter: none; }
+.ms-title { text-align: center; font-size: 1.35rem; margin: 0; }
+.ms-sub { text-align: center; color: var(--muted); margin: 2px 0 18px; }
+.ms-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
+.ms-boxes > div { background: var(--coal-2); border-radius: 9px; padding: 10px 12px; }
+.ms-boxes small, .ms-boxes span { display: block; color: var(--muted); font-size: 0.76rem; }
+.ms-boxes b { display: block; font-size: 1.02rem; }
+.ms-doc h2, .ms-title { font-family: inherit; letter-spacing: 0; }
+.ms-doc h2 { font-size: 1rem; margin: 20px 0 8px; }
+.ms-list { margin: 0; padding-left: 22px; display: grid; gap: 6px; line-height: 1.5; }
+.ms-closing { margin: 22px 0 0; padding: 4px 0 4px 14px; border-left: 3px solid var(--line); font-size: 1rem; line-height: 1.55; }
+.ms-closing span { display: block; color: var(--muted); font-size: 0.82rem; margin-top: 6px; }
+.ms-sign { position: sticky; top: 76px; }
+.ms-field { display: grid; gap: 6px; margin-bottom: 14px; font-weight: 600; font-size: 0.86rem; }
+.ms-ticks { display: grid; gap: 8px; margin-bottom: 14px; }
+.ms-ticks label { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; font-size: 0.86rem; cursor: pointer; }
+.ms-ticks label.on { border-color: var(--ok); background: var(--ok-soft); }
+.ms-ticks input { margin-top: 3px; }
+.ms-go { width: 100%; }
+@media (max-width: 900px) { .ms { grid-template-columns: 1fr; } .ms-sign { position: static; } .ms-boxes { grid-template-columns: 1fr; } .ms-doc .of-body { padding: 18px; } }

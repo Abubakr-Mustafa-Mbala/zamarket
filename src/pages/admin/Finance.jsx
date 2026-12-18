@@ -5,12 +5,13 @@ import { useData } from '../../lib/useData'
 import Split from './Split'
 import Statements from '../../components/Statements'
 import ProfitGuard from './ProfitGuard'
+import ManagerPay from './ManagerPay'
 import { useAuth } from '../../lib/auth'
 import { money, date, datetime, n, title } from '../../lib/format'
 import { EXPENSE_CATEGORIES } from '../../lib/statuses'
 import { Badge, Table, Loading, Modal, Field, Input, Select, useToast, Stat, Tabs } from '../../components/ui'
 
-const TABS = [['owed', 'Who we owe'], ['requests', 'Payout requests'], ['commissions', 'Commissions'], ['settlements', 'Vendor payouts'], ['statements', 'Statements'], ['expenses', 'Expenses'], ['capital', 'Founder money'], ['split', 'Our split'], ['guard', 'Profit guard']]
+const TABS = [['owed', 'Who we owe'], ['manager', 'Marketing Manager'], ['requests', 'Payout requests'], ['commissions', 'Commissions'], ['settlements', 'Vendor payouts'], ['statements', 'Statements'], ['expenses', 'Expenses'], ['capital', 'Founder money'], ['split', 'Our split'], ['guard', 'Profit guard']]
 
 export default function Finance() {
   const [sp, setSp] = useSearchParams()
@@ -21,6 +22,7 @@ export default function Finance() {
       <Tabs tabs={TABS} value={tab} onChange={(v) => setSp({ tab: v })} />
       {tab === 'owed' && <Owed />}
       {tab === 'requests' && <PayoutRequests />}
+      {tab === 'manager' && <ManagerPay />}
       {tab === 'split' && <Split />}
       {tab === 'guard' && <ProfitGuard />}
       {tab === 'commissions' && <Commissions />}
@@ -208,6 +210,9 @@ function Commissions() {
     <div className="stack">
       <div className="segmented"><button className={filter === 'open' ? 'on' : ''} onClick={() => setFilter('open')}>Open</button><button className={filter === 'paid' ? 'on' : ''} onClick={() => setFilter('paid')}>Paid</button><button className={filter === 'void' ? 'on' : ''} onClick={() => setFilter('void')}>Rejected</button></div>
       <p className="tiny muted">A commission is ready to pay once the order is completed and the wait for refunds has passed. Refunded orders cancel unpaid commissions by themselves.</p>
+      {filter === 'open' && <PayAllRow groups={groupReady((data || []).filter((c) => OPEN_C.includes(c.status) && commissionReady(c)), (c) => c.reseller_id, (c) => c.amount)}
+        label={(g) => g.items[0].reseller?.full_name || 'Affiliate'}
+        onPay={(g) => setPay({ kind: 'commission', ids: g.items.map((c) => c.id), text: `You have sent ${money(g.total)} to ${g.items[0].reseller?.full_name || 'the affiliate'}${g.items[0].reseller?.phone ? ` (${g.items[0].reseller.phone})` : ''} for ${g.items.length} sales: ${g.items.map((c) => `#${c.order?.order_number}`).join(', ')}. They get one statement.`, confirm: `Yes, ${money(g.total)} sent` })} />}
       {loading ? <Loading /> : (
         <Table rows={rows} empty="No commissions in this view" cols={[
           { key: 'reseller', label: 'Affiliate', render: (c) => <div><div className="strong">{who(c)}</div><div className="tiny muted">#{c.order?.order_number} · order {title(c.order?.status)}</div>{c.notes && !OPEN_C.includes(c.status) && <div className="tiny muted">Reason: {c.notes}</div>}</div> },
@@ -228,6 +233,25 @@ function Commissions() {
   )
 }
 
+// Pay all: everything ready for one person, paid at once with one statement.
+// Only people with two or more ready items are listed; one item is paid from its row.
+function groupReady(items, key, amount) {
+  const by = new Map()
+  for (const it of items) { const k = key(it); if (!k) continue; const g = by.get(k) || { key: k, items: [], total: 0 }; g.items.push(it); g.total += Number(amount(it)) || 0; by.set(k, g) }
+  return [...by.values()].filter((g) => g.items.length > 1).sort((a, b) => b.total - a.total)
+}
+function PayAllRow({ groups, label, onPay }) {
+  if (!groups.length) return null
+  return (
+    <section className="card stack-sm">
+      <h3>Pay all at once</h3>
+      <div className="mini-table">{groups.map((g) => (
+        <div key={g.key} className="mini-row"><span className="grow"><strong>{label(g)}</strong><span className="tiny muted">{g.items.length} ready</span></span><span className="strong money">{money(g.total)}</span><button type="button" className="btn sm primary" onClick={() => onPay(g)}>Pay all</button></div>
+      ))}</div>
+    </section>
+  )
+}
+
 const OPEN_S = ['pending', 'eligible', 'approved']
 // Order-ahead and we-buy-it-for-you lines are paid as soon as the buyer pays
 // (marked early); every other sale after the order is completed.
@@ -243,6 +267,9 @@ function Settlements() {
     <div className="stack">
       <div className="segmented"><button className={filter === 'open' ? 'on' : ''} onClick={() => setFilter('open')}>Open</button><button className={filter === 'paid' ? 'on' : ''} onClick={() => setFilter('paid')}>Paid</button><button className={filter === 'void' ? 'on' : ''} onClick={() => setFilter('void')}>Cancelled</button></div>
       <p className="tiny muted">The vendor gets the sale minus our fee. It is ready to pay as soon as the order is completed; order-ahead and we-buy-it-for-you lines are ready as soon as the buyer pays. Cancelled or refunded orders cancel the payout by themselves.</p>
+      {filter === 'open' && <PayAllRow groups={groupReady((data || []).filter((x) => OPEN_S.includes(x.status) && payoutReady(x)), (x) => x.vendor_id, (x) => x.net_payable)}
+        label={(g) => g.items[0].vendor?.business_name || 'Seller'}
+        onPay={(g) => setPay({ kind: 'settlement', ids: g.items.map((x) => x.id), text: `You have sent ${money(g.total)} to ${g.items[0].vendor?.business_name || 'the seller'}${g.items[0].vendor?.payout_info ? ` (${g.items[0].vendor.payout_info})` : ''} for ${g.items.length} sales: ${g.items.map((x) => `#${x.order?.order_number}`).join(', ')}. They get one statement.`, confirm: `Yes, ${money(g.total)} sent` })} />}
       {loading ? <Loading /> : (
         <Table rows={rows} empty="No payouts in this view" cols={[
           { key: 'vendor', label: 'Vendor', render: (s) => <div><div className="strong">{s.vendor?.business_name}</div><div className="tiny muted">#{s.order?.order_number}{s.vendor?.payout_info ? ` · ${s.vendor.payout_info}` : ''}</div></div> },

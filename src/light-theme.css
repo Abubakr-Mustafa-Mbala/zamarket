@@ -1873,6 +1873,9 @@ html[data-theme="light"] .recruit-caption {
 html[data-theme="light"][data-theme="light"] .shell .workspace-mark.logo path:first-child {
     fill: #121417
 }
+html[data-theme="light"] .mp-box {
+    background: var(--coal-2, rgba(219,219,219,0.08))
+}
 html[data-theme="light"] .apply-steps li {
     background: rgba(255,255,255,0.03)
 }
@@ -2700,6 +2703,12 @@ html[data-theme="light"] .ln-order-total {
 }
 html[data-theme="light"] .ln-menu-pick {
     background: rgba(150,112,27,0.12)
+}
+html[data-theme="light"] .ln-progress::before {
+    background: rgba(219,219,219,0.18)
+}
+html[data-theme="light"] .ln-progress i {
+    background: #31a570
 }
 html[data-theme="light"] .vx {
     --vx-bg: #f6f6f7;

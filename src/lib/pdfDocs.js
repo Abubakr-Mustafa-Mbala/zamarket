@@ -320,10 +320,26 @@ export async function employmentPdf(e) {
     heading(ctx, 'Your work at a glance')
     for (let i = 0; i < e.glance.length; i += 3) boxes(ctx, e.glance.slice(i, i + 3).map((g) => ({ label: g.label, lines: g.lines.map((t) => ({ t: '-  ' + t, size: 9 })) })))
   }
-  await footer(ctx, SITE + '/agreement/' + e.ref + (e.view_key ? '?k=' + e.view_key : ''), 'Both sides received this agreement by email. It cannot be changed after it was signed.')
+  await footer(ctx, SITE + '/admin/marketing/role', 'Both sides received this agreement by email. It cannot be changed after it was signed.')
   return ctx.doc.save()
 }
 const SIGNER_FULL = 'Abubakr Mustafa Mbala'
+
+// --- Marketing Manager pay statement ---------------------------------------
+export async function managerPayPdf(s) {
+  const ctx = await start('Pay statement', ['No. ' + s.number + '  -  ' + (s.role || 'Marketing Manager'), 'Paid ' + day(s.paid_at)])
+  boxes(ctx, [
+    { label: 'Paid to', lines: [{ t: s.payee_name || '', bold: true }, { t: [s.role || 'Marketing Manager', s.payee_phone].filter(Boolean).join('  -  ') }, ...(s.ref ? [{ t: 'Work agreement ' + s.ref }] : [])] },
+    { label: 'Payment', lines: [{ t: method(s.method) }, ...(s.reference ? [{ t: 'Reference ' + s.reference }] : [])], stamp: 'PAID' },
+  ])
+  table(ctx, [{ key: 'label', label: 'What for', w: 0.78 }, { key: 'amount', label: 'Amount', w: 0.22, right: true }],
+    (s.lines || []).map((l) => ({ label: l.label, amount: kwacha(l.amount) })))
+  totals(ctx, [['Total paid', kwacha(s.total), true]])
+  boxes(ctx, [{ label: 'How this was worked out', lines: [{ t: 'Salary and data allowance as in your work agreement. Shares of sales are paid once the order is delivered and its 24-hour waiting time has passed; a refunded sale comes off later shares, never the salary.', size: 9 }] }])
+  signature(ctx, 'Paid by', 'Abubakr Mustafa Mbala')
+  await footer(ctx, SITE + '/admin/marketing/role', 'Issued and signed electronically by ZaMarket.')
+  return ctx.doc.save()
+}
 
 // Turn the bytes into a download in the browser.
 export function downloadPdf(bytes, filename) {
@@ -338,5 +354,6 @@ export const docFilename = (type, d) => ({
   agreement: `ZaMarket agreement ${d.ref}.pdf`,
   statement: `ZaMarket payout statement ${d.number}.pdf`,
   employment: `ZaMarket work agreement ${d.ref}.pdf`,
+  mpay: `ZaMarket pay statement ${d.number}.pdf`,
 }[type])
-export const buildDoc = (type, d) => ({ receipt: receiptPdf, agreement: agreementPdf, statement: statementPdf, employment: employmentPdf }[type])(d)
+export const buildDoc = (type, d) => ({ receipt: receiptPdf, agreement: agreementPdf, statement: statementPdf, employment: employmentPdf, mpay: managerPayPdf }[type])(d)

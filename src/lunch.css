@@ -693,3 +693,8 @@
 /* The menu shows dishes only; prices appear once days are chosen (total bar and order summary). */
 .ln-mrow-pick > .ln-mrow-name { grid-column: 1 / -1; }
 .ln-menu-pick { margin: 0 auto 8px !important; max-width: 420px; text-align: center; padding: 10px 14px; border-radius: 12px; background: rgba(242, 195, 91, .12); border: 1px solid var(--ln-gold-soft); color: var(--ln-text); font-weight: 700; font-size: .88rem; }
+/* Lunch bookings: how many delivered, how many left. */
+.ln-progress { position: relative; display: grid; gap: 4px; margin: 2px 0; }
+.ln-progress::before { content: ''; height: 6px; border-radius: 4px; background: rgba(127, 127, 127, 0.18); grid-area: 1 / 1; }
+.ln-progress i { height: 6px; border-radius: 4px; background: #2f9e6b; grid-area: 1 / 1; }
+.ln-progress span { font-size: 0.82rem; opacity: 0.85; }

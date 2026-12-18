@@ -1,6 +1,7 @@
 import VideoJobsChip from './VideoJobsChip'
-import { useState, useEffect, useRef, Suspense } from 'react'
-import { NavLink, Outlet, Link, useLocation, Navigate } from 'react-router-dom'
+import { useState, useEffect, useRef, Suspense, lazy } from 'react'
+import { NavLink, Outlet, Link, useLocation, Navigate, useNavigate } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { Loading } from './ui'
 import ErrorBoundary from './ErrorBoundary'
@@ -9,6 +10,8 @@ import AdminSearch from './AdminSearch'
 import Icon from '../lib/icons'
 import BrandMark from './BrandMark'
 import '../work-theme.css'
+
+const ManagerSign = lazy(() => import('../pages/admin/ManagerSign'))
 
 const I = {
   home: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 11 12 3l9 8v10H3z" /></svg>,
@@ -145,7 +148,7 @@ export const MARKETER_PATHS = /^\/admin(\/?$|\/(marketing(\/[a-z-]+)?|find-custo
 
 const MOBILE_TABS = {
   marketing: [
-    { to: '/admin/marketing/inquiries', label: 'Inquiries', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg> },
+    { to: '/admin', label: 'Today', end: true, icon: I.home },
     { to: '/admin/marketing/today', label: 'Today', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg> },
     { to: '/admin/videos', label: 'Content', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="5" width="14" height="14" rx="2" /><path d="m17 10 4-2v8l-4-2" /></svg> },
     { to: '/admin/products', label: 'Listings', icon: I.box },
@@ -257,10 +260,19 @@ function WorkThemeToggle() {
 }
 
 export default function Shell({ kind }) {
-  const { profile, isFounder, advanced, setAdvanced, signOut } = useAuth()
+  const { profile, isFounder, advanced, setAdvanced, signOut, user, hasStore, asStore, setAsStore } = useAuth()
   const [more, setMore] = useState(false)
   const { role } = useAuth()
   const { pathname } = useLocation()
+  const go = useNavigate()
+  // The Marketing Manager signs the work agreement before the workspace opens.
+  const [mgrStatus, setMgrStatus] = useState(null)
+  const needsAgreement = kind === 'staff' && role === 'marketing'
+  useEffect(() => {
+    if (!needsAgreement || !user?.id) return
+    supabase.from('managers').select('status').eq('user_id', user.id).maybeSingle().then(({ data }) => setMgrStatus(data?.status || 'none'), () => setMgrStatus('none'))
+  }, [needsAgreement, user?.id])
+  const switchTo = (store) => { setAsStore(store); go(store ? '/vendor' : '/admin') }
   const roleName = marketerRole(role)
   const navTitle = (kind === 'staff' && role === 'marketing' ? MARKETING_NAV : kind === 'staff' ? STAFF_NAV : kind === 'reseller' ? RESELLER_NAV : VENDOR_NAV)
     .filter(item => item.to && (pathname === item.to || pathname.startsWith(`${item.to}/`)))
@@ -320,12 +332,17 @@ export default function Shell({ kind }) {
         <header className="topbar">
           <div className="workspace-current"><strong>{navTitle}</strong></div>
           {kind === 'staff' && <AdminSearch nav={(marketer ? MARKETING_NAV : STAFF_NAV).filter((n) => !n.founder || isFounder)} />}
-          <div className="workspace-top-actions"><Link className="workspace-store-link" to="/"><Icon.house /> <span>View store</span></Link><WorkThemeToggle /><ActionBell /><AccountMenu kind={kind} profile={profile} roleName={roleName} isFounder={isFounder} signOut={signOut} /></div>
+          <div className="workspace-top-actions">{hasStore && (kind === 'staff' || asStore) && (
+            <div className="ws-switch" role="group" aria-label="Workspace">
+              <button type="button" className={kind === 'staff' ? 'on' : ''} onClick={() => switchTo(false)}>Manager</button>
+              <button type="button" className={kind === 'vendor' ? 'on' : ''} onClick={() => switchTo(true)}>My store</button>
+            </div>
+          )}<Link className="workspace-store-link" to="/"><Icon.house /> <span>View store</span></Link><WorkThemeToggle /><ActionBell /><AccountMenu kind={kind} profile={profile} roleName={roleName} isFounder={isFounder} signOut={signOut} /></div>
         </header>
         <main className="content">
           {kind === 'staff' && <VideoJobsChip />}
           <ErrorBoundary home={kind === 'vendor' ? '/vendor' : kind === 'reseller' ? '/sell' : '/admin'}>
-            <Suspense fallback={<Loading shape="page" />}><Outlet /></Suspense>
+            <Suspense fallback={<Loading shape="page" />}>{needsAgreement && mgrStatus === 'invited' ? <ManagerSign onSigned={() => setMgrStatus('active')} /> : <Outlet />}</Suspense>
           </ErrorBoundary>
         </main>
       </div>

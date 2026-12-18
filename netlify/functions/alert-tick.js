@@ -157,7 +157,9 @@ export default async function alertTick() {
       }).catch(() => {})
       const queue = await rest(base, service, 'email_outbox?select=*&sent_at=is.null&attempts=lt.5&order=id&limit=25')
       let sent = 0
-      const load = (type, id) => rest(base, service, 'rpc/document_data', { method: 'POST', body: JSON.stringify({ p_type: type, p_id: id }) })
+      const load = (type, id) => (['employment', 'mpay'].includes(type)
+        ? rest(base, service, 'rpc/manager_doc_data', { method: 'POST', body: JSON.stringify({ p_type: type, p_id: id }) })
+        : rest(base, service, 'rpc/document_data', { method: 'POST', body: JSON.stringify({ p_type: type, p_id: id }) }))
       for (const m of queue || []) {
         let attachments = []
         try { attachments = await buildAttachments(m.attach, load) } catch (e) {
