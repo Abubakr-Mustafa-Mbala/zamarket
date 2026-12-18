@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { ThemeSync } from './lib/theme'
 import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { trackVisit } from './lib/traffic'
@@ -121,12 +121,26 @@ const VendorCoupons = named(() => import('./pages/vendor/VendorCoupons'), 'Vendo
 
 const STAFF = ['founder', 'ops', 'finance', 'delivery', 'marketing']
 
+// If signing in takes more than 10 seconds (a weak connection, or the app was
+// left open for hours), offer a reload instead of an endless loading screen.
+function SlowLoad() {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 10000); return () => clearTimeout(t) }, [])
+  if (!slow) return null
+  return (
+    <div className="card stack-sm" style={{ maxWidth: 360, margin: '18px auto 0', textAlign: 'center' }}>
+      <p className="small">This is taking longer than usual. Check your internet, then reload.</p>
+      <button type="button" className="btn primary" onClick={() => window.location.reload()}>Reload</button>
+    </div>
+  )
+}
+
 // Waits for the session AND profile before deciding. Redirecting while either is still
 // loading is what causes "signed in, then thrown back to the login page".
 function Guard({ roles, children }) {
   const { user, role, loading, signOut, expired } = useAuth()
   const loc = useLocation()
-  if (loading) return <div className="auth-wrap"><Loading /></div>
+  if (loading) return <div className="auth-wrap"><Loading /><SlowLoad /></div>
   if (user && !role) return (
     <div className="auth-wrap"><div className="card auth-card stack">
       <h2>{expired ? 'Please sign in again' : 'Account not set up'}</h2>

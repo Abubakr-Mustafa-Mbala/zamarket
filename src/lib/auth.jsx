@@ -68,25 +68,30 @@ export function AuthProvider({ children }) {
     supabase.auth.getSession().then(async ({ data }) => {
       if (!alive) return
       setSession(data.session)
-      await loadProfile(data.session?.user?.id)
-      // Settings load for everyone, signed in or not. Row security decides what
-      // a shopper may see (currency, delivery, whether verification is live);
-      // without this an anonymous shopper gets none of it and the shop falls
-      // back to the wrong delivery wording.
-      await loadSettings()
-      setLoading(false)
-    })
-    const { data: sub } = supabase.auth.onAuthStateChange(async (event, s) => {
+      try {
+        await loadProfile(data.session?.user?.id)
+        // Settings load for everyone, signed in or not. Row security decides what
+        // a shopper may see (currency, delivery, whether verification is live);
+        // without this an anonymous shopper gets none of it and the shop falls
+        // back to the wrong delivery wording.
+        await loadSettings()
+      } finally { if (alive) setLoading(false) }
+    }, () => { if (alive) setLoading(false) })
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       if (!alive) return
       setSession(s)
+      // Never wait on other Supabase calls inside this callback: Supabase holds a
+      // lock while it runs, so awaiting them here can hang the app for good
+      // (it showed as an endless loading screen after the computer slept).
+      // The work runs just after the callback returns instead.
       if (event === 'SIGNED_IN' && s?.user?.id !== profileId.current) {
         // A new user just signed in: hold route guards until their profile is loaded.
         setLoading(true)
-        await loadProfile(s?.user?.id)
-        await loadSettings()
-        setLoading(false)
+        setTimeout(async () => {
+          try { await loadProfile(s?.user?.id); await loadSettings() } finally { if (alive) setLoading(false) }
+        }, 0)
       } else if (event === 'USER_UPDATED') {
-        await loadProfile(s?.user?.id)
+        setTimeout(() => { loadProfile(s?.user?.id) }, 0)
       }
       if (event === 'TOKEN_REFRESHED') setExpired(false)
       // On sign-out the private settings must go, but the public ones are
