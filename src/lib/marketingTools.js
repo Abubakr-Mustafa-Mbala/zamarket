@@ -84,6 +84,7 @@ export const WORKSPACES = [
 // Help, outside the six desks.
 export const HELP = [
   { key: 'start', name: 'Marketing guide', to: '/admin/marketing/start', icon: 'book', desc: 'Which tool to use for what, in order, and what every number means.' },
+  { key: 'day', name: 'My day', to: '/admin/marketing/day', icon: 'book', desc: 'The Marketing Manager’s checklist for the day, top to bottom, with the day report to Abubakr.' },
   { key: 'role', name: 'Marketing manager role', to: '/admin/marketing/role', icon: 'book', desc: 'The manager’s daily and weekly routine, what needs the founder, and how we work.' },
 ]
 

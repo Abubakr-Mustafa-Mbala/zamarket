@@ -46,7 +46,11 @@ test('shortSince', () => {
 
 test('the board shows the checklist first and the SQL keeps rows private', () => {
   const page = fs.readFileSync('src/pages/admin/ManagerToday.jsx', 'utf8')
-  assert.ok(page.indexOf('<ManagerDay') < page.indexOf('of-kpis'))
+  assert.ok(page.indexOf('<DayCard />') < page.indexOf('of-kpis'))
+  assert.doesNotMatch(page, /<ManagerDay/)
+  const hub = fs.readFileSync('src/pages/marketing/MarketingHub.jsx', 'utf8')
+  assert.match(hub, /day: MyDay/)
+  assert.match(fs.readFileSync('src/components/Shell.jsx', 'utf8'), /to: '\/admin\/marketing\/day', label: 'My day'/)
   for (const id of ['mt-calls', 'mt-orders', 'mt-welcome']) assert.match(page, new RegExp(`id="${id}"`))
   const sql = fs.readFileSync('supabase/migrations/20261219a_manager_day_REVIEW.sql', 'utf8')
   assert.match(sql, /manager_days enable row level security/)

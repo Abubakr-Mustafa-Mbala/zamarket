@@ -12,6 +12,34 @@ import { DAY_STEPS, dayReport, shortSince } from '../../lib/managerDay'
 // time). Under it: the Facebook groups list and affiliates to check on.
 // Counts that the system already knows (orders, questions, calls, new
 // partners) come from the Today board, passed in as `live`.
+// The small card on the Today board: progress and the next step. Tapping it
+// opens My day.
+export function DayCard() {
+  const { data: d } = useData(async () => {
+    const { data } = await supabase.rpc('manager_day')
+    return data || null
+  }, [])
+  const done = new Set(d?.done || [])
+  const ticked = DAY_STEPS.filter((s) => done.has(s.id)).length
+  const next = DAY_STEPS.find((s) => !done.has(s.id))
+  const pct = Math.round((ticked / DAY_STEPS.length) * 100)
+  const off = d?.day_off && d?.weekday && d.day_off.toLowerCase() === d.weekday.toLowerCase()
+  return (
+    <Link to="/admin/marketing/day" className="of-card md-card" aria-label={`My day: ${ticked} of ${DAY_STEPS.length} steps done. Open my day`}>
+      <svg className="md-ring" viewBox="0 0 54 54" width="54" height="54" aria-hidden>
+        <circle cx="27" cy="27" r="22" className="md-ring-bg" />
+        <circle cx="27" cy="27" r="22" className="md-ring-fg" strokeDasharray={`${(138.2 * pct) / 100} 138.2`} transform="rotate(-90 27 27)" />
+        <text x="27" y="31.5" textAnchor="middle">{d ? `${ticked}/${DAY_STEPS.length}` : '…'}</text>
+      </svg>
+      <div className="md-ht">
+        <h2>My day</h2>
+        <p>{!d ? 'Loading…' : off ? 'Today is your day off. Rest.' : next ? <>Next: <b>{next.title}</b></> : 'All done today. JazakAllahu khairan!'}</p>
+      </div>
+      <span className="btn sm primary">{ticked ? 'Continue' : 'Start my day'}</span>
+    </Link>
+  )
+}
+
 export default function ManagerDay({ live, founderPhone, firstName }) {
   const toast = useToast()
   const [how, setHow] = useState('')

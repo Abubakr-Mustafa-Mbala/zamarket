@@ -9,7 +9,7 @@ export const DAY_STEPS = [
     id: 'orders', part: 'Morning: answer people first', title: 'Check new orders',
     sub: 'Make sure Abubakr knows about every new order',
     info: (c) => (c.unconfirmed ? `${plural(c.unconfirmed, 'order')} not confirmed yet: call Abubakr` : c.orders ? `${plural(c.orders, 'new order')}, all confirmed` : 'No new orders right now'),
-    to: '#mt-orders', open: 'See orders',
+    to: '/admin#mt-orders', open: 'See orders',
     how: ['Every new order shows under New orders on this page.', 'If it says Call Abubakr, call or WhatsApp him straight away so he arranges delivery.', 'Never promise a delivery time yourself; Abubakr confirms it.'],
   },
   {
@@ -41,14 +41,14 @@ export const DAY_STEPS = [
     id: 'calls', part: 'Midday: people', title: 'Call or message today\u2019s list',
     sub: 'Buyers who asked for something, follow-ups and new applications',
     info: (c) => (c.calls ? `${plural(c.calls, 'person', 'people')}: ${c.callNames}` : 'Nobody waiting right now'),
-    to: '#mt-calls', open: 'Show list',
+    to: '/admin#mt-calls', open: 'Show list',
     how: ['Open the list at the top of this page.', 'Call first. If they do not pick up, send a WhatsApp.', 'After each call, write what they said in Leads so nobody is called twice.'],
   },
   {
     id: 'welcome', part: 'Midday: people', title: 'Welcome new affiliates and sellers',
     sub: 'Everyone who joined in their first days',
     info: (c) => (c.welcome ? `${plural(c.welcome, 'person', 'people')} to welcome` : 'Everyone has been welcomed'),
-    to: '#mt-welcome', open: 'Open',
+    to: '/admin#mt-welcome', open: 'Open',
     how: ['Tap WhatsApp next to each new person: a welcome message is ready.', 'Affiliates: help them share their first link. Sellers: help them add their first product.', 'Stay with them until their first share or listing.'],
   },
   {

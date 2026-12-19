@@ -24,6 +24,7 @@ import Inquiries from './Inquiries'
 import Sales from './Sales'
 import MkPartners from './MkPartners'
 import MyRole from './MyRole'
+import MyDay from './MyDay'
 import GrowthDesk from './GrowthDesk'
 import Giveaways from './Giveaways'
 import StartHere from './StartHere'
@@ -49,7 +50,7 @@ function useToolOk() { const { seesMoney } = useAuth(); return (t) => seesMoney 
 const MONEY_SECTIONS = ['spend', 'coupons', 'referrals']
 
 const SECTIONS = [
-  ['', 'Overview'], ['overview', 'Marketing performance'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['calls', 'Today\'s calls'], ['car-posts', 'Car posts'], ['questions', 'Questions'], ['inquiries', 'Inquiries'], ['sales', 'Sales'], ['partners', 'Affiliates & sellers'], ['role', 'Your role'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['discovery', 'Lead discovery'], ['abm', 'Business accounts (ABM)'], ['seo-engine', 'SEO and backlinks'], ['briefing', 'Results by engine'], ['campaigns', 'Campaigns'], ['campaign-control', 'Acquisition plans'], ['content', 'Content'],
+  ['', 'Overview'], ['overview', 'Marketing performance'], ['growth', 'Growth'], ['giveaways', 'Giveaways'], ['start', 'Start here'], ['front-page', 'Front page'], ['featured', 'Homepage hero'], ['proof', 'Proof library'], ['creatives', 'Creative record'], ['funnels', 'Funnels'], ['blog', 'Blog'], ['launch', 'Campaign launchpad'], ['coupons', 'Coupons'], ['seo', 'Search (SEO)'], ['coverage', 'Product coverage'], ['today', 'Today'], ['calls', 'Today\'s calls'], ['car-posts', 'Car posts'], ['questions', 'Questions'], ['inquiries', 'Inquiries'], ['sales', 'Sales'], ['partners', 'Affiliates & sellers'], ['role', 'Your role'], ['day', 'My day'], ['leads', 'Leads'], ['wanted', 'Buyer requests'], ['discovery', 'Lead discovery'], ['abm', 'Business accounts (ABM)'], ['seo-engine', 'SEO and backlinks'], ['briefing', 'Results by engine'], ['campaigns', 'Campaigns'], ['campaign-control', 'Acquisition plans'], ['content', 'Content'],
   ['magnets', 'Lead magnets'], ['referrals', 'Referrals'], ['requests', 'Vendor requests'], ['spend', 'Ad spend'],
 ]
 
@@ -59,7 +60,7 @@ export default function MarketingHub() {
   const { seesMoney } = useAuth()
   if (!SECTIONS.some(([k]) => k === section)) return <Navigate to="/admin/marketing" replace />
   if (!seesMoney && MONEY_SECTIONS.includes(section)) return <Navigate to="/admin/marketing" replace />
-  const Page = { '': Command, overview: Performance, growth: GrowthDesk, giveaways: Giveaways, start: StartHere, 'front-page': FrontPage, featured: Featured, proof: Proof, creatives: Creatives, funnels: Funnels, blog: Blog, launch: Launchpad, coupons: Coupons, seo: Seo, coverage: Coverage, today: Today, calls: Calls, 'car-posts': CarPosts, questions: QuestionsInbox, inquiries: Inquiries, sales: Sales, partners: MkPartners, role: MyRole, leads: Leads, wanted: Wanted, discovery: Discovery, abm: Abm, 'seo-engine': SeoEngine, briefing: Briefing, campaigns: Campaigns, 'campaign-control': CampaignControl, content: Content, magnets: Magnets, referrals: Referrals, requests: AdRequests, spend: SpendAndSources }[section]
+  const Page = { '': Command, overview: Performance, growth: GrowthDesk, giveaways: Giveaways, start: StartHere, 'front-page': FrontPage, featured: Featured, proof: Proof, creatives: Creatives, funnels: Funnels, blog: Blog, launch: Launchpad, coupons: Coupons, seo: Seo, coverage: Coverage, today: Today, calls: Calls, 'car-posts': CarPosts, questions: QuestionsInbox, inquiries: Inquiries, sales: Sales, partners: MkPartners, role: MyRole, day: MyDay, leads: Leads, wanted: Wanted, discovery: Discovery, abm: Abm, 'seo-engine': SeoEngine, briefing: Briefing, campaigns: Campaigns, 'campaign-control': CampaignControl, content: Content, magnets: Magnets, referrals: Referrals, requests: AdRequests, spend: SpendAndSources }[section]
   if (!section) return <Page />
   const heading = SECTIONS.find(([k]) => k === section)[1]
   const where = workspaceOfSection(section)
@@ -89,6 +90,7 @@ export default function MarketingHub() {
 }
 
 const SECTION_HELP = {
+  day: 'Your whole day in order, top to bottom. Tick each step when it is done, then send Abubakr your day report.',
   overview: 'Leads, customers won and sales that marketing brought in, by channel, and visitors to the site.',
   'campaign-control': 'Set a commercial objective, plan channel work, approve actions and review campaign results.',
   giveaways: 'Free-to-enter prize draws. Entry on ZaMarket, winners picked by the system, never by you.',

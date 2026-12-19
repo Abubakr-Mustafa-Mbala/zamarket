@@ -7,7 +7,7 @@ import { money } from '../../lib/format'
 import { waNumber } from '../../lib/phone'
 import { Loading, useToast } from '../../components/ui'
 import { SourceRing, Spark, n, shortDay } from './OfficeToday'
-import ManagerDay from './ManagerDay'
+import { DayCard } from './ManagerDay'
 import '../../office.css'
 
 // The marketing manager's desk, in the same style as the founder's office.
@@ -39,6 +39,13 @@ export default function ManagerToday() {
     go(); window.addEventListener('hashchange', go)
     return () => window.removeEventListener('hashchange', go)
   }, [])
+  useEffect(() => {
+    const id = window.location.hash.slice(1)
+    if (!o || !/^mt-[a-z]+$/.test(id)) return
+    if (id === 'mt-calls') setOpen(true)
+    const t = setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+    return () => clearTimeout(t)
+  }, [o])
 
   if (loading && !o) return <Loading shape="page" />
   if (!error && o?.status !== 'active') return <div className="card stack-sm"><strong>{o?.status === 'ended' ? 'Your Marketing Manager agreement has ended.' : 'Your workspace is being set up.'}</strong><p className="small muted">{o?.status === 'ended' ? 'JazakAllahu khairan for your work. Your earlier pay statements stay in Your role and pay.' : 'Abubakr will send your work agreement shortly.'}</p></div>
@@ -77,11 +84,7 @@ export default function ManagerToday() {
         </div>
       </div>
 
-      <ManagerDay
-        firstName={firstName}
-        founderPhone={o.founder_phone}
-        live={{ orders: orders.length, unconfirmed: unconfirmed.length, questions: n(o.questions), calls: calls.length, callNames: calls.slice(0, 4).map((c) => String(c.name || '').split(' ')[0]).join(', ') + (calls.length > 4 ? '…' : ''), welcome: welcome.filter((w) => !w.welcomed).length }}
-      />
+      <DayCard />
 
       <div className="of-kpis">
         <div className="of-kpi"><div><small>Contacted us today</small><b>{n(o.today)}<span className="mt-of"> / {goal}</span></b>
