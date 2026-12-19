@@ -8,7 +8,7 @@ import { Loading, Modal, Field, Input, Select, Textarea, useToast, Empty, Badge,
 import GIcon from '../../components/GrowthIcons'
 import LineChart from '../../components/LineChart'
 import Donut from '../../components/Donut'
-import { workspaceOfSection } from '../../lib/marketingTools'
+import { workspaceOfSection, AD_REQUESTS_ON } from '../../lib/marketingTools'
 import Command from './Command'
 import { useTraffic, trafficTotals, dayPoints, sourceItems, Period, Stat } from '../admin/Traffic'
 import '../../growth-centre.css'
@@ -197,7 +197,7 @@ function Overview() {
               <Stat icon="wallet" tone="blue" label="Advertising spend" value={money(d.spend, { whole: true })} sub={roas ? `${roas.toFixed(1)}× back in sales` : 'Log spend to see returns'} to="/admin/marketing/spend" />
               <Stat icon="target" tone="green" label="Cost per customer" value={cpc ? money(cpc, { whole: true }) : '—'} sub="spend ÷ customers won" />
             </> : <>
-              <Stat icon="cart" tone="blue" label="Orders from marketing" value={num(d.marketing_orders)} sub={`${num(d.requests)} vendor ad requests`} />
+              <Stat icon="cart" tone="blue" label="Orders from marketing" value={num(d.marketing_orders)} sub={AD_REQUESTS_ON ? `${num(d.requests)} vendor ad requests` : undefined} />
               <Stat icon="target" tone="green" label="Affiliates active" value={num(d.resellers.active)} sub={`${num(d.resellers.applied)} applied`} to="/admin/marketing/partners" />
             </>}
           </div>
@@ -211,7 +211,7 @@ function Overview() {
             <div className="gc-attn">
               <AttnCard to="/admin/marketing/today" icon="bell" n={num(d.due)} label="Follow-ups due" hot={d.due > 0} />
               <AttnCard to="/admin/marketing/leads" icon="userPlus" n={num(d.untouched)} label="New leads not contacted" hot={d.untouched > 0} />
-              <AttnCard to="/admin/marketing/requests" icon="store" n={num(d.requests)} label="Vendor ad requests" hot={d.requests > 0} />
+              {AD_REQUESTS_ON && <AttnCard to="/admin/marketing/requests" icon="store" n={num(d.requests)} label="Vendor ad requests" hot={d.requests > 0} />}
               {seesMoney && <AttnCard to="/admin/marketing/referrals" icon="coins" n={money(d.referrals.owed, { whole: true })} label="Referral rewards to pay" hot={d.referrals.owed > 0} />}
             </div>
           </section>

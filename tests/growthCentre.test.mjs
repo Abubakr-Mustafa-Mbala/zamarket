@@ -32,7 +32,8 @@ test('the manager never sees a money tool on the command centre', () => {
 
 test('every marketing section is reachable from a workspace or the guide', () => {
   const linked = new Set([...ALL_TOOLS, ...HELP].map((t) => t.to.split('#')[0].replace(/^\/admin\/marketing\/?/, '')))
-  for (const s of sections.filter(Boolean)) assert.ok(linked.has(s), `section "${s}" has no tool link`)
+  // 'requests' (seller ad requests) is switched off for now: AD_REQUESTS_ON
+  for (const s of sections.filter(Boolean)) if (s !== 'requests') assert.ok(linked.has(s), `section "${s}" has no tool link`)
 })
 
 test('every tool link points at a real route', () => {
@@ -97,4 +98,10 @@ test('Visitors dashboard uses only real traffic_summary fields, no invented % ch
 test('mobile layout swaps the Motors table for cards', () => {
   assert.match(css, /\.gc-only-wide \{ display: none !important; \}/)
   assert.match(css, /\.gc-only-narrow \{ display: grid !important; \}/)
+})
+
+test('seller ad requests are hidden while switched off', async () => {
+  const { AD_REQUESTS_ON } = await import('../src/lib/marketingTools.js')
+  assert.equal(AD_REQUESTS_ON, false)
+  assert.ok(!ALL_TOOLS.some((t) => t.key === 'requests'))
 })

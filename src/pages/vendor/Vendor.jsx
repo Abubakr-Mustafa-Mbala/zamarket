@@ -21,6 +21,7 @@ import ShareStore from '../../components/ShareStore'
 import QrCode from '../../components/QrCode'
 import Statement from '../../components/Statement'
 import CreativeStudio from '../shared/CreativeStudio'
+import { AD_REQUESTS_ON } from '../../lib/marketingTools'
 
 // Normally the shop belongs to whoever is signed in. When a staff member is
 // setting a shop up on a seller's behalf, the acting context names that shop
@@ -490,7 +491,7 @@ export function VendorMarketing() {
   }
   return (
     <div className="stack">
-      <div className="page-head"><div><h1>Share and advertise</h1><p>Bring your own customers with your links, or ask our team to run ads for you.</p></div></div>
+      <div className="page-head"><div><h1>Share and advertise</h1><p>{AD_REQUESTS_ON ? 'Bring your own customers with your links, or ask our team to run ads for you.' : 'Bring your own customers with your links.'}</p></div></div>
       <div className="card stack-sm">
         <h3>Your links</h3>
         <p className="small muted">People who arrive through these links are credited to you, If they buy from another seller on ZaMarket, you earn a share of that too.</p>
@@ -518,7 +519,7 @@ export function VendorMarketing() {
         </div>
       )}
       <ProposeGiveaway products={data.products} />
-      <form onSubmit={submit} className="card stack">
+      {AD_REQUESTS_ON && <form onSubmit={submit} className="card stack">
         <h3>Ask us to run ads</h3>
         <Field label="What do you want to achieve?"><Input value={f.goal} onChange={set('goal')} placeholder="e.g. More cake orders for December" required /></Field>
         <Field label="What should we promote?"><Segmented options={[['store', 'My whole store'], ['product', 'One product']]} value={f.promote} onChange={set('promote')} /></Field>
@@ -529,8 +530,8 @@ export function VendorMarketing() {
         </div>
         <Field label="Anything else? (optional)"><Textarea value={f.notes} onChange={set('notes')} rows={2} /></Field>
         <button className="btn primary">Send request</button>
-      </form>
-      <div className="stack-sm">
+      </form>}
+      {(AD_REQUESTS_ON || data.requests.length > 0) && <div className="stack-sm">
         <h3>Your requests</h3>
         {data.requests.length === 0 ? <p className="small muted">No requests yet.</p> : data.requests.map((r) => (
           <div key={r.id} className="card stack-sm">
@@ -539,7 +540,7 @@ export function VendorMarketing() {
             {r.reply && <div className="small">ZaMarket: {r.reply}</div>}
           </div>
         ))}
-      </div>
+      </div>}
     </div>
   )
 }

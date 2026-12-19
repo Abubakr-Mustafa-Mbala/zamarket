@@ -1,3 +1,7 @@
+// Sellers asking ZaMarket to run ads for them: switched off for now.
+// Turn back on by setting this to true.
+export const AD_REQUESTS_ON = false
+
 // Every marketing tool, grouped into six desks named by the job, each tool in
 // exactly one place (no tool appears twice). One list feeds the
 // Marketing & Growth Centre (workspace cards, the tools panel, search, quick
@@ -60,7 +64,7 @@ export const WORKSPACES = [
       { key: 'partners', name: 'Affiliates & sellers', to: '/admin/marketing/partners', icon: 'users', desc: 'Approve applications and see what each affiliate is selling.' },
       { key: 'recruiting', name: 'Affiliate recruiting', to: '/admin/affiliate-recruiting', icon: 'userPlus', desc: 'Bring in new affiliates.' },
       { key: 'coverage', name: 'Product coverage', to: '/admin/marketing/coverage', icon: 'box', desc: 'Which products affiliates are ignoring, and how to fix it.' },
-      { key: 'requests', name: 'Seller ad requests', to: '/admin/marketing/requests', icon: 'store', desc: 'Sellers asking ZaMarket to advertise for them.' },
+      ...(AD_REQUESTS_ON ? [{ key: 'requests', name: 'Seller ad requests', to: '/admin/marketing/requests', icon: 'store', desc: 'Sellers asking ZaMarket to advertise for them.' }] : []),
       { key: 'referrals', name: 'Referrals', to: '/admin/marketing/referrals', icon: 'share', desc: 'Customers inviting friends, and their rewards.', money: true },
     ],
   },

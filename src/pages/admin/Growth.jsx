@@ -6,6 +6,7 @@ import { useData } from '../../lib/useData'
 import { money, date, n, title } from '../../lib/format'
 import { SOURCES } from '../../lib/statuses'
 import { Badge, Table, Loading, Modal, Field, Input, Select, Textarea, useToast, Stat, Stars, Tabs, CopyLine, Segmented } from '../../components/ui'
+import { AD_REQUESTS_ON } from '../../lib/marketingTools'
 
 export function SpendAndSources() {
   const toast = useToast()
@@ -126,9 +127,9 @@ export function Marketing() {
   return (
     <div className="stack">
       <div className="page-head"><div><h1>Marketing</h1><p>Campaign links for every ad, post and outreach push — and what each one brings in.</p></div></div>
-      <Tabs tabs={[['campaigns', 'Campaigns'], ['requests', 'Vendor ad requests'], ['spend', 'Spend and sources']]} value={tab} onChange={(v) => setSp({ tab: v })} />
+      <Tabs tabs={[['campaigns', 'Campaigns'], ...(AD_REQUESTS_ON ? [['requests', 'Vendor ad requests']] : []), ['spend', 'Spend and sources']]} value={tab} onChange={(v) => setSp({ tab: v })} />
       {tab === 'campaigns' && <Campaigns />}
-      {tab === 'requests' && <AdRequests />}
+      {AD_REQUESTS_ON && tab === 'requests' && <AdRequests />}
       {tab === 'spend' && <SpendAndSources />}
     </div>
   )
