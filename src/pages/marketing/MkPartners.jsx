@@ -9,6 +9,13 @@ import { Loading, useToast } from '../../components/ui'
 
 // Affiliates and sellers: approve new ones, and see what each affiliate sells.
 // Commission rates, fees, payouts and bank details stay with the founder.
+const SITE = 'https://zamarket.shop'
+export function inviteMessage(inv) {
+  const first = (inv.name || '').trim().split(/\s+/)[0] || ''
+  const seller = inv.kind === 'vendor'
+  return `Hi${first ? ' ' + first : ''}, this is ZaMarket. Good news: your ${seller ? 'seller' : 'affiliate'} application is approved.\n\nTap this link to make your login and open your ${seller ? 'shop' : 'dashboard'}. You do not need to apply again:\n${SITE}/join/${inv.code}\n\nThe link is only for you.`
+}
+
 const WORD = { pending: 'Waiting', approved: 'Active', rejected: 'Declined', suspended: 'On hold', terminated: 'Ended' }
 
 export default function MkPartners() {
@@ -26,9 +33,27 @@ export default function MkPartners() {
   // leads, so they are shown here too: an application is never only in Leads.
   const { data: web, reload: reloadWeb } = useData(async () => {
     const { data: d } = await supabase.from('leads').select('id,name,phone,area,interest,stage,source,created_at')
-      .in('source', ['affiliate_application', 'vendor_application']).in('stage', ['new', 'contacted']).order('created_at', { ascending: false }).limit(50)
+      .in('source', ['affiliate_application', 'vendor_application']).in('stage', ['new', 'contacted', 'engaged']).order('created_at', { ascending: false }).limit(50)
     return d || []
   }, [])
+  const { data: invites, reload: reloadInvites } = useData(async () => {
+    const { data: d } = await supabase.rpc('open_partner_invites')
+    return Array.isArray(d) ? d : []
+  }, [])
+  const approveWeb = async (l) => {
+    setBusy(l.id)
+    const { error: e } = await supabase.rpc('approve_web_application', { p_lead: l.id })
+    setBusy('')
+    if (e) return toast(/does not exist|schema cache/i.test(e.message) ? 'Run SQL 89 in Supabase to switch this on.' : e.message, true)
+    toast('Approved. Now send them their login link on WhatsApp.')
+    reloadWeb(); reloadInvites(); reload()
+  }
+  const notNow = async (l) => {
+    if (!window.confirm(`Turn down ${l.name}? You can still find them in Leads.`)) return
+    const { error: e } = await supabase.from('leads').update({ stage: 'lost', last_contact_at: new Date().toISOString() }).eq('id', l.id)
+    if (e) return toast(e.message, true)
+    toast('Turned down.'); reloadWeb()
+  }
   const contacted = async (id) => {
     const { error: e } = await supabase.from('leads').update({ stage: 'contacted', last_contact_at: new Date().toISOString() }).eq('id', id)
     if (e) return toast(e.message, true)
@@ -67,6 +92,38 @@ export default function MkPartners() {
     <a className="btn small" href={`tel:${phone}`}>{prettyPhone(phone)}</a>
   </span> : null
 
+  const WebApps = ({ list, seller }) => list.length > 0 && <div className="card stack">
+    <b>Applied on the website · no account yet</b>
+    <p className="tiny muted" style={{ margin: 0 }}>Call or WhatsApp them first. When you are happy, tap Approve: their {seller ? 'shop' : 'affiliate account'} is made, and you send them one link to make their login. They do not apply again.</p>
+    <ul className="inq-list">{list.map((l) => (
+      <li key={l.id} id={`p-${l.id}`} className={l.stage === 'new' ? 'new' : ''}>
+        <div><b>{l.name}</b><div className="small">{[l.area, l.stage !== 'new' && 'contacted'].filter(Boolean).join(' · ')}</div>{l.interest && <div className="tiny muted">{l.interest}</div>}<div className="tiny muted">Applied {date(l.created_at)}</div></div>
+        <span className="fm-actions">
+          <button type="button" className="btn small primary" disabled={busy === l.id} onClick={() => approveWeb(l)}>{busy === l.id ? 'Approving…' : 'Approve'}</button>
+          {l.stage === 'new' && <button type="button" className="btn small ghost" onClick={() => contacted(l.id)}>Mark contacted</button>}
+          <button type="button" className="btn small ghost" onClick={() => notNow(l)}>Not now</button>
+          <Contact phone={l.phone} name={l.name} />
+        </span>
+      </li>))}</ul>
+  </div>
+  const Invites = ({ kind }) => {
+    const list = (invites || []).filter((i) => i.kind === kind)
+    if (!list.length) return null
+    return <div className="card stack">
+      <b>Approved · waiting for them to make their login</b>
+      <p className="tiny muted" style={{ margin: 0 }}>Send each one their link. It stays here until they open it and make their login.</p>
+      <ul className="inq-list">{list.map((i) => (
+        <li key={i.code}>
+          <div><b>{i.name}</b><div className="tiny muted">Approved {date(i.created_at)}{i.expired ? ' · link expired' : ''}</div><div className="tiny muted">zamarket.shop/join/{i.code}</div></div>
+          <span className="fm-actions">
+            {i.expired && i.lead_id && <button type="button" className="btn small" disabled={busy === i.lead_id} onClick={() => approveWeb({ id: i.lead_id })}>Renew link</button>}
+            <a className="btn small primary" href={`https://wa.me/${waNumber(i.phone)}?text=${encodeURIComponent(inviteMessage(i))}`} target="_blank" rel="noreferrer">Send link on WhatsApp</a>
+            <button type="button" className="btn small ghost" onClick={() => { navigator.clipboard?.writeText(`${SITE}/join/${i.code}`); toast('Link copied') }}>Copy link</button>
+          </span>
+        </li>))}</ul>
+    </div>
+  }
+
   return (
     <div className="stack disc">
       <div className="wanted-stats">
@@ -79,18 +136,8 @@ export default function MkPartners() {
       </div>
 
       {tab === 'affiliates' && <>
-        {affWeb.length > 0 && <div className="card stack">
-          <b>Applied on the website · no account yet</b>
-          <p className="tiny muted" style={{ margin: 0 }}>Call or WhatsApp them, then help them create their affiliate account. They are also in Leads.</p>
-          <ul className="inq-list">{affWeb.map((l) => (
-            <li key={l.id} id={`p-${l.id}`} className={l.stage === 'new' ? 'new' : ''}>
-              <div><b>{l.name}</b><div className="small">{[l.area, l.stage === 'contacted' && 'contacted'].filter(Boolean).join(' · ')}</div>{l.interest && <div className="tiny muted">{l.interest}</div>}<div className="tiny muted">Applied {date(l.created_at)}</div></div>
-              <span className="fm-actions">
-                {l.stage === 'new' && <button type="button" className="btn small ghost" onClick={() => contacted(l.id)}>Mark contacted</button>}
-                <Contact phone={l.phone} name={l.name} />
-              </span>
-            </li>))}</ul>
-        </div>}
+        <WebApps list={affWeb} />
+        <Invites kind="reseller" />
         {affWaiting.length > 0 && <div className="card stack">
           <b>Waiting for approval</b>
           <ul className="inq-list">{affWaiting.map((a) => (
@@ -123,18 +170,8 @@ export default function MkPartners() {
       </>}
 
       {tab === 'sellers' && <>
-        {selWeb.length > 0 && <div className="card stack">
-          <b>Applied on the website · no account yet</b>
-          <p className="tiny muted" style={{ margin: 0 }}>Call or WhatsApp them, then help them create their seller account. They are also in Leads.</p>
-          <ul className="inq-list">{selWeb.map((l) => (
-            <li key={l.id} id={`p-${l.id}`} className={l.stage === 'new' ? 'new' : ''}>
-              <div><b>{l.name}</b><div className="small">{[l.area, l.stage === 'contacted' && 'contacted'].filter(Boolean).join(' · ')}</div>{l.interest && <div className="tiny muted">{l.interest}</div>}<div className="tiny muted">Applied {date(l.created_at)}</div></div>
-              <span className="fm-actions">
-                {l.stage === 'new' && <button type="button" className="btn small ghost" onClick={() => contacted(l.id)}>Mark contacted</button>}
-                <Contact phone={l.phone} name={l.name} />
-              </span>
-            </li>))}</ul>
-        </div>}
+        <WebApps list={selWeb} seller />
+        <Invites kind="vendor" />
         {selWaiting.length > 0 && <div className="card stack">
           <b>Waiting for approval</b>
           <ul className="inq-list">{selWaiting.map((v) => (

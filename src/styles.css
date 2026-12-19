@@ -3175,3 +3175,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .bell-more { width: 100%; padding: 10px; }
 .focus-flash { outline: 2px solid var(--accent, #8a6cff); outline-offset: 2px; transition: outline-color .4s; }
 @media (max-width: 700px) { .admin-search-list { left: auto; right: 0; width: calc(100vw - 24px); } }
+.join-step { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 12px; }
+.join-step + .join-step { border-top: 1px solid var(--line); padding-top: 14px; }
+.join-step.done b::after { content: ' ✓'; color: var(--ok); }
+.join-step.wait { opacity: .55; }

@@ -69,6 +69,7 @@ const ItemRequests = lazy(() => import('./pages/shared/ItemRequests'))
 const HowItWorks = lazy(() => import('./pages/public/HowItWorks'))
 const Protection = lazy(() => import('./pages/public/Protection'))
 const AffiliateRecruitment = lazy(() => import('./pages/public/AffiliateRecruitment'))
+const Join = lazy(() => import('./pages/public/Join'))
 const GrowWithUs = lazy(() => import('./pages/public/GrowWithUs'))
 const AffiliateRecruiting = lazy(() => import('./pages/admin/AffiliateRecruiting'))
 const GiveawayList = named(() => import('./pages/public/Giveaway'), 'GiveawayList')
@@ -242,6 +243,7 @@ export default function App() {
         <Route path="/account" element={<Account />} />
         <Route path="/apply/:kind" element={<Apply />} />
         <Route path="/affiliates" element={<AffiliateRecruitment />} />
+        <Route path="/join/:code" element={<Join />} />
         <Route path="/grow" element={<GrowWithUs />} />
         <Route path="/free/:slug" element={<MagnetPage />} />
         <Route path="/invite/:code" element={<InvitePage />} />
