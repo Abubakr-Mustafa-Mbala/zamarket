@@ -204,3 +204,13 @@ grant execute on function public.approve_web_application(uuid) to authenticated;
 grant execute on function public.open_partner_invites() to authenticated;
 grant execute on function public.claim_partner_invite(text, boolean) to authenticated;
 grant execute on function public.partner_invite_info(text) to anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.reserved_slug(p text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  select p = any (array['admin','sell','vendor','vendors','login','logout','account','apply','cart','checkout','order','orders','review','reviews',
+    'search','sellers','store','stores','p','r','go','free','invite','rate','about','how-it-works','protection','saved','blog','journal','categories','v','a','api','help','about','terms','privacy','contact','zamarket','deals','marketing','settings','assets','static',
+    'questions','ask','motors','lunch','giveaways','find','cars','buy','grow','affiliates','agreement','agreements','join']);
+$function$;
