@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
@@ -7,6 +7,7 @@ import { money } from '../../lib/format'
 import { waNumber } from '../../lib/phone'
 import { Loading, useToast } from '../../components/ui'
 import { SourceRing, Spark, n, shortDay } from './OfficeToday'
+import ManagerDay from './ManagerDay'
 import '../../office.css'
 
 // The marketing manager's desk, in the same style as the founder's office.
@@ -32,6 +33,11 @@ export default function ManagerToday() {
     const { data, error: e } = await supabase.rpc('manager_today')
     if (e) throw new Error(/manager_today|schema cache/i.test(e.message) ? 'This page is being switched on. Try again in a few minutes.' : e.message)
     return data
+  }, [])
+  useEffect(() => {
+    const go = () => { if (window.location.hash === '#mt-calls') setOpen(true) }
+    go(); window.addEventListener('hashchange', go)
+    return () => window.removeEventListener('hashchange', go)
   }, [])
 
   if (loading && !o) return <Loading shape="page" />
@@ -71,6 +77,12 @@ export default function ManagerToday() {
         </div>
       </div>
 
+      <ManagerDay
+        firstName={firstName}
+        founderPhone={o.founder_phone}
+        live={{ orders: orders.length, unconfirmed: unconfirmed.length, questions: n(o.questions), calls: calls.length, callNames: calls.slice(0, 4).map((c) => String(c.name || '').split(' ')[0]).join(', ') + (calls.length > 4 ? '…' : ''), welcome: welcome.filter((w) => !w.welcomed).length }}
+      />
+
       <div className="of-kpis">
         <div className="of-kpi"><div><small>Contacted us today</small><b>{n(o.today)}<span className="mt-of"> / {goal}</span></b>
           <span className={n(o.today) >= goal ? 'of-d up' : 'of-d'}>{n(o.today) >= goal ? 'Goal reached' : `${goal - n(o.today)} more to reach today's goal`}</span></div><Spark values={series.map((d) => n(d.v))} /></div>
@@ -82,7 +94,7 @@ export default function ManagerToday() {
           <span className="of-d">{money(pay.salary)} salary + {money(pay.earned)} from sales</span></div></div>
       </div>
 
-      <section className={`of-card mt-drop${open ? ' open' : ''}`}>
+      <section id="mt-calls" className={`of-card mt-drop${open ? ' open' : ''}`}>
         <button type="button" className="mt-drop-h" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="of-ti">{calls.length}</span>
           <span className="mt-drop-t"><b>Call or message today</b><small>{calls.length ? calls.map((c) => c.name.split(' ')[0]).join(', ') : 'Nobody waiting right now'}</small></span>
@@ -104,7 +116,7 @@ export default function ManagerToday() {
       </section>
 
       <div className="of-g11">
-        <section className="of-card">
+        <section className="of-card" id="mt-orders">
           <header><h3>New orders</h3><span>Abubakr arranges delivery</span></header>
           <div className="of-body">
             {orders.length ? orders.map((r) => (
@@ -129,7 +141,7 @@ export default function ManagerToday() {
       </div>
 
       <div className="of-g21">
-        <section className="of-card">
+        <section className="of-card" id="mt-welcome">
           <header><h3>Welcome new partners</h3><Link to="/admin/marketing/partners">All affiliates and sellers</Link></header>
           <div className="of-body">
             {welcome.length ? (

@@ -149,7 +149,7 @@ export const MARKETER_PATHS = /^\/admin(\/?$|\/(marketing(\/[a-z-]+)?|find-custo
 const MOBILE_TABS = {
   marketing: [
     { to: '/admin', label: 'Today', end: true, icon: I.home },
-    { to: '/admin/marketing/today', label: 'Today', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg> },
+    { to: '/admin/marketing/today', label: 'Tasks', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg> },
     { to: '/admin/videos', label: 'Content', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="5" width="14" height="14" rx="2" /><path d="m17 10 4-2v8l-4-2" /></svg> },
     { to: '/admin/products', label: 'Listings', icon: I.box },
   ],

@@ -170,3 +170,55 @@
 .ms-ticks input { margin-top: 3px; }
 .ms-go { width: 100%; }
 @media (max-width: 900px) { .ms { grid-template-columns: 1fr; } .ms-sign { position: static; } .ms-boxes { grid-template-columns: 1fr; } .ms-doc .of-body { padding: 18px; } }
+
+/* The Marketing Manager's day checklist (ManagerDay). */
+.md-head { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+.md-ht { flex: 1; min-width: 0; }
+.md-ht h2 { font-family: inherit; font-size: 1.05rem; font-weight: 700; letter-spacing: 0; margin: 0; }
+.md-ht p { margin: 2px 0 0; color: var(--muted); font-size: 0.86rem; }
+.md-ring { flex: none; }
+.md-ring-bg { fill: none; stroke: var(--line); stroke-width: 6; }
+.md-ring-fg { fill: none; stroke: var(--ok); stroke-width: 6; stroke-linecap: round; transition: stroke-dasharray 0.3s ease; }
+.md-ring text { fill: var(--ink); font-size: 13px; font-weight: 700; }
+.md-list { padding-top: 4px; }
+.md-part { margin: 14px 0 2px; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.md-part:first-child { margin-top: 6px; }
+.md-step { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 11px 0; border-top: 1px solid var(--line); }
+.md-part + .md-step { border-top: 0; }
+.md-box { position: relative; width: 24px; height: 24px; margin-top: 1px; cursor: pointer; }
+.md-box input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.md-box > span[aria-hidden] { display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--line-strong); border-radius: 7px; color: transparent; background: var(--coal); }
+.md-box input:checked + span { background: var(--ok); border-color: var(--ok); color: var(--black); }
+.md-box input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+.md-t b { display: block; font-weight: 600; }
+.md-t small { display: block; color: var(--muted); margin-top: 1px; }
+.md-step.on .md-t b { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.md-acts { display: flex; align-items: center; gap: 6px; }
+.md-q { background: none; border: 0; padding: 4px 6px; color: var(--muted); font: inherit; font-size: 0.8rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.md-q[aria-expanded="true"] { color: var(--ink); }
+.md-how { margin: 8px 0 2px; padding: 10px 12px 10px 28px; background: var(--coal-2); border-radius: 9px; font-size: 0.84rem; color: var(--ink-2); }
+.md-how li + li { margin-top: 4px; }
+.md-nums { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 10px; padding: 0 0 12px 38px; }
+.md-nums label, .md-gform label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--muted); }
+.md-nums input, .md-gform input, .md-gform select { width: 100%; }
+.md-gform { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.md-gacts { grid-column: 1 / -1; display: flex; gap: 8px; }
+.md-gt { margin-top: 12px; }
+.md-gt td { vertical-align: middle; }
+.md-gt td.num { white-space: nowrap; }
+.btn.md-on { border-color: var(--ok); color: var(--ok); }
+.md-x { background: none; border: 0; color: var(--muted); font-size: 1.2rem; line-height: 1; padding: 4px 6px; margin-left: 4px; cursor: pointer; }
+.md-undo { margin: 10px 0 0; color: var(--muted); }
+.md-wait { min-height: 120px; }
+.md-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#mt-calls, #mt-orders, #mt-welcome, #md-quiet, #md-groups { scroll-margin-top: 80px; }
+@media (max-width: 720px) {
+  .md-head { flex-wrap: wrap; }
+  .md-head .btn { width: 100%; }
+  .md-step { grid-template-columns: 26px minmax(0, 1fr); }
+  .md-acts { grid-column: 2; }
+  .md-nums { grid-template-columns: 1fr 1fr; padding-left: 0; }
+  .md-nums .md-note { grid-column: 1 / -1; }
+  .md-gform { grid-template-columns: 1fr; }
+}
+.md-nums input, .md-gform input, .md-gform select { min-height: 38px; padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--coal); color: var(--ink); font: inherit; font-size: 0.9rem; }
