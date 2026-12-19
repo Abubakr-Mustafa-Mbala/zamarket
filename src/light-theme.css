@@ -1186,18 +1186,30 @@ html[data-theme="light"] .admin-search input:focus {
     outline: 2px solid var(--brand, #141416)
 }
 html[data-theme="light"] .admin-search-list {
-    background: #f4f4f5;
-    border: 1px solid rgba(255,255,255,0.12);
+    background: var(--coal, #f4f4f5);
+    border: 1px solid var(--line-strong, rgba(255,255,255,0.14));
     box-shadow: 0 18px 40px rgba(20,20,30,0.158)
 }
-html[data-theme="light"] .admin-search-list button.on, html[data-theme="light"] .admin-search-list button:hover {
-    background: rgba(20,20,30,0.080)
+html[data-theme="light"] .as-group + .as-group {
+    border-top: 1px solid var(--line, rgba(255,255,255,0.08))
 }
-html[data-theme="light"] .admin-search-list span {
-    color: #565269
+html[data-theme="light"] .as-h {
+    color: var(--muted, #565269)
 }
-html[data-theme="light"] .admin-search-list .none {
-    color: #565269
+html[data-theme="light"] .as-row.on, html[data-theme="light"] .as-row:hover {
+    background: rgba(20,20,30,0.070)
+}
+html[data-theme="light"] .as-main span {
+    color: var(--muted, #565269)
+}
+html[data-theme="light"] .as-acts a {
+    border: 1px solid var(--line, rgba(255,255,255,0.12))
+}
+html[data-theme="light"] .as-acts a:hover {
+    border-color: var(--line-strong, rgba(255,255,255,0.24))
+}
+html[data-theme="light"] .admin-search-list .none, html[data-theme="light"] .as-more {
+    color: var(--muted, #565269)
 }
 html[data-theme="light"] .fm-more {
     color: var(--brass, #141416)

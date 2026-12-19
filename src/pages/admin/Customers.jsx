@@ -8,7 +8,7 @@ import { Badge, Table, Loading, Modal, Field, Input, useToast, Tabs } from '../.
 
 export function Customers() {
   const nav = useNavigate()
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('q') || '')
   const [open, setOpen] = useState(null)
   const { data, loading } = useData(async () => {
     const customers = await q(supabase.from('customers').select('*,district:districts(name),orders(id,order_number,total,status,created_at)').order('created_at', { ascending: false }))

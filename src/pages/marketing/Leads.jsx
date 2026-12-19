@@ -46,7 +46,7 @@ export default function Leads() {
   const [stage, setStage] = useState('open')
   const [who, setWho] = useState(seesAll ? 'all' : 'mine')
   const [channel, setChannel] = useState('')
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('q') || '')
   const [open, setOpen] = useState(null)
   const [adding, setAdding] = useState(false)
   const { data, loading, error, reload } = useData(() => q(

@@ -1,88 +1,52 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { waNumber } from '../lib/phone'
+import { ALL_TOOLS } from '../lib/marketingTools'
+import { searchPages, RECORD_KINDS } from '../lib/adminSearch'
 
-// "Where is…?": one box at the top of the workspace that finds any tool by
-// name or by what it is for (leads, coupon, blog, delivery fee…). Typing
-// "/" or Ctrl+K jumps to it; Enter opens the first match.
-const MARKETING = [
-  ['', 'Marketing overview', 'marketing growth home all tools'],
-  ['growth', 'Growth plan', 'growth plan goals'],
-  ['today', 'Today’s tasks', 'tasks to do today follow up'],
-  ['leads', 'Leads', 'leads prospects contacts follow up interested people applications checkout'],
-  ['briefing', 'Results by engine', 'report results revenue attribution earnings roi cost per sale which engine conversions goal machine'],
-  ['inquiries', 'Inquiries', 'inquiries enquiries leads per day whatsapp taps google ads facebook ads cost per inquiry who to call instagram posts reach views'],
-  ['seo-engine', 'SEO and backlinks', 'seo google search console keywords landing pages backlinks links sitemap indexing organic ranking audit'],
-  ['abm', 'Business accounts (ABM)', 'abm account based marketing businesses offices companies icp ideal customer profile lunch offices outreach b2b'],
-  ['discovery', 'Lead discovery (find buyers)', 'lead generation discovery machine find buyers campaigns prospecting opportunities search posts facebook paste csv'],
-  ['wanted', 'Buyer requests (Find my car)', 'find my car find my product wanted buyer requests demand sourcing matches looking for'],
-  ['coupons', 'Coupons', 'coupon discount code promo voucher'],
-  ['blog', 'Blog (Journal)', 'blog journal article write post seo'],
-  ['giveaways', 'Giveaways', 'giveaway prize draw competition spin wheel'],
-  ['campaigns', 'Campaigns', 'campaign ads facebook tracking link'],
-  ['launch', 'Campaign launchpad', 'launch campaign ad'],
-  ['content', 'Content', 'content posts what to post instagram tiktok facebook social media'],
-  ['magnets', 'Lead magnets', 'lead magnet free offer guide checklist'],
-  ['referrals', 'Referrals', 'referral invite friends'],
-  ['requests', 'Vendor requests', 'seller requests marketing help'],
-  ['spend', 'Ad spend', 'ad spend money ads budget cost'],
-  ['funnels', 'Funnels', 'funnel conversion journey'],
-  ['front-page', 'Front page', 'front page home page products first pick'],
-  ['featured', 'Homepage hero', 'hero banner homepage top'],
-  ['proof', 'Proof library', 'proof testimonials screenshots trust'],
-  ['creatives', 'Creative record', 'creative adverts designs record'],
-  ['seo', 'Search (SEO)', 'seo google search ranking sitemap'],
-  ['coverage', 'Product coverage', 'coverage products missing photos'],
-  ['start', 'Start here', 'start guide how to'],
-].map(([s, label, words]) => ({ to: `/admin/marketing${s ? `/${s}` : ''}`, label, words, where: 'Marketing & Growth' }))
-
-const EXTRA_WORDS = {
-  '/admin/orders': 'orders sales buy customer order receipt',
-  '/admin/deals': 'enquiries car buyers deals vehicle viewing',
-  '/admin/products': 'products items list add edit price photos',
-  '/admin/vehicles': 'vehicles cars motors listing',
-  '/admin/traffic': 'visitors traffic analytics views funnel stats',
-  '/admin/videos': 'video maker reels tiktok voice',
-  '/admin/lunch': 'lunch plans meals weekly menu cook',
-  '/admin/studio': 'creative studio posters design flyer',
-  '/admin/customers': 'customers buyers people',
-  '/admin/deliveries': 'deliveries delivery rider trips',
-  '/admin/find-customers': 'find customers prospects outreach',
-  '/admin/offers': 'offers deals bundles upsell',
-  '/admin/resellers': 'affiliates resellers approve applications commission',
-  '/admin/affiliate-recruiting': 'affiliate recruitment recruit flyer',
-  '/admin/vendors': 'vendors sellers shops approve',
-  '/admin/reviews': 'reviews ratings',
-  '/admin/earnings': 'earnings profit income',
-  '/admin/money-check': 'check the money cash balance',
-  '/admin/finance': 'finance payouts owed money vendors',
-  '/admin/delivery-fund': 'delivery fund fuel trips',
-  '/admin/settings': 'settings whatsapp email alerts fees commission delivery fee company details',
-  '/admin/team': 'team staff users',
-  '/admin/recovery': 'account recovery login',
-  '/admin/inventory': 'inventory stock',
-  '/admin/add-stock': 'bought goods stock purchase',
-}
-
+// One box at the top of the workspace that finds everything: pages and tools
+// by name or what they are for, and records (products, cars, orders,
+// customers, affiliates, sellers, leads, businesses, buyer requests) by name,
+// code, order number or phone number. People come with Call and WhatsApp.
+// "/" or Ctrl+K jumps here; Enter opens the first result.
 export default function AdminSearch({ nav = [] }) {
   const go = useNavigate()
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [at, setAt] = useState(0)
+  const [recs, setRecs] = useState({ q: '', rows: [], busy: false })
   const box = useRef(null)
-  const all = useMemo(() => [
-    ...nav.filter((n) => n.to).map((n) => ({ to: n.to, label: n.label, words: EXTRA_WORDS[n.to] || '', where: '' })),
-    ...MARKETING,
-  ], [nav])
-  const hits = useMemo(() => {
-    const words = q.toLowerCase().trim().split(/\s+/).filter(Boolean)
-    if (!words.length) return []
-    return all.map((x) => {
-      const hay = `${x.label} ${x.words}`.toLowerCase()
-      if (!words.every((w) => hay.includes(w))) return null
-      const score = (x.label.toLowerCase().startsWith(words[0]) ? 0 : x.label.toLowerCase().includes(words[0]) ? 1 : 2)
-      return { ...x, score }
-    }).filter(Boolean).sort((a, b) => a.score - b.score).slice(0, 8)
-  }, [q, all])
+  const pages = useMemo(() => searchPages(q, nav, ALL_TOOLS), [q, nav])
+
+  useEffect(() => {
+    const t = q.trim()
+    if (t.length < 2) return undefined
+    let live = true
+    const timer = setTimeout(async () => {
+      setRecs((r) => ({ ...r, busy: true }))
+      const { data } = await supabase.rpc('admin_search', { p_q: t })
+      if (live) setRecs({ q: t, rows: Array.isArray(data) ? data : [], busy: false })
+    }, 220)
+    return () => { live = false; clearTimeout(timer) }
+  }, [q])
+
+  const rows = recs.q === q.trim() ? recs.rows : []
+  const groups = useMemo(() => {
+    const out = []
+    const named = pages.filter((p) => p.score < 2)
+    const related = pages.filter((p) => p.score >= 2)
+    if (named.length) out.push({ label: 'Pages and tools', items: named })
+    for (const k of Object.keys(RECORD_KINDS)) {
+      const items = rows.filter((r) => r.kind === k || (k === 'car' && r.kind === 'product' && r.link?.startsWith('/admin/vehicles/')))
+        .filter((r) => k !== 'product' || !r.link?.startsWith('/admin/vehicles/'))
+      if (items.length) out.push({ label: RECORD_KINDS[k], items: items.map((r) => ({ ...r, to: r.link, label: r.title, where: r.sub })) })
+    }
+    if (related.length) out.push({ label: named.length ? 'More tools' : 'Tools', items: related })
+    return out
+  }, [pages, rows])
+  const flat = groups.flatMap((g) => g.items)
+
   useEffect(() => {
     const key = (e) => {
       const typing = /input|textarea|select/i.test(e.target?.tagName || '') || e.target?.isContentEditable
@@ -92,27 +56,47 @@ export default function AdminSearch({ nav = [] }) {
     return () => window.removeEventListener('keydown', key)
   }, [])
   const pick = (x) => { if (!x) return; go(x.to); setQ(''); setOpen(false); box.current?.blur() }
+  const waiting = q.trim().length >= 2 && (recs.busy || recs.q !== q.trim())
+
+  let i = -1
   return (
     <div className="admin-search" role="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m20 20-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-      <input ref={box} value={q} placeholder="Find a tool: leads, coupon, blog…" aria-label="Find a tool"
+      <input ref={box} value={q} placeholder="Search everything: a product, order, name, phone, tool…" aria-label="Search everything"
         onChange={(e) => { setQ(e.target.value); setAt(0); setOpen(true) }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowDown') { e.preventDefault(); setAt((n) => Math.min(n + 1, hits.length - 1)) }
+          if (e.key === 'ArrowDown') { e.preventDefault(); setAt((n) => Math.min(n + 1, flat.length - 1)) }
           else if (e.key === 'ArrowUp') { e.preventDefault(); setAt((n) => Math.max(n - 1, 0)) }
-          else if (e.key === 'Enter') { e.preventDefault(); pick(hits[at]) }
+          else if (e.key === 'Enter') { e.preventDefault(); pick(flat[at]) }
           else if (e.key === 'Escape') { setQ(''); setOpen(false); e.currentTarget.blur() }
         }} />
       {open && q.trim() && (
-        <ul className="admin-search-list" role="listbox">
-          {hits.length ? hits.map((x, i) => (
-            <li key={x.to + x.label} role="option" aria-selected={i === at}>
-              <button type="button" className={i === at ? 'on' : ''} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(x)}>
-                <strong>{x.label}</strong>{x.where && <span>{x.where}</span>}
-              </button>
-            </li>
-          )) : <li className="none">Nothing called that. Try another word.</li>}
-        </ul>
+        <div className="admin-search-list" role="listbox" aria-label="Search results">
+          {groups.map((g) => (
+            <div key={g.label} className="as-group">
+              <p className="as-h">{g.label}</p>
+              {g.items.map((x) => {
+                i += 1
+                const n = i
+                return (
+                  <div key={(x.id || x.to) + x.label} role="option" aria-selected={n === at} className={`as-row${n === at ? ' on' : ''}`}>
+                    <button type="button" className="as-main" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(x)}>
+                      <strong>{x.label}</strong>{x.where && <span>{x.where}</span>}
+                    </button>
+                    {x.phone && waNumber(x.phone) && (
+                      <span className="as-acts">
+                        <a href={`tel:${String(x.phone).replace(/[^\d+]/g, '')}`} onMouseDown={(e) => e.preventDefault()} aria-label={`Call ${x.label}`}>Call</a>
+                        <a href={`https://wa.me/${waNumber(x.phone)}`} target="_blank" rel="noreferrer" onMouseDown={(e) => e.preventDefault()} aria-label={`WhatsApp ${x.label}`}>WhatsApp</a>
+                      </span>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          ))}
+          {!flat.length && <p className="none">{waiting ? 'Searching…' : 'Nothing found. Try a name, a phone number or an order number.'}</p>}
+          {flat.length > 0 && waiting && <p className="as-more">Looking for more…</p>}
+        </div>
       )}
     </div>
   )

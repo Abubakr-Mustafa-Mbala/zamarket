@@ -250,6 +250,7 @@ html:not([data-theme="light"]) .shop .find .find-stats div { background: rgba(25
 html:not([data-theme="light"]) .shop .find .find-step-bar { background: rgba(255,255,255,0.08) !important; }
 html:not([data-theme="light"]) .shop .find .find-fix { background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.08) !important; }
 html:not([data-theme="light"]) .shop .find .find-week-bars .v, html:not([data-theme="light"]) .shop .find .find-key.v { background: #3a3a3a !important; }
+html:not([data-theme="light"]) .shop .as-row:hover { background: rgba(255,255,255,0.08) !important; }
 html:not([data-theme="light"]) .shop .fm-ask { border: 1px dashed rgba(72,72,72,0.55) !important; background: rgba(255,255,255,0.08) !important; }
 html:not([data-theme="light"]) .shop .disc-prom { background: rgba(255,255,255,0.08) !important; }
 html:not([data-theme="light"]) .shop .disc-quote { border-left: 3px solid var(--brass, #484848) !important; }

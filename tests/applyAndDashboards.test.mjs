@@ -126,6 +126,8 @@ test('a failed checkout is kept for the team and the customer can send the order
 
 test('the admin top bar has a search that finds any tool (leads, coupons, blog…)', () => {
   const s = read('src/components/AdminSearch.jsx')
-  for (const t of ["'leads', 'Leads'", "'coupons', 'Coupons'", "'blog', 'Blog (Journal)'", "e.key === 'k' && (e.ctrlKey || e.metaKey)"]) assert.ok(s.includes(t), t)
+  const lists = read('src/lib/adminSearch.js')
+  for (const t of ["'leads', 'Leads'", "'coupons', 'Coupons'", "'blog', 'Blog (Journal)'"]) assert.ok(lists.includes(t), t)
+  assert.ok(s.includes("e.key === 'k' && (e.ctrlKey || e.metaKey)"))
   assert.match(read('src/components/Shell.jsx'), /<AdminSearch nav=/)
 })

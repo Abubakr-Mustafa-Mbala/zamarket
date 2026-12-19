@@ -3044,11 +3044,19 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .admin-search > svg { position: absolute; left: 12px; width: 18px; height: 18px; color: var(--muted, #9a96ad); pointer-events: none; }
 .admin-search input { width: 100%; min-height: 42px; padding: 0 14px 0 38px; border-radius: 12px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: var(--panel, rgba(255,255,255,.04)); color: inherit; font: inherit; font-size: .95rem; }
 .admin-search input:focus { outline: 2px solid var(--brand, #a892ff); outline-offset: 1px; }
-.admin-search-list { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 60; list-style: none; margin: 0; padding: 6px; border-radius: 14px; background: #17151f; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 18px 40px rgba(0,0,0,.45); }
-.admin-search-list button { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.admin-search-list button.on, .admin-search-list button:hover { background: rgba(168,146,255,.16); }
-.admin-search-list span { font-size: .8rem; color: #9a96ad; white-space: nowrap; }
-.admin-search-list .none { padding: 10px 12px; color: #9a96ad; font-size: .9rem; }
+.admin-search-list { position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; width: min(560px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow-y: auto; margin: 0; padding: 6px; border-radius: 14px; background: var(--coal, #17151f); border: 1px solid var(--line-strong, rgba(255,255,255,.14)); box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+.as-group + .as-group { border-top: 1px solid var(--line, rgba(255,255,255,.08)); margin-top: 4px; padding-top: 4px; }
+.as-h { margin: 6px 12px 2px; font-size: .74rem; font-weight: 600; color: var(--muted, #9a96ad); }
+.as-row { display: flex; align-items: center; gap: 6px; border-radius: 10px; }
+.as-row.on, .as-row:hover { background: rgba(168,146,255,.14); }
+.as-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 8px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.as-main strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-main span { font-size: .8rem; color: var(--muted, #9a96ad); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-acts { display: flex; gap: 4px; padding-right: 8px; flex: none; }
+.as-acts a { padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line, rgba(255,255,255,.12)); color: inherit; font-size: .78rem; text-decoration: none; }
+.as-acts a:hover { border-color: var(--line-strong, rgba(255,255,255,.24)); }
+.admin-search-list .none, .as-more { margin: 0; padding: 10px 12px; color: var(--muted, #9a96ad); font-size: .9rem; }
+.as-more { font-size: .8rem; }
 @media (max-width: 1100px) { .admin-search { order: 10; flex-basis: 100%; max-width: none; } }
 
 /* ---------- Find my car / Find my product ---------- */
@@ -3166,3 +3174,4 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .bell-x:hover, .bell-x:focus-visible { opacity: 1; background: rgba(138,108,255,.12); }
 .bell-more { width: 100%; padding: 10px; }
 .focus-flash { outline: 2px solid var(--accent, #8a6cff); outline-offset: 2px; transition: outline-color .4s; }
+@media (max-width: 700px) { .admin-search-list { left: auto; right: 0; width: calc(100vw - 24px); } }
