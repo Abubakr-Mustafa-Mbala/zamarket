@@ -38,11 +38,18 @@ export const DAY_STEPS = [
     how: ['Answer only what you are sure of: size, colour, how it works, where it is.', 'Price, delivery or a car\u2019s papers you are not sure of: ask Abubakr first.', 'Your answer shows on the product page, so write it for every buyer, not only one.'],
   },
   {
-    id: 'calls', need: (c) => c.calls > 0, part: 'Midday: people', title: 'Call or message today\u2019s list',
+    id: 'calls', need: (c) => c.calls > 0, part: 'Midday: people', title: 'Call or message people waiting on us',
     sub: 'Buyers who asked for something, follow-ups and new applications',
     info: (c) => (c.calls ? `${plural(c.calls, 'person', 'people')}: ${c.callNames}` : 'Nobody waiting right now'),
     to: '/admin#mt-calls', open: 'Show list',
     how: ['Open the list at the top of this page.', 'Call first. If they do not pick up, send a WhatsApp.', 'After each call, write what they said in Leads so nobody is called twice.'],
+  },
+  {
+    id: 'bizcalls', need: (c) => c.bizCalls > 0, part: 'Midday: people', title: 'Call the businesses on today\u2019s list',
+    sub: 'Each one shows who to ask for and what to say',
+    info: (c) => `${plural(c.bizCalls, 'business', 'businesses')} to call today`,
+    to: '/admin/marketing/calls', open: 'Calls',
+    how: ['Open Calls: each business shows its number, who to ask for and what to offer.', 'Call, then tap what happened (no answer, call back, interested). The system brings them back on the right day.', 'If a name is wrong or the person has left, just say so on the call and note it. Nothing needs approving.'],
   },
   {
     id: 'welcome', need: (c) => c.welcome > 0, part: 'Midday: people', title: 'Welcome new affiliates and sellers',

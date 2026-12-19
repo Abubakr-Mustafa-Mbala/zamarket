@@ -16,11 +16,11 @@ import { dayReport, groupFromInput, shortSince, stepsFor } from '../../lib/manag
 // opens My day.
 export function DayCard({ live }) {
   const { data: d } = useData(async () => {
-    const { data } = await supabase.rpc('manager_day')
-    return data || null
+    const [{ data }, { data: biz }] = await Promise.all([supabase.rpc('manager_day'), supabase.rpc('call_list_today', { p_limit: 40 })])
+    return data ? { ...data, bizCalls: (biz?.calls || []).length } : null
   }, [])
   const done = new Set(d?.done || [])
-  const steps = stepsFor({ ...live, quiet: (d?.quiet || []).length }, done)
+  const steps = stepsFor({ ...live, quiet: (d?.quiet || []).length, bizCalls: d?.bizCalls || 0 }, done)
   const ticked = steps.filter((s) => done.has(s.id)).length
   const all = d && ticked === steps.length
   const pct = steps.length ? Math.round((ticked / steps.length) * 100) : 0

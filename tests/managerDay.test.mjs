@@ -12,7 +12,7 @@ test('every step has a stable unique id, a title and a How', () => {
 
 test('the steps cover the whole job: replies, calls, affiliates, posts and Facebook groups', () => {
   const ids = DAY_STEPS.map((s) => s.id)
-  for (const id of ['orders', 'whatsapp', 'facebook', 'tiktok', 'questions', 'calls', 'welcome', 'affiliates', 'video', 'post', 'groups']) assert.ok(ids.includes(id), id)
+  for (const id of ['orders', 'whatsapp', 'facebook', 'tiktok', 'questions', 'calls', 'bizcalls', 'welcome', 'affiliates', 'video', 'post', 'groups']) assert.ok(ids.includes(id), id)
   const video = DAY_STEPS.find((s) => s.id === 'video').how.join(' ')
   assert.match(video, /No music/); assert.match(video, /without instruments/); assert.match(video, /Never Quran/)
 })
@@ -60,12 +60,12 @@ test('the board shows the checklist first and the SQL keeps rows private', () =>
 })
 
 test('only the steps needed today are shown, plus anything already ticked', () => {
-  const none = { unconfirmed: 0, questions: 0, calls: 0, welcome: 0, quiet: 0 }
+  const none = { unconfirmed: 0, questions: 0, calls: 0, bizCalls: 0, welcome: 0, quiet: 0 }
   const ids = stepsFor(none).map((s) => s.id)
   assert.deepEqual(ids, ['whatsapp', 'facebook', 'tiktok', 'video', 'post', 'groups', 'report'])
   assert.ok(stepsFor({ ...none, questions: 2 }).some((s) => s.id === 'questions'))
   assert.ok(stepsFor(none, new Set(['orders'])).some((s) => s.id === 'orders'))
-  assert.equal(stepsFor({ unconfirmed: 1, questions: 1, calls: 1, welcome: 1, quiet: 1 }).length, DAY_STEPS.length)
+  assert.equal(stepsFor({ unconfirmed: 1, questions: 1, calls: 1, bizCalls: 3, welcome: 1, quiet: 1 }).length, DAY_STEPS.length)
 })
 
 test('a Facebook group is added from one box: a pasted link or a name', async () => {
@@ -74,4 +74,10 @@ test('a Facebook group is added from one box: a pasted link or a name', async ()
   assert.deepEqual(groupFromInput('m.facebook.com/groups/123456789012'), { name: 'Facebook group 789012', link: 'https://www.facebook.com/groups/123456789012' })
   assert.deepEqual(groupFromInput('  Cars for sale Zambia '), { name: 'Cars for sale Zambia', link: '' })
   assert.deepEqual(groupFromInput(''), { name: '', link: '' })
+})
+
+test('finding a decision-maker no longer sends a notification asking to approve or reject', () => {
+  const sql = fs.readFileSync('supabase/migrations/20261219b_stop_contact_found_notifications_REVIEW.sql', 'utf8')
+  assert.doesNotMatch(sql, /perform notify/)
+  assert.match(sql, /kind = 'abm_contact_found' and read_at is null/)
 })
