@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import { waNumber } from '../../lib/phone'
 import { useToast } from '../../components/ui'
-import { DAY_STEPS, dayReport, shortSince } from '../../lib/managerDay'
+import { dayReport, shortSince, stepsFor } from '../../lib/managerDay'
 
 // "Your day": the Marketing Manager's whole job as one checklist, top to
 // bottom. Each step says what to do, opens the right place, has a short
@@ -14,28 +14,23 @@ import { DAY_STEPS, dayReport, shortSince } from '../../lib/managerDay'
 // partners) come from the Today board, passed in as `live`.
 // The small card on the Today board: progress and the next step. Tapping it
 // opens My day.
-export function DayCard() {
+export function DayCard({ live }) {
   const { data: d } = useData(async () => {
     const { data } = await supabase.rpc('manager_day')
     return data || null
   }, [])
   const done = new Set(d?.done || [])
-  const ticked = DAY_STEPS.filter((s) => done.has(s.id)).length
-  const next = DAY_STEPS.find((s) => !done.has(s.id))
-  const pct = Math.round((ticked / DAY_STEPS.length) * 100)
-  const off = d?.day_off && d?.weekday && d.day_off.toLowerCase() === d.weekday.toLowerCase()
+  const steps = stepsFor({ ...live, quiet: (d?.quiet || []).length }, done)
+  const ticked = steps.filter((s) => done.has(s.id)).length
+  const all = d && ticked === steps.length
+  const pct = steps.length ? Math.round((ticked / steps.length) * 100) : 0
   return (
-    <Link to="/admin/marketing/day" className="of-card md-card" aria-label={`My day: ${ticked} of ${DAY_STEPS.length} steps done. Open my day`}>
-      <svg className="md-ring" viewBox="0 0 54 54" width="54" height="54" aria-hidden>
-        <circle cx="27" cy="27" r="22" className="md-ring-bg" />
-        <circle cx="27" cy="27" r="22" className="md-ring-fg" strokeDasharray={`${(138.2 * pct) / 100} 138.2`} transform="rotate(-90 27 27)" />
-        <text x="27" y="31.5" textAnchor="middle">{d ? `${ticked}/${DAY_STEPS.length}` : '…'}</text>
+    <Link to="/admin/marketing/day" className={`btn sm md-chip${all ? ' all' : ''}`} title="Open my day">
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden>
+        <circle cx="10" cy="10" r="7.5" className="md-ring-bg" />
+        <circle cx="10" cy="10" r="7.5" className="md-ring-fg" strokeDasharray={`${(47.1 * pct) / 100} 47.1`} transform="rotate(-90 10 10)" />
       </svg>
-      <div className="md-ht">
-        <h2>My day</h2>
-        <p>{!d ? 'Loading…' : off ? 'Today is your day off. Rest.' : next ? <>Next: <b>{next.title}</b></> : 'All done today. JazakAllahu khairan!'}</p>
-      </div>
-      <span className="btn sm primary">{ticked ? 'Continue' : 'Start my day'}</span>
+      My day{d ? <span className="md-chip-n">{ticked}/{steps.length}</span> : null}
     </Link>
   )
 }
@@ -67,7 +62,7 @@ export default function ManagerDay({ live, founderPhone, firstName }) {
     groupsShared: Number(d.groups_shared_today) || 0,
     quiet: quiet.length,
   }
-  const steps = DAY_STEPS
+  const steps = stepsFor(counts, done)
   const total = steps.length
   const ticked = steps.filter((s) => done.has(s.id)).length
   const pct = Math.round((ticked / total) * 100)
@@ -161,7 +156,7 @@ export default function ManagerDay({ live, founderPhone, firstName }) {
                       : openFor(s)}
                   </div>
                 </div>
-                {s.id === 'numbers' && how !== s.id && (
+                {s.id === 'report' && (
                   <div className="md-nums">
                     <label>People called or messaged<input inputMode="numeric" value={calls} onChange={(e) => setNums({ calls: e.target.value.replace(/\D/g, ''), posts, note })} onBlur={() => saveNums()} /></label>
                     <label>Posts made today<input inputMode="numeric" value={posts} onChange={(e) => setNums({ calls, posts: e.target.value.replace(/\D/g, ''), note })} onBlur={() => saveNums()} /></label>
@@ -174,7 +169,8 @@ export default function ManagerDay({ live, founderPhone, firstName }) {
         </div>
       </section>
 
-      <div className="of-g11">
+      <div className={quiet.length ? 'of-g11' : 'md-one'}>
+        {quiet.length > 0 && (
         <section className="of-card" id="md-quiet">
           <header><h3>Check on affiliates</h3><Link to="/admin/marketing/partners">All affiliates</Link></header>
           <div className="of-body">
@@ -188,6 +184,7 @@ export default function ManagerDay({ live, founderPhone, firstName }) {
             <p className="small muted mt-note">These affiliates have had no sale in 2 weeks. Message each one kindly; once you tap WhatsApp they leave this list for a week.</p>
           </div>
         </section>
+        )}
 
         <section className="of-card" id="md-groups">
           <header><h3>Your Facebook groups</h3><span>{groups.length} joined, {counts.groupsShared} shared in today</span></header>

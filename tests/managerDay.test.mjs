@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { DAY_STEPS, dayReport, shortSince } from '../src/lib/managerDay.js'
+import { DAY_STEPS, dayReport, shortSince, stepsFor } from '../src/lib/managerDay.js'
 
 test('every step has a stable unique id, a title and a How', () => {
   const ids = DAY_STEPS.map((s) => s.id)
   assert.equal(new Set(ids).size, ids.length)
   for (const s of DAY_STEPS) { assert.ok(s.title && s.part); assert.ok(Array.isArray(s.how) && s.how.length >= 2) }
-  assert.deepEqual(ids.slice(-2), ['numbers', 'report'])
+  assert.equal(ids.at(-1), 'report')
 })
 
 test('the steps cover the whole job: replies, calls, affiliates, posts and Facebook groups', () => {
@@ -46,7 +46,7 @@ test('shortSince', () => {
 
 test('the board shows the checklist first and the SQL keeps rows private', () => {
   const page = fs.readFileSync('src/pages/admin/ManagerToday.jsx', 'utf8')
-  assert.ok(page.indexOf('<DayCard />') < page.indexOf('of-kpis'))
+  assert.ok(page.indexOf('<DayCard live=') < page.indexOf('of-kpis'))
   assert.doesNotMatch(page, /<ManagerDay/)
   const hub = fs.readFileSync('src/pages/marketing/MarketingHub.jsx', 'utf8')
   assert.match(hub, /day: MyDay/)
@@ -57,4 +57,13 @@ test('the board shows the checklist first and the SQL keeps rows private', () =>
   assert.match(sql, /manager_groups enable row level security/)
   assert.doesNotMatch(sql, /for (insert|update|delete)/)
   assert.match(sql, /from public, anon/)
+})
+
+test('only the steps needed today are shown, plus anything already ticked', () => {
+  const none = { unconfirmed: 0, questions: 0, calls: 0, welcome: 0, quiet: 0 }
+  const ids = stepsFor(none).map((s) => s.id)
+  assert.deepEqual(ids, ['whatsapp', 'facebook', 'tiktok', 'video', 'post', 'groups', 'report'])
+  assert.ok(stepsFor({ ...none, questions: 2 }).some((s) => s.id === 'questions'))
+  assert.ok(stepsFor(none, new Set(['orders'])).some((s) => s.id === 'orders'))
+  assert.equal(stepsFor({ unconfirmed: 1, questions: 1, calls: 1, welcome: 1, quiet: 1 }).length, DAY_STEPS.length)
 })

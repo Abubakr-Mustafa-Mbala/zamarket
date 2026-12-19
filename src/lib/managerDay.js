@@ -6,7 +6,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 export const DAY_STEPS = [
   {
-    id: 'orders', part: 'Morning: answer people first', title: 'Check new orders',
+    id: 'orders', need: (c) => c.unconfirmed > 0, part: 'Morning: answer people first', title: 'Check new orders',
     sub: 'Make sure Abubakr knows about every new order',
     info: (c) => (c.unconfirmed ? `${plural(c.unconfirmed, 'order')} not confirmed yet: call Abubakr` : c.orders ? `${plural(c.orders, 'new order')}, all confirmed` : 'No new orders right now'),
     to: '/admin#mt-orders', open: 'See orders',
@@ -31,28 +31,28 @@ export const DAY_STEPS = [
     how: ['In your TikTok app, tap the name at the top and switch to zamarket.shop.', 'Reply to each comment and pin the best question under the video.', 'If someone asks about a product, reply with its name so they can find it on zamarket.shop.'],
   },
   {
-    id: 'questions', part: 'Morning: answer people first', title: 'Answer shopper questions on the site',
+    id: 'questions', need: (c) => c.questions > 0, part: 'Morning: answer people first', title: 'Answer shopper questions on the site',
     sub: 'Questions asked under products and cars',
     info: (c) => (c.questions ? `${plural(c.questions, 'question')} waiting` : 'None waiting'),
     to: '/admin/marketing/questions', open: 'Questions',
     how: ['Answer only what you are sure of: size, colour, how it works, where it is.', 'Price, delivery or a car\u2019s papers you are not sure of: ask Abubakr first.', 'Your answer shows on the product page, so write it for every buyer, not only one.'],
   },
   {
-    id: 'calls', part: 'Midday: people', title: 'Call or message today\u2019s list',
+    id: 'calls', need: (c) => c.calls > 0, part: 'Midday: people', title: 'Call or message today\u2019s list',
     sub: 'Buyers who asked for something, follow-ups and new applications',
     info: (c) => (c.calls ? `${plural(c.calls, 'person', 'people')}: ${c.callNames}` : 'Nobody waiting right now'),
     to: '/admin#mt-calls', open: 'Show list',
     how: ['Open the list at the top of this page.', 'Call first. If they do not pick up, send a WhatsApp.', 'After each call, write what they said in Leads so nobody is called twice.'],
   },
   {
-    id: 'welcome', part: 'Midday: people', title: 'Welcome new affiliates and sellers',
+    id: 'welcome', need: (c) => c.welcome > 0, part: 'Midday: people', title: 'Welcome new affiliates and sellers',
     sub: 'Everyone who joined in their first days',
     info: (c) => (c.welcome ? `${plural(c.welcome, 'person', 'people')} to welcome` : 'Everyone has been welcomed'),
     to: '/admin#mt-welcome', open: 'Open',
     how: ['Tap WhatsApp next to each new person: a welcome message is ready.', 'Affiliates: help them share their first link. Sellers: help them add their first product.', 'Stay with them until their first share or listing.'],
   },
   {
-    id: 'affiliates', part: 'Midday: people', title: 'Check on quiet affiliates',
+    id: 'affiliates', need: (c) => c.quiet > 0, part: 'Midday: people', title: 'Check on quiet affiliates',
     sub: 'Affiliates with no sale in 2 weeks',
     info: (c) => (c.quiet ? `${plural(c.quiet, 'affiliate')} to check on` : 'Everyone is active or was checked this week'),
     to: '#md-quiet', open: 'Open',
@@ -78,16 +78,18 @@ export const DAY_STEPS = [
     how: ['Join 2 or 3 Lusaka buying and selling groups, then add each one to Your Facebook groups.', 'Share today\u2019s post in 2 or 3 groups that allow selling. Change the words and photo each time.', 'Tap I shared here after posting, so we learn which groups bring buyers.'],
   },
   {
-    id: 'numbers', part: 'End of the day', title: 'Write today\u2019s numbers',
-    sub: 'People called, posts made, and anything Abubakr should know',
-    how: ['Count the people you called or messaged today, and the posts you made.', 'In the note, write anything important: a complaint, a big buyer, an idea.'],
-  },
-  {
-    id: 'report', part: 'End of the day', title: 'Send your day report',
-    sub: 'One tap sends Abubakr a short WhatsApp summary',
-    how: ['Tap Send. WhatsApp opens with your summary already written.', 'Press send in WhatsApp. That is the end of your day.'],
+    id: 'report', part: 'End of the day', title: 'Finish your day: numbers and report',
+    sub: 'Write today\u2019s numbers, then one tap sends Abubakr your report on WhatsApp',
+    how: ['Count the people you called or messaged today and the posts you made.', 'In the note, write anything important: a complaint, a big buyer, an idea.', 'Tap Send. WhatsApp opens with your report written; press send there.'],
   },
 ]
+
+// Only the steps that matter today: a step with nothing to do (no order
+// waiting, no questions, nobody to call or welcome) is left out, unless it
+// was already ticked today.
+export function stepsFor(counts, done = new Set()) {
+  return DAY_STEPS.filter((s) => !s.need || s.need(counts) || done.has(s.id))
+}
 
 export function shortSince(t) {
   const days = Math.floor((Date.now() - new Date(t).getTime()) / 86400000)

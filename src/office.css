@@ -227,3 +227,9 @@
 .of-card.md-card .md-ht p b { color: var(--ink); font-weight: 600; }
 .md-page { max-width: 1100px; }
 @media (max-width: 720px) { .of-card.md-card { flex-wrap: wrap; } .of-card.md-card .btn { width: 100%; text-align: center; } }
+.btn.md-chip { display: inline-flex; align-items: center; gap: 7px; }
+.btn.md-chip svg { flex: none; }
+.btn.md-chip .md-ring-bg, .btn.md-chip .md-ring-fg { stroke-width: 3.5; }
+.md-chip-n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.btn.md-chip.all .md-chip-n { color: var(--ok); }
+.md-one { display: block; }

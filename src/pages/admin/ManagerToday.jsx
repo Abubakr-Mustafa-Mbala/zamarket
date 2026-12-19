@@ -79,12 +79,11 @@ export default function ManagerToday() {
       <div className="of-head">
         <div><h1>Hi {firstName}</h1><p>{dateLine}</p></div>
         <div className="of-acts">
+          <DayCard live={{ unconfirmed: unconfirmed.length, questions: n(o.questions), calls: calls.length, welcome: welcome.filter((w) => !w.welcomed).length }} />
           <Link className="btn sm" to="/admin/marketing/car-posts">Post a car</Link>
           <Link className="btn sm primary" to="/admin/videos">Make a video</Link>
         </div>
       </div>
-
-      <DayCard />
 
       <div className="of-kpis">
         <div className="of-kpi"><div><small>Contacted us today</small><b>{n(o.today)}<span className="mt-of"> / {goal}</span></b>
