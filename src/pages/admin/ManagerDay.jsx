@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import { waNumber } from '../../lib/phone'
 import { useToast } from '../../components/ui'
-import { dayReport, shortSince, stepsFor } from '../../lib/managerDay'
+import { dayReport, groupFromInput, shortSince, stepsFor } from '../../lib/managerDay'
 
 // "Your day": the Marketing Manager's whole job as one checklist, top to
 // bottom. Each step says what to do, opens the right place, has a short
@@ -38,8 +38,7 @@ export function DayCard({ live }) {
 export default function ManagerDay({ live, founderPhone, firstName }) {
   const toast = useToast()
   const [how, setHow] = useState('')
-  const [adding, setAdding] = useState(false)
-  const [g, setG] = useState({ name: '', link: '', members: '', selling: 'yes' })
+  const [g, setG] = useState('')
   const [nums, setNums] = useState(null)
   const [mine, setMine] = useState(null)
   const [removed, setRemoved] = useState(null)
@@ -90,10 +89,11 @@ export default function ManagerDay({ live, founderPhone, firstName }) {
   }
   const addGroup = async (e) => {
     e.preventDefault()
-    if (g.name.trim().length < 2) return toast('Write the group name first.', true)
-    const { error: er } = await supabase.rpc('manager_group_add', { p_name: g.name, p_link: g.link, p_members: g.members ? Number(String(g.members).replace(/\D/g, '')) : null, p_selling: g.selling })
+    const { name, link } = groupFromInput(g)
+    if (!name) return toast('Paste the group link or type its name first.', true)
+    const { error: er } = await supabase.rpc('manager_group_add', { p_name: name, p_link: link, p_members: null, p_selling: 'yes' })
     if (er) return toast(er.message, true)
-    setG({ name: '', link: '', members: '', selling: 'yes' }); setAdding(false); toast('Group added.'); reload()
+    setG(''); toast('Group added.'); reload()
   }
   const groupDo = async (id, action) => {
     const { error: er } = await supabase.rpc('manager_group_update', { p_id: id, p_action: action })
@@ -189,22 +189,17 @@ export default function ManagerDay({ live, founderPhone, firstName }) {
         <section className="of-card" id="md-groups">
           <header><h3>Your Facebook groups</h3><span>{groups.length} joined, {counts.groupsShared} shared in today</span></header>
           <div className="of-body">
-            {adding ? (
-              <form className="md-gform" onSubmit={addGroup}>
-                <label>Group name<input value={g.name} onChange={(e) => setG({ ...g, name: e.target.value })} placeholder="Lusaka Buy and Sell" /></label>
-                <label>Link (optional)<input value={g.link} onChange={(e) => setG({ ...g, link: e.target.value })} placeholder="https://www.facebook.com/groups/…" /></label>
-                <label>Members<input inputMode="numeric" value={g.members} onChange={(e) => setG({ ...g, members: e.target.value })} placeholder="25000" /></label>
-                <label>Selling allowed?<select value={g.selling} onChange={(e) => setG({ ...g, selling: e.target.value })}><option value="yes">Yes</option><option value="some_days">Some days only</option><option value="no">No (just helpful posts)</option></select></label>
-                <div className="md-gacts"><button type="submit" className="btn sm primary">Add group</button><button type="button" className="btn sm" onClick={() => setAdding(false)}>Cancel</button></div>
-              </form>
-            ) : <button type="button" className="btn sm" onClick={() => setAdding(true)}>+ Add a group you joined</button>}
+            <form className="md-gadd" onSubmit={addGroup}>
+              <input value={g} onChange={(e) => setG(e.target.value)} placeholder="Paste the group link, or type its name" aria-label="Group link or name" />
+              <button type="submit" className="btn sm primary">Add</button>
+            </form>
             {removed && <p className="md-undo small">Removed {removed.name}. <button type="button" className="md-q" onClick={() => groupDo(removed.id, 'restore')}>Undo</button></p>}
             {groups.length > 0 && (
               <table className="of-table md-gt"><tbody>{groups.map((x) => {
                 const today = x.last_shared === d.today
                 return (
                   <tr key={x.id}>
-                    <td>{x.link ? <a href={x.link} target="_blank" rel="noreferrer"><b>{x.name}</b></a> : <b>{x.name}</b>}<br /><span className="muted">{x.members ? `${Number(x.members).toLocaleString()} members, ` : ''}{{ yes: 'selling allowed', some_days: 'selling some days', no: 'no selling' }[x.selling]}{x.last_shared ? `, last shared ${today ? 'today' : shortSince(x.last_shared)}` : ', not shared yet'}</span></td>
+                    <td>{x.link ? <a href={x.link} target="_blank" rel="noreferrer"><b>{x.name}</b></a> : <b>{x.name}</b>}<br /><span className="muted">{x.last_shared ? `Last shared ${today ? 'today' : shortSince(x.last_shared)}` : 'Not shared yet'}{x.shares > 1 ? `, ${x.shares} times in all` : ''}</span></td>
                     <td className="num">
                       <button type="button" className={`btn sm${today ? ' md-on' : ''}`} onClick={() => groupDo(x.id, today ? 'unshared' : 'shared')}>{today ? 'Shared today' : 'I shared here'}</button>
                       <button type="button" className="md-x" aria-label={`Remove ${x.name}`} onClick={() => groupDo(x.id, 'remove')}>×</button>

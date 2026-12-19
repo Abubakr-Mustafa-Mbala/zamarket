@@ -67,3 +67,11 @@ test('only the steps needed today are shown, plus anything already ticked', () =
   assert.ok(stepsFor(none, new Set(['orders'])).some((s) => s.id === 'orders'))
   assert.equal(stepsFor({ unconfirmed: 1, questions: 1, calls: 1, welcome: 1, quiet: 1 }).length, DAY_STEPS.length)
 })
+
+test('a Facebook group is added from one box: a pasted link or a name', async () => {
+  const { groupFromInput } = await import('../src/lib/managerDay.js')
+  assert.deepEqual(groupFromInput('https://www.facebook.com/groups/lusaka-buy-and-sell/?ref=share'), { name: 'Lusaka Buy And Sell', link: 'https://www.facebook.com/groups/lusaka-buy-and-sell' })
+  assert.deepEqual(groupFromInput('m.facebook.com/groups/123456789012'), { name: 'Facebook group 789012', link: 'https://www.facebook.com/groups/123456789012' })
+  assert.deepEqual(groupFromInput('  Cars for sale Zambia '), { name: 'Cars for sale Zambia', link: '' })
+  assert.deepEqual(groupFromInput(''), { name: '', link: '' })
+})

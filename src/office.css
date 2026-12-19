@@ -233,3 +233,5 @@
 .md-chip-n { color: var(--muted); font-variant-numeric: tabular-nums; }
 .btn.md-chip.all .md-chip-n { color: var(--ok); }
 .md-one { display: block; }
+.md-gadd { display: flex; gap: 8px; }
+.md-gadd input { flex: 1; min-width: 0; min-height: 38px; padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--coal); color: var(--ink); font: inherit; font-size: 0.9rem; }

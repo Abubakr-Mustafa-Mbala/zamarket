@@ -91,6 +91,20 @@ export function stepsFor(counts, done = new Set()) {
   return DAY_STEPS.filter((s) => !s.need || s.need(counts) || done.has(s.id))
 }
 
+// One box for a Facebook group: a pasted link or a typed name. From a link
+// like facebook.com/groups/lusakabuyandsell the name is read from the
+// address; a number-only address gets a plain name she can see is a link.
+export function groupFromInput(raw) {
+  const t = String(raw || '').trim()
+  if (!t) return { name: '', link: '' }
+  const m = t.match(/^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*(?:facebook\.com|fb\.com)\/groups\/([^/?#\s]+)/i)
+  if (!m) return { name: t.slice(0, 160), link: '' }
+  const link = `https://www.facebook.com/groups/${m[1]}`
+  const slug = decodeURIComponent(m[1])
+  const name = /^\d+$/.test(slug) ? `Facebook group ${slug.slice(-6)}` : slug.replace(/[-_.]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\b\w/g, (c) => c.toUpperCase())
+  return { name, link }
+}
+
 export function shortSince(t) {
   const days = Math.floor((Date.now() - new Date(t).getTime()) / 86400000)
   if (days <= 0) return 'today'
