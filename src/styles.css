@@ -3179,3 +3179,5 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .join-step + .join-step { border-top: 1px solid var(--line); padding-top: 14px; }
 .join-step.done b::after { content: ' ✓'; color: var(--ok); }
 .join-step.wait { opacity: .55; }
+.aff-cell { min-width: 210px; }
+.aff-cell .fm-actions { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }

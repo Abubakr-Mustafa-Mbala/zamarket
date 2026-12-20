@@ -153,15 +153,14 @@ export default function MkPartners() {
         <div className="card stack">
           <div className="wanted-top"><b>How each affiliate is doing</b>
             <select className="input" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period" style={{ width: 'auto' }}>{[7, 30, 90].map((d) => <option key={d} value={d}>Last {d} days</option>)}</select></div>
-          <div className="disc-scroll"><table className="table"><thead><tr><th>Affiliate</th><th>Link visits</th><th>Orders</th><th>Sales</th><th>Last sale</th><th>Target</th><th></th></tr></thead><tbody>
-            {active.length === 0 && <tr><td colSpan={7} className="muted">No active affiliates yet.</td></tr>}
+          <div className="disc-scroll"><table className="table"><thead><tr><th>Affiliate</th><th>Link visits</th><th>Orders</th><th>Sales</th><th>Last sale</th><th>Target</th></tr></thead><tbody>
+            {active.length === 0 && <tr><td colSpan={6} className="muted">No active affiliates yet.</td></tr>}
             {active.map((a) => (
               <tr key={a.id} id={`p-${a.id}`}>
-                <td><b>{a.name}</b><div className="tiny muted">{a.code ? `zamarket.shop/r/${a.code}` : ''}{a.location ? ` · ${a.location}` : ''}</div></td>
+                <td className="aff-cell"><b>{a.name}</b><div className="tiny muted">{a.code ? `zamarket.shop/r/${a.code}` : ''}{a.location ? ` · ${a.location}` : ''}</div><Contact phone={a.phone} name={a.name} /></td>
                 <td>{a.clicks}</td><td>{a.orders}</td><td>{money(a.sales, { whole: true })}</td>
                 <td className="small">{a.last_sale ? date(a.last_sale) : <span className="warn-text">No sale yet</span>}</td>
                 <td className="small">{a.target ? `${a.target}/month` : '—'}</td>
-                <td><Contact phone={a.phone} name={a.name} /></td>
               </tr>))}
           </tbody></table></div>
           <p className="tiny muted">Message the ones with no sale yet: most need one product to start with and a video to share (Video maker). Commission rates are set by the founder.</p>
@@ -187,9 +186,9 @@ export default function MkPartners() {
         </div>}
         <div className="card stack">
           <b>Sellers</b>
-          <div className="disc-scroll"><table className="table"><thead><tr><th>Seller</th><th>Status</th><th>Activation</th><th>Live products</th><th>Waiting for review</th><th>Paid orders ({days} days)</th><th></th></tr></thead><tbody>
+          <div className="disc-scroll"><table className="table"><thead><tr><th>Seller</th><th>Status</th><th>Activation</th><th>Live products</th><th>Waiting for review</th><th>Paid orders ({days} days)</th></tr></thead><tbody>
             {sel.filter((v) => v.status !== 'pending').map((v) => (
-              <tr key={v.id} id={`p-${v.id}`}><td><b>{v.name}</b><div className="tiny muted">{[v.category, v.location].filter(Boolean).join(' · ')}</div></td><td className="small">{WORD[v.status] || v.status}</td><td className="small">{v.status !== 'approved' ? '—' : v.first_paid_order ? 'First paid order ' + date(v.first_paid_order) : v.live_products ? 'Live · awaiting first payment' : 'Needs a live listing'}</td><td>{v.live_products}</td><td>{v.products_waiting}</td><td>{v.orders}</td><td><Contact phone={v.phone} name={v.owner || v.name} /></td></tr>))}
+              <tr key={v.id} id={`p-${v.id}`}><td className="aff-cell"><b>{v.name}</b><div className="tiny muted">{[v.category, v.location].filter(Boolean).join(' · ')}</div><Contact phone={v.phone} name={v.owner || v.name} /></td><td className="small">{WORD[v.status] || v.status}</td><td className="small">{v.status !== 'approved' ? '—' : v.first_paid_order ? 'First paid order ' + date(v.first_paid_order) : v.live_products ? 'Live · awaiting first payment' : 'Needs a live listing'}</td><td>{v.live_products}</td><td>{v.products_waiting}</td><td>{v.orders}</td></tr>))}
           </tbody></table></div>
         </div>
       </>}
