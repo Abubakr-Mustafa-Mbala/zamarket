@@ -52,7 +52,21 @@ export const cleanChannel = (value) => {
 // anything pasted into an ad platform will come back with that name instead.
 export function channelFromSearch(search) {
   const p = search instanceof URLSearchParams ? search : new URLSearchParams(search || '')
-  return cleanChannel(p.get('src')) || paidChannel(p) || cleanChannel(p.get('utm_source')) || ''
+  return cleanChannel(p.get('src')) || fromShort(p.get('s')) || paidChannel(p) || cleanChannel(p.get('utm_source')) || ''
+}
+
+// The short tag ZaMarket puts on links it hands out (?s=st rather than
+// ?src=status), so a shared link stays short and neat. The long ?src= form is
+// still read everywhere, for links already shared and for ads.
+export const SHORT_TAG = {
+  whatsapp: 'wa', status: 'st', facebook: 'fb', instagram: 'ig', tiktok: 'tt', x: 'x',
+  linkedin: 'li', qr: 'qr', flyer: 'fl', email: 'em', sms: 'sms', search: 'se',
+  googleads: 'ga', metaads: 'ma', other: 'ot',
+}
+const FROM_SHORT = Object.fromEntries(Object.entries(SHORT_TAG).map(([k, v]) => [v, k]))
+export function fromShort(value) {
+  const v = String(value || '').trim().toLowerCase()
+  return FROM_SHORT[v] || cleanChannel(v)
 }
 
 // A paid ad, told apart from a free post or a search result. Google adds
@@ -91,17 +105,18 @@ export function detectChannel(search, referrer) {
   return channelFromSearch(search) || channelFromReferrer(referrer)
 }
 
-// Add the tag to a link we are about to hand someone to share. Existing query
-// parameters are preserved and an existing src is not overwritten.
+// Add the short tag to a link we are about to hand someone to share. Existing
+// query parameters are preserved and an existing tag is not overwritten.
 export function tagLink(url, channel) {
   const ch = cleanChannel(channel)
   if (!url || !ch) return url
+  const tag = SHORT_TAG[ch] || ch
   try {
     const u = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'https://zamarket.shop')
-    if (!u.searchParams.get('src')) u.searchParams.set('src', ch)
+    if (!u.searchParams.get('src') && !u.searchParams.get('s')) u.searchParams.set('s', tag)
     return u.toString()
   } catch {
-    return url + (url.includes('?') ? '&' : '?') + `src=${encodeURIComponent(ch)}`
+    return url + (url.includes('?') ? '&' : '?') + `s=${encodeURIComponent(tag)}`
   }
 }
 

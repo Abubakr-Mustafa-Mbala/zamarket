@@ -14,7 +14,6 @@ import '../../lunch.css'
 const COLS = 'id,vendor_id,slug,title,tagline,about_cook,in_the_box,cover_url,proof_images,dishes,delivery_windows,delivery_area,cutoff_hour,guarantee,status,rejection_reason,created_at,group_discounts,trial_first,day_discounts'
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const WINDOW_CHOICES = ['11:00–11:30', '11:30–12:00', '12:00–12:30', '12:30–13:00', '13:00–13:30', '13:30–14:00']
-const rand = () => Math.random().toString(36).slice(2, 6)
 const BLANK = { title: 'Home Lunch, at Work', tagline: 'A proper homemade lunch, delivered to your workplace on the days you choose.', about_cook: '', in_the_box: '', cover_url: '', proof_images: [], dishes: [], delivery_windows: ['11:30–12:00', '12:00–12:30', '12:30–13:00'], delivery_area: '', cutoff_hour: 18, guarantee: true, status: 'draft' }
 
 function F({ label, optional, hint, wide, children }) {
@@ -181,7 +180,7 @@ function DealEditor({ deal, vendorId, onSaved }) {
     }
     if (reviewsOk) row.review_images = d.review_images || []
     let res
-    if (isNew) res = await supabase.from('meal_deals').insert({ ...row, vendor_id: vendorId, slug: `${slugify(row.title).slice(0, 60) || 'lunch'}-${rand()}`, status: status || 'draft' }).select('id').single()
+    if (isNew) res = await supabase.from('meal_deals').insert({ ...row, vendor_id: vendorId, slug: slugify(row.title).slice(0, 60) || 'lunch', status: status || 'draft' }).select('id').single()
     else res = await supabase.from('meal_deals').update(row).eq('id', d.id).select('id').single()
     setBusy('')
     if (res.error) return toast(res.error.message, true)
@@ -426,7 +425,7 @@ function LunchDishForm({ dish, vendorId, live, isStaff, onClose, onSaved }) {
     if (!lockedName) { row.name = f.name.trim(); row.vendor_price = Number(f.take) }
     let res
     if (isNew) {
-      res = await supabase.from('products').insert({ ...row, slug: `${slugify(f.name).slice(0, 50) || 'lunch'}-${Math.random().toString(36).slice(2, 7)}`, vendor_id: vendorId, owner_type: 'vendor', created_by: user?.id,
+      res = await supabase.from('products').insert({ ...row, slug: slugify(f.name).slice(0, 50) || 'lunch', vendor_id: vendorId, owner_type: 'vendor', created_by: user?.id,
         status: isStaff && live ? 'published' : 'draft' }).select('id').single()
     } else {
       if (!isStaff) row.status = dish.status === 'published' ? 'submitted' : dish.status

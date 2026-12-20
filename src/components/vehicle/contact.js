@@ -12,8 +12,10 @@ export function vehicleLink(p, ref) {
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://zamarket.shop'
   // /car/<slug> is a tiny page with the car's own WhatsApp/Facebook preview
   // that opens the car page at once (an affiliate's code rides along as ?r=).
-  if (!p?.slug) return ref ? productShareUrl(origin, p, 'reseller', ref) : productShareUrl(origin, p)
-  return `${origin}/car/${encodeURIComponent(p.slug)}${ref ? `?r=${encodeURIComponent(ref)}` : ''}`
+  // With an affiliate, it is their short link (/r/<code>/<car>), which has the
+  // same car preview. Old /car/<car>?r=<code> links still work.
+  if (ref || !p?.slug) return ref ? productShareUrl(origin, p, 'reseller', ref) : productShareUrl(origin, p)
+  return `${origin}/car/${encodeURIComponent(p.slug)}`
 }
 
 export function useVehicleContact(p) {

@@ -1,3 +1,4 @@
+import { productShareUrl } from '../lib/affiliateLinks'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { money } from '../lib/format'
@@ -28,7 +29,7 @@ export default function PromoKit({ product, offer, code, settings, vehicleReward
   const [showLink, setShowLink] = useState(false)
   const madeId = useRef(null)
 
-  const link = `${window.location.origin}/r/${code}/${product.slug}`
+  const link = productShareUrl(window.location.origin, product, 'reseller', code)
   const kit = useMemo(() => buildKit({ product, offer, link, channel, variant, settings, intro }), [product, offer, link, channel, variant, settings, intro])
   const text = edited ?? kit.text
   const earn = commissionLabel(product, settings)

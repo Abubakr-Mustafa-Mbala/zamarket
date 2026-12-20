@@ -191,10 +191,13 @@ export default function VideoMaker({ affiliate = false }) {
   const suggestedId = useMemo(() => (items?.length > 1 ? nextFor(items, { kind })?.id : null), [items, kind])
   const begin = (s) => { markUsed(pick?.id); return startVideo(s) }
   const code = asFor?.code || profile?.partner?.code
-  const link = pick ? (kind === 'market' ? pick.link : kind === 'lunch'
-    ? `https://zamarket.shop/lunch/${pick.slug}`
-    : kind === 'vehicle' && pick.slug ? `https://zamarket.shop/car/${encodeURIComponent(pick.slug)}${code ? `?r=${encodeURIComponent(code)}` : ''}`
-    : code ? `https://zamarket.shop/r/${code}/${pick.slug || pick.id}` : `https://zamarket.shop/p/${pick.slug || pick.id}`) : ''
+  // An affiliate's video always carries their short link (/r/<code>/<name>),
+  // whatever it is about, so a sale from the video is credited to them.
+  const link = pick ? (kind === 'market' ? pick.link
+    : code ? `https://zamarket.shop/r/${encodeURIComponent(String(code).toLowerCase())}/${encodeURIComponent(pick.slug || pick.id)}`
+    : kind === 'lunch' ? `https://zamarket.shop/lunch/${pick.slug}`
+    : kind === 'vehicle' && pick.slug ? `https://zamarket.shop/car/${encodeURIComponent(pick.slug)}`
+    : `https://zamarket.shop/p/${pick.slug || pick.id}`) : ''
   // The seller's name shows only if you choose it, per seller: by default the
   // video shows only ZaMarket.
   const [named, setNamed] = useState(() => { try { return new Set(JSON.parse(localStorage.getItem('zm-video-named') || '[]')) } catch { return new Set() } })

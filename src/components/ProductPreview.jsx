@@ -87,7 +87,7 @@ export default function ProductPreview({ draft, vendorName, takeHome = false }) 
               {p.benefits.length > 0 && (
                 <div className="pdp-section">
                   <h3>About this item</h3>
-                  <ul className="pdp-bullets">{p.benefits.map((b, i) => <li key={i}>{b}</li>)}</ul>
+                  <ul className="pdp-bullets">{p.benefits.map((b, i) => <li key={i}>{String(b).replace(/^[\s•·▪●*–-]+/, '')}</li>)}</ul>
                 </div>
               )}
             </div>

@@ -20,7 +20,6 @@ import '../../motors.css'
 const SHOTS = ['Front', 'Back', 'Left side', 'Right side', 'Front seats', 'Back seats', 'Dashboard with mileage', 'Engine', 'Boot', 'Tyres']
 const thisYear = new Date().getFullYear()
 const YEARS = Array.from({ length: thisYear - 1979 }, (_, i) => String(thisYear + 1 - i))
-const rand = () => Math.random().toString(36).slice(2, 6)
 
 function Choices({ options, value, onChange, multi = false }) {
   const on = (o) => (multi ? (value || []).includes(o) : value === o)
@@ -177,7 +176,9 @@ export default function VehicleEditor() {
       }
       let res
       if (isNew) {
-        out.slug = `${slugify(name) || 'vehicle'}-${rand()}`
+        // The database makes the name unique (adds -2, -3 only if needed),
+        // so links stay clean: no random letters.
+        out.slug = slugify(name) || 'vehicle'
         out.owner_type = vendorId ? 'vendor' : 'founder'
         out.created_by = user?.id
         if (vendorId) out.vendor_id = vendorId

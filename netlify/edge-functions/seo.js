@@ -283,6 +283,28 @@ export default async function handler(request, context) {
     const slug = parts[2]
     const { ok: found, item: p } = await getOne(`public_products?slug=eq.${encodeURIComponent(slug)}&select=name,description,price,images,slug,vendor_name,offering_type,page`, base, key)
     if (found && !p) { const to = await movedSlug(base, key, slug); if (to) return movedTo(`/r/${encodeURIComponent(parts[1])}/${encodeURIComponent(to)}`, current.search) }
+    // Short affiliate links also name a shop or a lunch offer the same way
+    // (/r/<code>/<name>). Give those their own preview as well.
+    if (found && !p) {
+      const { item: d } = await getOne(`meal_deals?slug=eq.${encodeURIComponent(slug)}&status=eq.published&select=title,tagline,cover_url,slug,cutoff_hour`, base, key)
+      if (d) {
+        title = `${d.title} | ${SHOP}`
+        description = clip(`${d.tagline || 'Homemade lunch delivered to your workplace.'} Order by ${d.cutoff_hour ?? 18}:00 the day before. Try one lunch first.`)
+        if (typeof d.cover_url === 'string' && /^https:\/\//i.test(d.cover_url)) image = d.cover_url
+        canonical = `${SITE}/lunch/${encodeURIComponent(d.slug)}`
+        initialContent = fallback(d.title, description, canonical)
+      } else {
+        const { item: v } = await getOne(`public_vendors?slug=eq.${encodeURIComponent(slug)}&select=business_name,description,tagline,town,slug,logo_url,cover_url`, base, key)
+        if (v) {
+          title = `${v.business_name}${v.town ? `, ${v.town}` : ''} | ${SHOP}`
+          description = clip(v.tagline || v.description || `Shop ${v.business_name} on ZaMarket.`)
+          const pic = [v.cover_url, v.logo_url].find((x) => typeof x === 'string' && /^https:\/\//i.test(x))
+          if (pic) image = pic
+          canonical = `${SITE}/${encodeURIComponent(v.slug)}`
+          initialContent = fallback(v.business_name, description, canonical)
+        }
+      }
+    }
     if (p) {
       shareTitle = `${p.name}${Number.isFinite(Number(p.price)) ? `, ${money(p.price)}` : ''} | ${SHOP}`
       title = fitTitle([shareTitle, `${p.name} | ${SHOP}`])

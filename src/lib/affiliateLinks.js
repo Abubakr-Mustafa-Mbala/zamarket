@@ -1,20 +1,52 @@
-// An approved affiliate should never lose credit merely because they shared a
-// product from the normal marketplace instead of their dashboard.
-export function productShareUrl(origin, product, role, code) {
-  const base = String(origin || '').replace(/\/$/, '')
-  const slug = product?.slug || product?.id
-  if (!base || !slug) return ''
-  if (role === 'reseller' && /^[a-z0-9_-]{2,80}$/i.test(String(code || ''))) {
-    return `${base}/r/${encodeURIComponent(code.toLowerCase())}/${encodeURIComponent(slug)}`
-  }
-  return `${base}/p/${encodeURIComponent(slug)}`
+// Affiliate links, kept short and readable:
+//
+//   zamarket.shop/r/moses                          the marketplace, with Moses's credit
+//   zamarket.shop/r/moses/deep-fryer               a product or a car
+//   zamarket.shop/r/moses/rasma-cakery-and-pastry  a shop
+//   zamarket.shop/r/moses/home-lunch-at-work       a weekly lunch offer
+//
+// The last part is always the page's own name, so a customer never sees a
+// random string. /r/<code>/<name> works out by itself whether the name is a
+// product, a shop or a lunch offer (ref_target in the database). The older
+// forms (/r/<code>/shop/<shop>, /r/<code>/lunch/<offer>, /car/<car>?r=<code>)
+// keep working for links that were already shared.
+//
+// An approved affiliate never loses credit because they shared from the
+// normal marketplace instead of their dashboard: every share button passes the
+// signed-in affiliate's code through these helpers.
+
+const CODE = /^[a-z0-9_-]{2,80}$/i
+const baseOf = (origin) => String(origin || '').replace(/\/$/, '')
+const isAffiliate = (role, code) => role === 'reseller' && CODE.test(String(code || ''))
+const part = (s) => encodeURIComponent(String(s || '').trim())
+
+export function affiliateHome(origin, code) {
+  const base = baseOf(origin)
+  return base && CODE.test(String(code || '')) ? `${base}/r/${part(String(code).toLowerCase())}` : ''
 }
 
+// A product or a car. Cars get the same short /r/ link: their share preview
+// is served for it too (netlify/edge-functions/seo.js).
+export function productShareUrl(origin, product, role, code) {
+  const base = baseOf(origin)
+  const slug = product?.slug || product?.id
+  if (!base || !slug) return ''
+  if (isAffiliate(role, code)) return `${affiliateHome(base, code)}/${part(slug)}`
+  return `${base}/p/${part(slug)}`
+}
+
+// A shop. Opens the shop itself, with the affiliate's credit.
 export function storeShareUrl(origin, slug, role, code) {
-  const base = String(origin || '').replace(/\/$/, '')
-  if (role === 'reseller' && /^[a-z0-9_-]{2,80}$/i.test(String(code || ''))) {
-    // Opens the shop itself, with the affiliate's credit (not the front page).
-    return slug ? `${base}/r/${encodeURIComponent(code.toLowerCase())}/shop/${encodeURIComponent(slug)}` : `${base}/r/${encodeURIComponent(code.toLowerCase())}`
-  }
-  return `${base}/${encodeURIComponent(slug || '')}`
+  const base = baseOf(origin)
+  if (!base) return ''
+  if (isAffiliate(role, code)) return slug ? `${affiliateHome(base, code)}/${part(slug)}` : affiliateHome(base, code)
+  return `${base}/${part(slug)}`
+}
+
+// A weekly lunch offer.
+export function lunchShareUrl(origin, slug, role, code) {
+  const base = baseOf(origin)
+  if (!base || !slug) return ''
+  if (isAffiliate(role, code)) return `${affiliateHome(base, code)}/${part(slug)}`
+  return `${base}/lunch/${part(slug)}`
 }

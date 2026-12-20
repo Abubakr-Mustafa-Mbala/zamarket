@@ -44,6 +44,8 @@ test('an affiliate shop link opens the shop', () => {
   const app = fs.readFileSync('src/App.jsx', 'utf8')
   assert.match(app, /path="\/r\/:code\/shop\/:store"/)
   const mk = fs.readFileSync('src/pages/public/Marketplace.jsx', 'utf8')
-  assert.match(mk, /store \? `\/\$\{store\}`/)
+  assert.match(mk, /if \(store\) \{ go\(`\/\$\{store\}`\); return \}/)
+  // The short form /r/<code>/<name> is worked out by the database.
+  assert.match(mk, /rpc\('ref_target'/)
   assert.match(mk, /storeShareUrl\(window\.location\.origin, store\.slug, sharingRole/)
 })

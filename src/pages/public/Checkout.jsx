@@ -268,6 +268,25 @@ export function Checkout() {
   const [failed, setFailed] = useState('')
   const [agent, setAgent] = useState({})
   const [f, setF] = useState({ full_name: '', phone: '', email: '', province_id: '', district_id: '', area: '', address: '', instructions: '' })
+  // "Who told you about ZaMarket?" Shown only when no affiliate link was
+  // opened on this phone, so an affiliate whose link was opened on another
+  // phone, or who told the customer in person, still gets the credit.
+  // As they type, approved affiliates whose name or link handle starts with
+  // it are offered to tap (first name, initial and handle only), so the credit
+  // is set automatically with no work for the team.
+  const [toldBy, setToldBy] = useState('')
+  const [toldPick, setToldPick] = useState(null)
+  const [toldList, setToldList] = useState([])
+  const linkedRef = attribution?.()?.referral_code || null
+  useEffect(() => {
+    const t = toldBy.trim()
+    if (linkedRef || toldPick || t.length < 2) { setToldList([]); return }
+    let alive = true
+    const timer = setTimeout(() => {
+      supabase.rpc('affiliate_suggest', { p_text: t }).then(({ data }) => { if (alive) setToldList(Array.isArray(data) ? data : []) }, () => {})
+    }, 250)
+    return () => { alive = false; clearTimeout(timer) }
+  }, [toldBy, toldPick, linkedRef])
   // Most orders are in Lusaka, so Lusaka is filled in to start with; anyone
   // elsewhere just changes it.
   useEffect(() => {
@@ -341,6 +360,11 @@ export function Checkout() {
     e.preventDefault()
     if (dateError) return toast(dateError, true)
     setBusy(true)
+    // "Who told you": a tapped suggestion is the affiliate. A name typed without
+    // tapping still counts when it matches exactly one approved affiliate.
+    const told = !linkedRef && toldBy.trim() ? toldBy.trim().slice(0, 60) : ''
+    let toldCode = !linkedRef && toldPick ? toldPick.code : null
+    if (told && !toldCode) { try { const { data: m } = await supabase.rpc('match_affiliate', { p_text: told }); toldCode = typeof m === 'string' && m ? m : null } catch { toldCode = null } }
     const { data, error } = await supabase.rpc('place_order', {
       payload: {
         needed_by: rules ? neededBy : null,
@@ -356,6 +380,8 @@ export function Checkout() {
         // spread, which quietly overwrote it — every order was recorded as
         // having come from nowhere in particular.
         ...attribution(),
+        ...(toldCode ? { referral_code: toldCode, source: `reseller:${toldCode}` } : {}),
+        ...(told ? { notes: `Customer says ${told} told them about ZaMarket.` } : {}),
       },
     })
     setBusy(false)
@@ -444,6 +470,18 @@ export function Checkout() {
         <Field label="Area / township"><Input value={f.area} onChange={set('area')} placeholder="e.g. Kabulonga" /></Field>
         <Field label={needsDelivery ? 'Delivery address' : 'Address for the service'} span><Input value={f.address} onChange={set('address')} placeholder="Street, plot or house number, landmark" required={needsAddress} /></Field>
         <Field label="Delivery instructions (optional)" span><Textarea value={f.instructions} onChange={set('instructions')} rows={2} /></Field>
+        {!linkedRef && (
+          <Field label="Who told you about ZaMarket? (optional)" hint="If a ZaMarket affiliate sent you, type their name and tap it" span>
+            <Input value={toldBy} onChange={(v) => { setToldPick(null); setToldBy(v) }} maxLength={60} placeholder="e.g. Moses" autoComplete="off" />
+            {toldList.length > 0 && (
+              <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                {toldList.map((a) => (
+                  <button key={a.code} type="button" className="btn sm ghost" onClick={() => { setToldPick(a); setToldBy(a.label); setToldList([]) }}>{a.label}</button>
+                ))}
+              </div>
+            )}
+          </Field>
+        )}
       </div>
 
       {rules && (

@@ -6,7 +6,7 @@ import VendorStorefront, { anchorFor } from '../../components/storefront/VendorS
 import { Fragment, Suspense, lazy, useEffect, useMemo, useState, useRef } from 'react'
 import { Link, useParams, useNavigate, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { track } from '../../lib/traffic'
+import { track, arriveWithRef } from '../../lib/traffic'
 import { useCart, useSentBy } from '../../lib/cart'
 import { withRef } from '../../lib/waRef'
 import { useSaved } from '../../lib/saved'
@@ -709,11 +709,33 @@ export function ReferralCapture() {
   const nav = useNavigate()
   useEffect(() => {
     if (!code) return
-    setRef(code.toLowerCase())
-    supabase.rpc('track_hit', { p_kind: 'affiliate_click', p_code: code.toLowerCase(), p_product: null }).then(() => {}, () => {})
-    nav(lunch ? `/lunch/${lunch}` : store ? `/${store}` : product ? `/p/${product}` : '/', { replace: true })
+    const ref = code.toLowerCase()
+    // Keep what the link says before leaving it: who sent the visitor, and
+    // where the link was posted (?s=st or the older ?src=status). Without this
+    // the tag was lost in the jump to the real page, so affiliate visits were
+    // counted with no affiliate and no channel.
+    const search = window.location.search
+    const found = detectChannel(search, document.referrer)
+    if (found) rememberChannel(found)
+    arriveWithRef(ref)
+    setRef(ref)
+    supabase.rpc('track_hit', { p_kind: 'affiliate_click', p_code: ref, p_product: null }).then(() => {}, () => {})
+    const go = (path) => { nav(`${path}${search}`, { replace: true }) }
+    if (lunch) { go(`/lunch/${lunch}`); return }
+    if (store) { go(`/${store}`); return }
+    if (!product) { go('/'); return }
+    // /r/<code>/<name>: the name can be a product, a car, a shop or a lunch
+    // offer, or an older name of one of them. The database says which.
+    let done = false
+    const fallback = setTimeout(() => { if (!done) { done = true; go(`/p/${product}`) } }, 2500)
+    supabase.rpc('ref_target', { p_slug: product }).then(({ data }) => {
+      if (done) return
+      done = true; clearTimeout(fallback)
+      go(typeof data === 'string' && data.startsWith('/') ? data : `/p/${product}`)
+    }, () => { if (!done) { done = true; clearTimeout(fallback); go(`/p/${product}`) } })
+    return () => clearTimeout(fallback)
   }, [code, product, lunch, store, nav])
-  return null
+  return <Loading />
 }
 
 // /go/:code — campaign link. Count the visit, remember the campaign, go to its page.
@@ -722,11 +744,14 @@ export function GoLink() {
   const { setCampaign } = useCart()
   const nav = useNavigate()
   useEffect(() => {
+    const search = window.location.search
+    const found = detectChannel(search, document.referrer)
+    if (found) rememberChannel(found)
     supabase.rpc('go_link', { p_code: code }).then(({ data }) => {
       const path = data?.path || '/'
       if (data?.found) setCampaign(data.code, path.split('/')[1] || null)
-      nav(path, { replace: true })
-    })
+      nav(`${path}${path.includes('?') ? '' : search}`, { replace: true })
+    }, () => nav('/', { replace: true }))
   }, [code])
   return <Loading />
 }
@@ -1415,7 +1440,7 @@ export function ProductPage() {
           {p.benefits?.length > 0 && (
             <div className="pdp-section">
               <h3>About this item</h3>
-              <ul className="pdp-bullets">{p.benefits.map((b, i) => <li key={i}>{b}</li>)}</ul>
+              <ul className="pdp-bullets">{p.benefits.map((b, i) => <li key={i}>{String(b).replace(/^[\s•·▪●*–-]+/, '')}</li>)}</ul>
             </div>
           )}
           <div className="pdp-buy-mobile">{buyBox}</div>

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
+import { lunchShareUrl } from '../../lib/affiliateLinks'
 import { useWhoSent, whoSentNote } from '../../lib/whoSent'
 import { useCart, useSentBy } from '../../lib/cart'
 import { useSeo } from '../../lib/seo'
@@ -488,7 +489,7 @@ function LunchAffiliate({ deal, vendor, menu, from, code }) {
   // Arriving from "Promote it" on the affiliate's products page.
   useEffect(() => { if (window.location.hash === '#promote') setTimeout(() => document.getElementById('promote')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350) }, [])
   const earn = affiliateEarnings(rate, menu)
-  const link = `${window.location.origin}/r/${code}/lunch/${deal.slug}`
+  const link = lunchShareUrl(window.location.origin, deal.slug, 'reseller', code)
   const post = lunchPostText({ deal, vendorName: vendor?.business_name, from, link })
   const images = [deal.cover_url, ...(deal.proof_images || []), ...menu.flatMap((d) => d.dishes.map((x) => x.images?.[0]))].filter(Boolean)
   const uniq = [...new Set(images)]

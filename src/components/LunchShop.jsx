@@ -8,6 +8,7 @@ import { DEAL_COLS } from '../lib/dealCols'
 import { shareAudience } from '../lib/shareAudience'
 import ShareLunch from './ShareLunch'
 import { useAuth } from '../lib/auth'
+import { lunchShareUrl } from '../lib/affiliateLinks'
 import DishCollage, { collagePhotos } from './DishCollage'
 import '../lunch.css'
 import { sized } from '../lib/img'
@@ -86,7 +87,9 @@ export function WeeklyLunchOffer({ deal, vendor, preview = false }) {
   const from = fromPrice(products, deal)
   const photo = deal.cover_url || products.find((p) => p.images?.[0])?.images[0]
   const collage = collagePhotos(products).length >= 2
-  const link = `${window.location.origin}/lunch/${deal.slug}`
+  // A signed-in affiliate sharing from the shop page gets their own link, so
+  // the lunch they share is credited to them.
+  const link = lunchShareUrl(window.location.origin, deal.slug, role, profile?.partner?.code)
   const to = (plan) => `/lunch/${deal.slug}?plan=${plan}#order`
   const isNew = deal.created_at && Date.now() - new Date(deal.created_at).getTime() < 45 * 864e5
   const today = new Date().toISOString().slice(0, 10)

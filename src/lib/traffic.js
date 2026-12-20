@@ -36,6 +36,18 @@ export function fromSite(referrer, ownHost) {
 // Pages that belong to staff, sellers and affiliates are not counted.
 export const PRIVATE_PATHS = /^\/(admin|vendor|reseller|ops|finance|delivery|marketing|account|login|auth|checkout)(\/|$)/
 
+// An affiliate link (/r/<code>/...) only passes through on its way to the real
+// page. It hands its code over here, and the first visit counted after it, the
+// page the customer actually lands on, carries that code. One visit, with the
+// affiliate's name on it, instead of two visits with none.
+let arrivedRef = ''
+export function arriveWithRef(code) {
+  arrivedRef = String(code || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40)
+}
+
+// Short links that only forward to another page are not visits of their own.
+export const PASS_THROUGH = /^\/(r|go|v)\/./
+
 let firstSent = false
 export function track(kind, { path = null, product = null, ref = null } = {}) {
   if (typeof window === 'undefined') return
@@ -45,15 +57,20 @@ export function track(kind, { path = null, product = null, ref = null } = {}) {
     const channel = detectChannel(search, document.referrer) || storedChannel() || null
     const from = !firstSent ? fromSite(document.referrer, window.location.hostname) : ''
     firstSent = true
-    const m = window.location.pathname.match(/^\/r\/([^/]+)/)
+    const m = String(path || window.location.pathname || '').match(/^\/r\/([^/]+)/)
+    let code = ref || (m ? decodeURIComponent(m[1]) : null)
+    if (!code && kind === 'visit' && arrivedRef) { code = arrivedRef; arrivedRef = '' }
     supabase.rpc('track_event', {
       p_kind: kind, p_path: path, p_product: product, p_visitor: visitorId(),
-      p_ref: ref || (m ? decodeURIComponent(m[1]) : null), p_channel: channel, p_from: from || null,
+      p_ref: code, p_channel: channel, p_from: from || null,
     }).then(() => {}, () => {})
   } catch { /* never break the page */ }
 }
 
-export const trackVisit = (path) => { if (!PRIVATE_PATHS.test(path)) { track('visit', { path }); captureVia(path) } }
+export const trackVisit = (path) => {
+  if (PRIVATE_PATHS.test(path) || PASS_THROUGH.test(path)) return
+  track('visit', { path }); captureVia(path)
+}
 
 // A tracked link from one of our messages (?via=abc123): remembered for 30
 // days in this browser, so an order days later is still traced to it.
