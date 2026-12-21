@@ -10,6 +10,7 @@ import { useShowcase, ShowcasePanel, chosenSlugs } from '../../components/Showca
 import { useDepartments } from '../../lib/departments'
 import { recruitmentAttribution } from '../../lib/affiliateRecruitment'
 import { trackApplication } from '../../lib/analytics'
+import { track } from '../../lib/traffic'
 
 // A path is only safe if it is a path on this site. Resolving it against our
 // own origin is the check that cannot be talked around: a scheme, a
@@ -335,6 +336,13 @@ export function Apply() {
   const inApp = typeof navigator !== 'undefined' && /FBAN|FBAV|FB_IAB|Instagram|musical_ly|TikTok|Line\//i.test(navigator.userAgent || '')
   const [terms, setTerms] = useState(null)
   const set = (k) => (e) => setF((c) => ({ ...c, [k]: e.target.value }))
+  // Counted once per visit: did they start the form at all? (Visitors & Traffic: apply_start)
+  const started = useRef(false)
+  const markStart = () => {
+    if (started.current) return
+    started.current = true
+    track('apply_start', { path: window.location.pathname })
+  }
 
   useEffect(() => {
     supabase.from('settings').select('key,value').in('key', ['reseller_terms', 'vendor_terms'])
@@ -453,6 +461,7 @@ export function Apply() {
       setExisting(made)
       await refresh()
     } catch (err) {
+      track('apply_error', { path: window.location.pathname })
       toast(err.message, true)
     } finally {
       setBusy(false)
@@ -460,94 +469,29 @@ export function Apply() {
   }
 
   const steps = ['Tell us about you', 'We review it', 'We call you']
-
-  return (
-    <form onSubmit={submit} className="wizard apply-form">
-      <div className="stack-sm">
-        <h1>{isVendor ? 'Sell your products on ZaMarket' : 'Become a ZaMarket affiliate'}</h1>
-        <p className="lead">{isVendor
-          ? 'Three short steps. It takes a couple of minutes and costs nothing.'
-          : 'Share products you believe in and earn commission when they sell. Free to join, and applying takes a couple of minutes.'}</p>
-        <ol className="apply-steps" aria-label="How applying works">
-          {steps.map((label, i) => (
-            <li key={label} className={i === 0 ? 'on' : ''}><b>{i + 1}</b><span>{label}</span></li>
-          ))}
-        </ol>
-      </div>
-
-      {isVendor ? (
-        <ul className="apply-facts">
-          <li><b>Listing is free.</b> We only earn when something of yours sells.</li>
-          <li><b>We handle the order.</b> We take it, confirm it with the customer by phone and deliver it.</li>
-          <li><b>You are paid after delivery,</b> and you ask for your money from your dashboard.</li>
-          <li><b>We ask for little now:</b> your business name, your phone and the area you work from.</li>
-          <li><b>Later, for expensive items or a large payout,</b> we meet you and look at an ID or PACRA paper. We record that the check happened. We never store your ID number.</li>
-          <li><b>You must own what you sell,</b> or have the owner's permission.</li>
-        </ul>
-      ) : (
-        <ul className="apply-facts">
-          <li><b>Your own link,</b> with ready-made product posts, photos and current prices.</li>
-          <li><b>No stock to buy,</b> nothing to carry and no deliveries to make.</li>
-          <li><b>Commission on completed sales,</b> tracked in your dashboard.</li>
-          <li><b>Paid after the customer receives the order.</b></li>
-          <li><b>This is commission work, not a job.</b> Your income depends on real sales. There is no salary and no guaranteed earnings.</li>
-        </ul>
-      )}
-      <p className="small muted" style={{ marginTop: -6 }}>
-        {isVendor
-          ? <Link to="/about">Who we are, our contacts and what we do with your details →</Link>
-          : <Link to="/affiliates">How affiliate selling and the free training work →</Link>}
-      </p>
-
-      {isVendor && <BigText label="Business name" value={f.business_name || ''} onChange={set('business_name')} required />}
-      <BigText label="Your name" value={f.full_name ?? profile?.full_name ?? ''} onChange={set('full_name')} required autoComplete="name" />
-      <BigText label="Phone number" type="tel" inputMode="tel" value={f.phone ?? profile?.phone ?? ''} onChange={set('phone')} required autoComplete="tel" placeholder="e.g. 0977 123 456" />
-      <BigText label="Town or area" value={f.location || ''} onChange={set('location')} required placeholder="e.g. Chilenje, Lusaka" />
-      {isVendor
-        ? <BigText label="What do you sell?" value={f.description || ''} onChange={set('description')} required placeholder="e.g. Cakes and bread" />
-        : <BigText label="What would you like to promote?" optional value={f.categories || ''} onChange={set('categories')} placeholder="e.g. phones, beauty" />}
-      {isVendor && <BigText label="How should we pay you?" optional value={f.payout_info || ''} onChange={set('payout_info')} placeholder="Airtel / MTN number or bank" />}
-
-      <details>
-        <summary>{isVendor ? 'More about your business (optional)' : 'Tell us more (optional)'}</summary>
-        <div className="stack mt">
-          {isVendor ? (
-            <>
-              <label className="big-field"><span className="big-label">Type of products</span><Select value={f.category} onChange={(v) => setF({ ...f, category: v })} options={DEPARTMENTS.map((d) => d.name)} placeholder="Choose" /></label>
-              <BigText label="Can you deliver, or should we collect?" value={f.delivery_capability || ''} onChange={set('delivery_capability')} />
-              <BigText label="Returns / refunds" value={f.return_policy || ''} onChange={set('return_policy')} />
-              <BigText label="Facebook, Instagram or website" value={f.links || ''} onChange={set('links')} />
-              <BigText label="Licences (if needed)" value={f.licenses || ''} onChange={set('licenses')} />
-            </>
-          ) : (
-            <BigText label="Have you sold things before?" value={f.experience || ''} onChange={set('experience')} placeholder="e.g. I sell on WhatsApp status" />
-          )}
-        </div>
-      </details>
-
-      {!user && (
-        <p className="small muted">
-          No account or sign-in needed to apply. Once you are approved, we send
-          you a link to make your login with Google, so your earnings are behind
-          a password only Google holds. <Link to={loginPath}>Already have an account? Sign in</Link>
-        </p>
-      )}
-
-      {!isVendor && <p className="tiny muted">We use your application details to evaluate your request and contact you about the affiliate programme. Please provide only your own information. <Link to="/about">See our business details and contact information.</Link></p>}
-
-      <label className="check big-check">
-        <input type="checkbox" required />
-        <span>
-          I agree to the rules.{' '}
-          <details style={{ display: 'inline' }}>
-            <summary style={{ display: 'inline' }}>Read them</summary>
-            <span className="small muted" style={{ display: 'block', marginTop: 6 }}>
-              {(isVendor ? terms?.vendor_terms : terms?.reseller_terms) || 'Loading the rules…'}
-            </span>
-          </details>
-        </span>
-      </label>
-
+  const stepList = (
+    <ol className="apply-steps" aria-label="How applying works">
+      {steps.map((label, i) => (
+        <li key={label} className={i === 0 ? 'on' : ''}><b>{i + 1}</b><span>{label}</span></li>
+      ))}
+    </ol>
+  )
+  const agreeBox = (
+    <label className="check big-check">
+      <input type="checkbox" required />
+      <span>
+        I agree to the rules.{' '}
+        <details style={{ display: 'inline' }}>
+          <summary style={{ display: 'inline' }}>Read them</summary>
+          <span className="small muted" style={{ display: 'block', marginTop: 6 }}>
+            {(isVendor ? terms?.vendor_terms : terms?.reseller_terms) || 'Loading the rules…'}
+          </span>
+        </details>
+      </span>
+    </label>
+  )
+  const sendButtons = (
+    <>
       <button className="btn big primary block" disabled={busy} onClick={() => setWithGoogle(false)}>
         {busy && !withGoogle ? 'Sending…' : 'Send my application'}
       </button>
@@ -556,6 +500,104 @@ export function Apply() {
           {busy && withGoogle ? 'Opening Google…' : 'Or apply and make my login with Google now'}
         </button>
       )}
+    </>
+  )
+  const noAccountNote = !user && (
+    <p className="small muted">
+      No account or sign-in needed to apply. Once you are approved, we send
+      you a link to make your login with Google, so your earnings are behind
+      a password only Google holds. <Link to={loginPath}>Already have an account? Sign in</Link>
+    </p>
+  )
+
+  // Affiliates: the boxes come first, so a phone shows them and the Send
+  // button on the first screen. How it works follows below the button.
+  if (!isVendor) return (
+    <form onSubmit={submit} onFocusCapture={markStart} className="wizard apply-form">
+      <div className="stack-sm">
+        <h1>Become a ZaMarket affiliate</h1>
+        <p className="lead">Earn commission sharing products from Lusaka shops. {user ? 'Free to join.' : 'Free, no account needed.'}</p>
+      </div>
+
+      <BigText label="Your name" value={f.full_name ?? profile?.full_name ?? ''} onChange={set('full_name')} required autoComplete="name" />
+      <BigText label="Phone number" type="tel" inputMode="tel" value={f.phone ?? profile?.phone ?? ''} onChange={set('phone')} required autoComplete="tel" placeholder="e.g. 0977 123 456" />
+      <BigText label="Town or area" value={f.location || ''} onChange={set('location')} required placeholder="e.g. Chilenje, Lusaka" />
+
+      {agreeBox}
+      <p className="small muted" style={{ margin: 0 }}>
+        This is commission work, not a job. Your income depends on real sales.
+        There is no salary and no guaranteed earnings. We review every application and call you.
+      </p>
+      {sendButtons}
+
+      <div className="stack-sm" style={{ marginTop: 12 }}>
+        <h2 style={{ fontSize: '1.2rem' }}>How it works</h2>
+        {stepList}
+      </div>
+      <ul className="apply-facts">
+        <li><b>Your own link,</b> with ready-made product posts, photos and current prices.</li>
+        <li><b>No stock to buy,</b> nothing to carry and no deliveries to make.</li>
+        <li><b>Commission on completed sales,</b> tracked in your dashboard.</li>
+        <li><b>Paid after the customer receives the order.</b></li>
+      </ul>
+
+      <details>
+        <summary>Tell us more (optional)</summary>
+        <div className="stack mt">
+          <BigText label="What would you like to promote?" optional value={f.categories || ''} onChange={set('categories')} placeholder="e.g. phones, beauty" />
+          <BigText label="Have you sold things before?" optional value={f.experience || ''} onChange={set('experience')} placeholder="e.g. I sell on WhatsApp status" />
+        </div>
+      </details>
+
+      <p className="small muted" style={{ margin: 0 }}>
+        <Link to="/affiliates">How affiliate selling and the free training work →</Link>
+      </p>
+      {noAccountNote}
+      <p className="tiny muted">We use your application details to evaluate your request and contact you about the affiliate programme. Please provide only your own information. <Link to="/about">See our business details and contact information.</Link></p>
+    </form>
+  )
+
+  return (
+    <form onSubmit={submit} onFocusCapture={markStart} className="wizard apply-form">
+      <div className="stack-sm">
+        <h1>Sell your products on ZaMarket</h1>
+        <p className="lead">Three short steps. It takes a couple of minutes and costs nothing.</p>
+        {stepList}
+      </div>
+
+      <ul className="apply-facts">
+        <li><b>Listing is free.</b> We only earn when something of yours sells.</li>
+        <li><b>We handle the order.</b> We take it, confirm it with the customer by phone and deliver it.</li>
+        <li><b>You are paid after delivery,</b> and you ask for your money from your dashboard.</li>
+        <li><b>We ask for little now:</b> your business name, your phone and the area you work from.</li>
+        <li><b>Later, for expensive items or a large payout,</b> we meet you and look at an ID or PACRA paper. We record that the check happened. We never store your ID number.</li>
+        <li><b>You must own what you sell,</b> or have the owner's permission.</li>
+      </ul>
+      <p className="small muted" style={{ marginTop: -6 }}>
+        <Link to="/about">Who we are, our contacts and what we do with your details →</Link>
+      </p>
+
+      <BigText label="Business name" value={f.business_name || ''} onChange={set('business_name')} required />
+      <BigText label="Your name" value={f.full_name ?? profile?.full_name ?? ''} onChange={set('full_name')} required autoComplete="name" />
+      <BigText label="Phone number" type="tel" inputMode="tel" value={f.phone ?? profile?.phone ?? ''} onChange={set('phone')} required autoComplete="tel" placeholder="e.g. 0977 123 456" />
+      <BigText label="Town or area" value={f.location || ''} onChange={set('location')} required placeholder="e.g. Chilenje, Lusaka" />
+      <BigText label="What do you sell?" value={f.description || ''} onChange={set('description')} required placeholder="e.g. Cakes and bread" />
+      <BigText label="How should we pay you?" optional value={f.payout_info || ''} onChange={set('payout_info')} placeholder="Airtel / MTN number or bank" />
+
+      <details>
+        <summary>More about your business (optional)</summary>
+        <div className="stack mt">
+          <label className="big-field"><span className="big-label">Type of products</span><Select value={f.category} onChange={(v) => setF({ ...f, category: v })} options={DEPARTMENTS.map((d) => d.name)} placeholder="Choose" /></label>
+          <BigText label="Can you deliver, or should we collect?" value={f.delivery_capability || ''} onChange={set('delivery_capability')} />
+          <BigText label="Returns / refunds" value={f.return_policy || ''} onChange={set('return_policy')} />
+          <BigText label="Facebook, Instagram or website" value={f.links || ''} onChange={set('links')} />
+          <BigText label="Licences (if needed)" value={f.licenses || ''} onChange={set('licenses')} />
+        </div>
+      </details>
+
+      {noAccountNote}
+      {agreeBox}
+      {sendButtons}
     </form>
   )
 }
