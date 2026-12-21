@@ -39,7 +39,7 @@ export function VendorHome() {
   const { data, loading } = useData(async () => v ? {
     sum: await q(supabase.rpc('vendor_summary')),
     setts: await q(supabase.from('settlements').select('marketplace_fee,net_payable,status').eq('vendor_id', v.id)),
-    products: await q(supabase.from('products').select('id,name,status,images,category,featured,rating,fulfilment').eq('vendor_id', v.id)),
+    products: await q(supabase.from('products').select('id,name,status,images,category,fulfilment').eq('vendor_id', v.id)),
     sections: await q(supabase.from('store_sections').select('id,name,sort').eq('vendor_id', v.id).order('sort')),
     store: await q(supabase.rpc('vendor_store_stats')),
     // Discounts ZaMarket has suggested against this seller's money. They do

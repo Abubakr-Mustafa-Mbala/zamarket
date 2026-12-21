@@ -139,9 +139,18 @@ function SlowLoad() {
 // Waits for the session AND profile before deciding. Redirecting while either is still
 // loading is what causes "signed in, then thrown back to the login page".
 function Guard({ roles, children }) {
-  const { user, role, loading, signOut, expired } = useAuth()
+  const { user, role, loading, signOut, expired, hasStore, asStore, setAsStore } = useAuth()
   const loc = useLocation()
-  if (loading) return <div className="auth-wrap"><Loading /><SlowLoad /></div>
+  // A Marketing Manager who also owns a shop has two views on one account.
+  // A link into the other view (a notification, a phone alert, a pasted
+  // link) switches to that view instead of bouncing to the shop's home.
+  const toManager = !!hasStore && !!asStore && roles.includes('marketing') && !roles.includes('vendor')
+  const toShop = !!hasStore && !asStore && roles.includes('vendor') && !roles.includes('marketing')
+  useEffect(() => {
+    if (toManager) setAsStore(false)
+    else if (toShop) setAsStore(true)
+  }, [toManager, toShop]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (loading || toManager || toShop) return <div className="auth-wrap"><Loading /><SlowLoad /></div>
   if (user && !role) return (
     <div className="auth-wrap"><div className="card auth-card stack">
       <h2>{expired ? 'Please sign in again' : 'Account not set up'}</h2>
