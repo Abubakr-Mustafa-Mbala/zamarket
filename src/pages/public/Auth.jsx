@@ -10,7 +10,8 @@ import { useShowcase, ShowcasePanel, chosenSlugs } from '../../components/Showca
 import { useDepartments } from '../../lib/departments'
 import { recruitmentAttribution } from '../../lib/affiliateRecruitment'
 import { trackApplication } from '../../lib/analytics'
-import { track } from '../../lib/traffic'
+import { track, visitorId } from '../../lib/traffic'
+import { storedChannel } from '../../lib/channel'
 
 // A path is only safe if it is a path on this site. Resolving it against our
 // own origin is the check that cannot be talked around: a scheme, a
@@ -317,7 +318,7 @@ export function Apply() {
   const DEPARTMENTS = useDepartments()
   const { kind } = useParams()
   const [searchParams] = useSearchParams()
-  const attribution = recruitmentAttribution(searchParams)
+  const attribution = recruitmentAttribution(searchParams, storedChannel())
   const resumePath = `/apply/${kind}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`
   const loginPath = `/login?next=${encodeURIComponent(resumePath)}`
   const { user, profile, loading, refresh } = useAuth()
@@ -434,6 +435,7 @@ export function Apply() {
         const { data: ok, error } = await supabase.rpc('apply_without_account', {
           p_kind: isVendor ? 'vendor' : 'reseller', p_name: f.full_name || '', p_phone: f.phone || '', p_area: f.location || '',
           p_details: details || null, p_source: attribution?.source || null, p_campaign: attribution?.campaign || null,
+          p_visitor: visitorId(),
         })
         if (error) throw new Error(/apply_without_account/.test(error.message) ? 'Applying is being updated. Please try again in a few minutes, or message us on WhatsApp.' : error.message)
         if (!ok) throw new Error('Please check your name and phone number (10 digits, like 0977 123 456).')

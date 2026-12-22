@@ -1,3 +1,5 @@
+import { channelFromSearch, cleanChannel } from './channel.js'
+
 // Campaign codes are deliberately short and restricted to safe URL/data values.
 // No arbitrary redirect, uploaded URL or executable content is ever accepted.
 export const RECRUITMENT_CHANNELS = ['facebook', 'instagram', 'tiktok', 'whatsapp', 'linkedin', 'campus', 'referral', 'direct']
@@ -8,10 +10,16 @@ export function cleanCampaign(value, fallback = '') {
   return CAMPAIGN_ID.test(text) ? text : fallback
 }
 
-export function recruitmentAttribution(search) {
+// Where an application came from. A paid Meta or Google ad is told apart the
+// same way the rest of the site does it (src=metaads, s=ma, utm_medium=paid
+// with utm_source=fb/ig/meta, or Google's gclid), so an ad applicant is never
+// recorded as "other / organic". `fallback` is the channel this browser
+// arrived with earlier (storedChannel), for when the link lost its tags.
+export function recruitmentAttribution(search, fallback = '') {
   const params = search instanceof URLSearchParams ? search : new URLSearchParams(search || '')
+  const tagged = channelFromSearch(params) || cleanChannel(fallback)
   const from = cleanCampaign(params.get('utm_source') || params.get('source'), 'direct')
-  const source = RECRUITMENT_CHANNELS.includes(from) ? from : 'other'
+  const source = tagged || (RECRUITMENT_CHANNELS.includes(from) ? from : 'other')
   return { source, campaign: cleanCampaign(params.get('utm_campaign'), 'organic') }
 }
 
