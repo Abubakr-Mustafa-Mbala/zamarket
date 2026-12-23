@@ -3181,3 +3181,4 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .join-step.wait { opacity: .55; }
 .aff-cell { min-width: 210px; }
 .aff-cell .fm-actions { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.receipt-page .r-legal { font-size: .85em; }

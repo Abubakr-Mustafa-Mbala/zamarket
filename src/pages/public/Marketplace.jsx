@@ -43,6 +43,7 @@ import { productRelevance } from '../../lib/productDiscovery'
 import { productShareUrl, storeShareUrl } from '../../lib/affiliateLinks'
 import { fetchCataloguePages } from '../../lib/paginatedCatalogue'
 import { sized } from '../../lib/img'
+import { LEGAL_LINE } from '../../lib/company'
 
 // Poster and sharing tools are heavy (QR codes, image drawing); they load the
 // moment someone opens them, not with every page.
@@ -518,7 +519,7 @@ function ShopFooter({ user, home, giveaway }) {
       <HelpStrip compact />
       <div className="sf-base">
         <span className="wordmark on-mint">ZaMarket</span>
-        <span>© {new Date().getFullYear()} · Lusaka, Zambia</span>
+        <span>© {new Date().getFullYear()} {LEGAL_LINE} · Lusaka, Zambia</span>
       </div>
     </footer>
   )

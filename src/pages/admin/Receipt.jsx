@@ -8,6 +8,7 @@ import { Loading, Segmented, useToast } from '../../components/ui'
 import { btSupported, receiptBytes, printBytes } from '../../lib/thermal'
 import QrCode from '../../components/QrCode'
 import BrandMark from '../../components/BrandMark'
+import { LEGAL_LINE } from '../../lib/company'
 
 export default function Receipt() {
   const { id } = useParams()
@@ -78,6 +79,7 @@ export default function Receipt() {
           <BrandMark size={34} title={biz} ink="#1A1420" />
           <div className="r-biz">{biz}</div>
           <div className="r-site">zamarket.shop</div>
+          <div className="r-legal">{LEGAL_LINE}</div>
           {settings.business_phone && <div>{settings.business_phone}</div>}
           <div className="r-title">{o.payment_status === 'paid' || balance === 0 ? 'RECEIPT' : 'DELIVERY NOTE'}</div>
         </div>

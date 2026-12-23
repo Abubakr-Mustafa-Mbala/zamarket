@@ -7,6 +7,7 @@ import { money } from '../../lib/format'
 import { AGREEMENT_TITLE } from '../../lib/agreements'
 import { Loading } from '../../components/ui'
 import { downloadDoc } from '../../lib/docDownload'
+import { LEGAL_LINE } from '../../lib/company'
 
 const day = (t) => (t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
 
@@ -68,7 +69,7 @@ export default function AgreementPage() {
         <div><span>Witnessed by ZaMarket: price received in full</span><strong>{money(a.price)}</strong><em>{day(a.paid_at)}</em></div>
       </section>
 
-      <div className="agr-foot">ZaMarket · zamarket.shop · hello@zamarket.shop · 096 189 0260</div>
+      <div className="agr-foot">{LEGAL_LINE} · zamarket.shop · hello@zamarket.shop · 096 189 0260</div>
     </article>
   )
 }

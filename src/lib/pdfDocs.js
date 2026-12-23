@@ -7,6 +7,7 @@
 // record on zamarket.shop so anyone can check a document is genuine.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import QRCode from 'qrcode'
+import { COMPANY, LEGAL_LINE_PDF } from './company.js'
 
 const LOGO = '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'
 // The founder's signature (ink only, transparent), signed for ZaMarket.
@@ -40,7 +41,7 @@ const stamp = (t) => (t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', 
 
 async function start(title, subLines) {
   const doc = await PDFDocument.create()
-  doc.setTitle(clean(title)); doc.setAuthor('ZaMarket'); doc.setCreator('zamarket.shop')
+  doc.setTitle(clean(title)); doc.setAuthor(COMPANY.legalName); doc.setCreator('zamarket.shop')
   const f = { r: await doc.embedFont(StandardFonts.Helvetica), b: await doc.embedFont(StandardFonts.HelveticaBold) }
   const logo = await doc.embedPng(b64bytes(LOGO))
   const sign = await doc.embedPng(b64bytes(SIGNATURE))
@@ -53,6 +54,7 @@ function newPage(ctx, title, subLines) {
   p.drawImage(ctx.logo, { x: M, y: H - M - 34, width: 34, height: 34 })
   p.drawText('ZaMarket', { x: M + 44, y: H - M - 16, size: 16, font: ctx.f.b, color: INK })
   p.drawText('zamarket.shop  -  Lusaka, Zambia', { x: M + 44, y: H - M - 30, size: 8.5, font: ctx.f.r, color: MUTED })
+  p.drawText(LEGAL_LINE_PDF, { x: M + 44, y: H - M - 42, size: 7.5, font: ctx.f.r, color: MUTED })
   const t = clean(title).toUpperCase()
   p.drawText(t, { x: W - M - ctx.f.b.widthOfTextAtSize(t, 16), y: H - M - 14, size: 16, font: ctx.f.b, color: VIOLET })
   ;(subLines || []).forEach((s, i) => { const x = clean(s); p.drawText(x, { x: W - M - ctx.f.r.widthOfTextAtSize(x, 9), y: H - M - 30 - i * 12, size: 9, font: ctx.f.r, color: MUTED }) })
@@ -150,7 +152,8 @@ async function footer(ctx, url, note) {
   const img = await ctx.doc.embedPng(b64bytes(qr.split(',')[1]))
   pages.forEach((p, i) => {
     p.drawLine({ start: { x: M, y: M + 74 }, end: { x: W - M, y: M + 74 }, thickness: 1, color: LINE })
-    p.drawText('ZaMarket  -  zamarket.shop  -  hello@zamarket.shop  -  WhatsApp 096 189 0260', { x: M, y: M + 22, size: 8, font: ctx.f.r, color: MUTED })
+    p.drawText(LEGAL_LINE_PDF, { x: M, y: M + 46, size: 8, font: ctx.f.b, color: MUTED })
+    p.drawText('zamarket.shop  -  hello@zamarket.shop  -  WhatsApp 096 189 0260', { x: M, y: M + 22, size: 8, font: ctx.f.r, color: MUTED })
     p.drawText(clean(note), { x: M, y: M + 10, size: 8, font: ctx.f.r, color: MUTED })
     if (pages.length > 1) p.drawText('Page ' + (i + 1) + ' of ' + pages.length, { x: M, y: M + 34, size: 8, font: ctx.f.r, color: MUTED })
     p.drawImage(img, { x: W - M - 62, y: M + 4, width: 62, height: 62 })
