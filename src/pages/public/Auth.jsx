@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { Field, Input, Select, useToast, Loading } from '../../components/ui'
 import PasswordField from '../../components/PasswordField'
+import CreateAccount from '../../components/CreateAccount'
 import BrandMark from '../../components/BrandMark'
 import { useShowcase, ShowcasePanel, chosenSlugs } from '../../components/Showcase'
 import { useDepartments } from '../../lib/departments'
@@ -41,6 +42,8 @@ export function Login() {
   const nav = useNavigate()
   const [sp] = useSearchParams()
   const next = sp.get('next')
+  // ?new=1 opens on "Create account"; ?email= carries over what was typed.
+  const [creating, setCreating] = useState(sp.get('new') === '1')
   const [f, setF] = useState({ email: '', password: '', full_name: '', phone: '' })
   const [busy, setBusy] = useState(false)
   const [recovery, setRecovery] = useState(false)
@@ -98,8 +101,8 @@ export function Login() {
     if (!email || !f.password) return
     setErr('')
     setBusy(true)
-    // Sign in only. New accounts are created through Google, so there is no
-    // signUp call behind this form to reach even if the mode were wrong.
+    // Sign in only. A new account has its own form (CreateAccount), so a typo
+    // here can never quietly make a second account.
     let res
     try {
       res = await supabase.auth.signInWithPassword({ email, password: f.password })
@@ -133,8 +136,8 @@ export function Login() {
   return (
     <AuthLayout>
       <div>
-        <h1>Sign in to your account</h1>
-        <p className="small muted">Customers, sellers and affiliates all sign in here.</p>
+        <h1>{creating ? 'Create your account' : 'Sign in to your account'}</h1>
+        <p className="small muted">{creating ? 'Use Google, or any email and a password you choose.' : 'Customers, sellers and affiliates all sign in here.'}</p>
       </div>
 
       <button type="button" className="btn google block" onClick={google} disabled={busy}>
@@ -142,10 +145,13 @@ export function Login() {
         {busy ? 'Opening Google…' : 'Continue with Google'}
       </button>
 
-      {/* A password is offered for signing IN, never for creating a new
-          account: everyone new comes in through Google, whose account
-          recovery is far better than a lost Supabase password. */}
+      {/* Google stays first: it can recover a lost account. Email and
+          password is there for people who have no Google account. */}
       <div className="auth-or"><span>or</span></div>
+      {creating ? (
+        <CreateAccount email={f.email} back={next && safeNext(next) ? safeNext(next) : '/login'}
+          onSignIn={(email) => { setF((c) => ({ ...c, email, password: '' })); setErr(''); setCreating(false) }} />
+      ) : (
       <form onSubmit={submit} className="stack-sm" noValidate>
         <div className="field">
           <label htmlFor="signin-email">Email</label>
@@ -164,8 +170,9 @@ export function Login() {
           {busy ? <><span className="btn-spin" aria-hidden="true" /> Signing in…</> : 'Sign in'}
         </button>
       </form>
+      )}
 
-      {showReset && (
+      {showReset && !creating && (
         <form onSubmit={requestReset} className="stack-sm auth-reset">
           <p className="small muted">Type your email in the box above, then we'll send a link to choose a new password.</p>
           <button className="btn block" disabled={busy || wait > 0}>{wait > 0 ? `Send again in ${wait}s` : recovery ? 'Send the link again' : 'Send the recovery link'}</button>
@@ -175,7 +182,9 @@ export function Login() {
       )}
 
       <p className="small muted auth-foot">
-        New to ZaMarket? <button type="button" className="linkish" onClick={google} disabled={busy}>Continue with Google</button> to create your account.
+        {creating
+          ? <>Already have an account? <button type="button" className="linkish" onClick={() => setCreating(false)}>Sign in</button></>
+          : <>New to ZaMarket? <button type="button" className="linkish" onClick={() => { setErr(''); setCreating(true) }}>Create account</button></>}
       </p>
       <p className="tiny muted auth-foot">
         Seller or affiliate and can't get in? <Link to="/recover">Get back into your account</Link>
@@ -205,7 +214,7 @@ export function AuthLayout({ children }) {
 }
 
 // Google's own mark, drawn so it renders without loading anything.
-function GoogleMark() {
+export function GoogleMark() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
       <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9Z" />
@@ -408,7 +417,7 @@ export function Apply() {
         <strong>What happens next</strong>
         <p>{isVendor
           ? 'We talk with you about what you sell and visit or see where you work from. Once you are approved, we send you a link to make your login and add your products.'
-          : 'We talk with you for a few minutes about how it works. Once you are approved, we send you a link to make your login with your Google account, then you get your own links and the free training.'}</p>
+          : 'We talk with you for a few minutes about how it works. Once you are approved, we send you a link to make your login, then you get your own links and the free training.'}</p>
         <Link to={isVendor ? '/sellers' : '/affiliates'}>{isVendor ? 'See the shops already on ZaMarket →' : 'How affiliate selling works →'}</Link>
       </div>
     </div>
@@ -507,8 +516,7 @@ export function Apply() {
   const noAccountNote = !user && (
     <p className="small muted">
       No account or sign-in needed to apply. Once you are approved, we send
-      you a link to make your login with Google, so your earnings are behind
-      a password only Google holds. <Link to={loginPath}>Already have an account? Sign in</Link>
+      you a link to make your login, with Google or with your email. <Link to={loginPath}>Already have an account? Sign in</Link>
     </p>
   )
 

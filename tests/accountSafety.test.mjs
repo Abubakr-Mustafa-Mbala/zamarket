@@ -5,11 +5,14 @@ import { fileURLToPath } from 'node:url'
 
 const auth = readFileSync(fileURLToPath(new URL('../src/pages/public/Auth.jsx', import.meta.url)), 'utf8')
 
-test('a new account can only be created through Google', () => {
-  // A forgotten password on a Supabase email account is close to
-  // unrecoverable, and an affiliate's earnings sit behind it. Google can put
-  // a forgotten password right; ZaMarket cannot.
+test('Google comes first, and email sign-up is its own separate form', () => {
+  // Google can put a forgotten password right, so it stays on top. But an
+  // approved affiliate with only an iCloud address could not get in at all
+  // (24 Dec 2026), so an email account can be made too. The sign-in form
+  // itself still never creates an account from a mistyped email.
   assert.doesNotMatch(auth, /supabase\.auth\.signUp\(/)
+  assert.match(auth, /<CreateAccount /)
+  assert.ok(auth.indexOf('Continue with Google') < auth.indexOf('<CreateAccount '))
   assert.match(auth, /signInWithOAuth\(\{/)
 })
 

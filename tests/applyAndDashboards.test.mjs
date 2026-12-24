@@ -60,7 +60,7 @@ test('the application page says what will happen before asking for anything', ()
   assert.match(apply, /FBAN\|FBAV/)
   assert.match(apply, /!user && !inApp &&/)
   assert.doesNotMatch(apply, /: 'Send'\}/)
-  // Still no password field and no account created with a password.
+  // Still no password field on the application itself and no account created with a password.
   assert.doesNotMatch(apply, /type="password"/)
   assert.doesNotMatch(auth, /auth\.signUp\(/)
 })

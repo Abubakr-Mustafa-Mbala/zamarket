@@ -3182,3 +3182,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .aff-cell { min-width: 210px; }
 .aff-cell .fm-actions { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
 .receipt-page .r-legal { font-size: .85em; }
+
+/* iPhones zoom the whole page when a box under 16px is tapped. */
+@media (pointer: coarse) {
+  .auth-form .input, .join-step .input { font-size: 16px; }
+}
+.join-step .auth-or { margin: 4px 0; }

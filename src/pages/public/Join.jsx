@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { Loading } from '../../components/ui'
+import CreateAccount from '../../components/CreateAccount'
+import { GoogleMark } from './Auth'
 
 // The personal link sent to someone who applied on the website without an
 // account and has been approved: they make their login, tick the rules, and
@@ -16,6 +18,7 @@ export default function Join() {
   const [agree, setAgree] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [opening, setOpening] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -55,6 +58,16 @@ export default function Join() {
     </div>
   )
 
+  // Straight to Google and straight back to this link.
+  const google = async () => {
+    setOpening(true); setError('')
+    const { error: e } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}${loginPath}`, queryParams: { prompt: 'select_account' } },
+    })
+    if (e) { setOpening(false); setError('Google did not open. Use your email below instead.') }
+  }
+
   const finish = async () => {
     setBusy(true); setError('')
     const { error: e } = await supabase.rpc('claim_partner_invite', { p_code: code, p_agree: agree })
@@ -77,8 +90,11 @@ export default function Join() {
           {user
             ? <p className="small muted">Signed in as {user.email}. <Link to={loginPath} onClick={() => supabase.auth.signOut()}>Use a different account</Link></p>
             : <>
-              <p className="small muted">Use your Google account, or your email. It takes about a minute.</p>
-              <Link className="btn primary block" to={loginPath}>Make my login</Link>
+              <p className="small muted">Use your Google account, or any email such as iCloud. It takes about a minute.</p>
+              <button type="button" className="btn google block" onClick={google} disabled={opening}><GoogleMark />{opening ? 'Opening Google…' : 'Continue with Google'}</button>
+              <div className="auth-or"><span>or use your email</span></div>
+              <CreateAccount back={`/join/${code}`} name={info.first_name || ''} onSignIn={() => nav(loginPath)} />
+              <p className="small muted">Already have a ZaMarket account? <Link to={loginPath}>Sign in</Link></p>
             </>}
         </div>
         <div className={`join-step${user ? '' : ' wait'}`}>
