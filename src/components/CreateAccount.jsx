@@ -1,25 +1,28 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import PasswordField from './PasswordField'
-import { MIN_PASSWORD, checkNewAccount, readSignUp } from '../lib/signUp'
+import { MIN_PASSWORD, USE_GOOGLE, checkNewAccount, isGmail, readSignUp } from '../lib/signUp'
 
 // Email + password sign-up. Once the account exists the person is signed in,
 // and whatever page holds this form carries on by itself (the join link opens
 // its last step, the sign-in page opens their home).
 //   back      the page to return to from a confirmation email
 //   name      saved on the new profile, when we already know it
+//   onGoogle  opens Google (a Gmail address must go that way)
 //   onSignIn  called with the email when they should sign in instead
-export default function CreateAccount({ back = '/login', name = '', email: first = '', onSignIn }) {
+export default function CreateAccount({ back = '/login', name = '', email: first = '', onGoogle, onSignIn }) {
   const [f, setF] = useState({ email: first, password: '', confirm: '' })
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
   const set = (k) => (v) => { setF((c) => ({ ...c, [k]: v })); setErr(null) }
   const email = f.email.trim()
+  const gmail = isGmail(email)
 
   const submit = async (e) => {
     e.preventDefault()
     if (busy) return
+    if (gmail) { onGoogle?.(); return }
     const problem = checkNewAccount(f)
     if (problem) {
       setErr(problem)
@@ -63,6 +66,10 @@ export default function CreateAccount({ back = '/login', name = '', email: first
           autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="name@icloud.com"
           value={f.email} onChange={(e) => set('email')(e.target.value)} aria-invalid={err?.field === 'email'} />
       </div>
+      {gmail ? <>
+        <p className="small" role="status">{USE_GOOGLE}</p>
+        <button className="btn primary block">Continue with Google</button>
+      </> : <>
       <PasswordField id="new-password" label="Choose a password" value={f.password} onChange={set('password')} autoComplete="new-password"
         hint={f.password.length >= MIN_PASSWORD ? '✓ Long enough' : f.password ? `At least ${MIN_PASSWORD} characters (${f.password.length} so far)` : `At least ${MIN_PASSWORD} characters`} />
       <PasswordField id="new-confirm" label="Type the password again" value={f.confirm} onChange={set('confirm')} autoComplete="new-password"
@@ -72,6 +79,7 @@ export default function CreateAccount({ back = '/login', name = '', email: first
       <button className="btn primary block" disabled={busy || !email || !f.password || !f.confirm}>
         {busy ? <><span className="btn-spin" aria-hidden="true" /> Creating…</> : 'Create account'}
       </button>
+      </>}
     </form>
   )
 }

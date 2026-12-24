@@ -137,7 +137,7 @@ export function Login() {
     <AuthLayout>
       <div>
         <h1>{creating ? 'Create your account' : 'Sign in to your account'}</h1>
-        <p className="small muted">{creating ? 'Use Google, or any email and a password you choose.' : 'Customers, sellers and affiliates all sign in here.'}</p>
+        <p className="small muted">{creating ? 'Gmail? Use Google. Any other email works with a password you choose.' : 'Customers, sellers and affiliates all sign in here.'}</p>
       </div>
 
       <button type="button" className="btn google block" onClick={google} disabled={busy}>
@@ -149,7 +149,7 @@ export function Login() {
           password is there for people who have no Google account. */}
       <div className="auth-or"><span>or</span></div>
       {creating ? (
-        <CreateAccount email={f.email} back={next && safeNext(next) ? safeNext(next) : '/login'}
+        <CreateAccount email={f.email} onGoogle={google} back={next && safeNext(next) ? safeNext(next) : '/login'}
           onSignIn={(email) => { setF((c) => ({ ...c, email, password: '' })); setErr(''); setCreating(false) }} />
       ) : (
       <form onSubmit={submit} className="stack-sm" noValidate>

@@ -65,7 +65,7 @@ export default function Join() {
       provider: 'google',
       options: { redirectTo: `${window.location.origin}${loginPath}`, queryParams: { prompt: 'select_account' } },
     })
-    if (e) { setOpening(false); setError('Google did not open. Use your email below instead.') }
+    if (e) { setOpening(false); setError('Google did not open. Check your connection and try again.') }
   }
 
   const finish = async () => {
@@ -90,10 +90,10 @@ export default function Join() {
           {user
             ? <p className="small muted">Signed in as {user.email}. <Link to={loginPath} onClick={() => supabase.auth.signOut()}>Use a different account</Link></p>
             : <>
-              <p className="small muted">Use your Google account, or any email such as iCloud. It takes about a minute.</p>
+              <p className="small muted">If you have Gmail, use Google. Any other email, such as iCloud, works too.</p>
               <button type="button" className="btn google block" onClick={google} disabled={opening}><GoogleMark />{opening ? 'Opening Google…' : 'Continue with Google'}</button>
-              <div className="auth-or"><span>or use your email</span></div>
-              <CreateAccount back={`/join/${code}`} name={info.first_name || ''} onSignIn={() => nav(loginPath)} />
+              <div className="auth-or"><span>no Gmail? use your email</span></div>
+              <CreateAccount back={`/join/${code}`} name={info.first_name || ''} onGoogle={google} onSignIn={() => nav(loginPath)} />
               <p className="small muted">Already have a ZaMarket account? <Link to={loginPath}>Sign in</Link></p>
             </>}
         </div>

@@ -18,6 +18,12 @@ test('an email that already has an account is said plainly, confirmation on or o
   assert.equal(readSignUp({ data: { user: { identities: [] }, session: null } }).state, 'taken')
 })
 
+test('a Gmail address must use Google; any other email may use a password', () => {
+  assert.match(checkNewAccount({ email: 'Ana@Gmail.com ', password: good, confirm: good }).message, /Google/)
+  assert.equal(checkNewAccount({ email: 'ana@school.edu.zm', password: good, confirm: good }), null)
+  for (const p of ['src/pages/public/Join.jsx', 'src/pages/public/Auth.jsx']) assert.match(read(p), /<CreateAccount [^>]*onGoogle=\{google\}/)
+})
+
 test('signed in at once, or told to check the inbox', () => {
   assert.equal(readSignUp({ data: { user: {}, session: {} } }).state, 'in')
   assert.equal(readSignUp({ data: { user: { identities: [{}] }, session: null } }).state, 'check')

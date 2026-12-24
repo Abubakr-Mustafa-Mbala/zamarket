@@ -9,9 +9,15 @@ export const MIN_PASSWORD = 12
 
 export const EMAIL_TAKEN = 'This email already has an account. Sign in instead. If you made it with Google, use Continue with Google.'
 
+// A Gmail address always has a Google account behind it, and Google can
+// recover it. So Gmail goes through Google; every other email may use a password.
+export const isGmail = (email) => /@(gmail|googlemail)\.com$/i.test(String(email || '').trim())
+export const USE_GOOGLE = 'This is a Gmail address, so use your Google account. There is no new password to remember.'
+
 export function checkNewAccount({ email, password, confirm }) {
   const mail = String(email || '').trim()
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return { field: 'email', message: 'Type your full email, for example name@icloud.com.' }
+  if (isGmail(mail)) return { field: 'email', message: USE_GOOGLE }
   if (String(password || '').length < MIN_PASSWORD) return { field: 'password', message: `This password is too short. Use at least ${MIN_PASSWORD} characters.` }
   if (password !== confirm) return { field: 'confirm', message: 'The two passwords are not the same. Type the second one again.' }
   return null
