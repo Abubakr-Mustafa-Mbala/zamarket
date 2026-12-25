@@ -237,6 +237,8 @@
 .shell .vx-talk-pick img, .shell .vx-talk-pick b { background: #242424 !important; color: #ebebeb !important; }
 .shell .vx-choose-grid button.on { background: rgba(255,255,255,0.08) !important; }
 .shell .vx-give input[type=range] { accent-color: #3a3a3a !important; }
+.shell .vx-poster-ideas button.on { border-color: #484848 !important; }
+.shell .vx-poster-photos button.on { border-color: #484848 !important; }
 .shell .status-dot { background: #3a3a3a !important; box-shadow: 0 0 0 4px rgba(0,0,0,0.13) !important; }
 .shell .card { background: #242424 !important; border-color: #3a3a3a !important; }
 .shell .input, .shell select.input, .shell textarea.input { background: #1c1c1c !important; border-color: #3a3a3a !important; }

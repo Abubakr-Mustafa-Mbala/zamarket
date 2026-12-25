@@ -46,6 +46,7 @@ const EXTRA_WORDS = {
   '/admin/vehicles': 'vehicles cars motors listing',
   '/admin/traffic': 'visitors traffic analytics views funnel stats',
   '/admin/videos': 'video maker reels tiktok voice',
+  '/admin/posters': 'poster maker affiliates academy picture flyer',
   '/admin/lunch': 'lunch plans meals weekly menu cook deliveries',
   '/admin/studio': 'creative studio posters design flyer',
   '/admin/customers': 'customers buyers people',

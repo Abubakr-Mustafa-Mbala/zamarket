@@ -851,3 +851,19 @@ button.vx-sound-add { background: transparent; font: inherit; font-weight: 800; 
 .vx-given li img { width: 44px; height: 64px; object-fit: cover; border-radius: 8px; }
 .vx-given li b, .vx-given li small { display: block; }
 .vx-given li.is-off { opacity: .6; }
+
+/* ---- poster maker ---- */
+.vx-poster-stage { position: relative; width: min(100%, 420px); margin: 0 auto; align-self: start; }
+.vx-poster-stage canvas { font-variant-numeric: normal; font-feature-settings: normal; width: 100%; height: auto; display: block; border-radius: 14px; border: 1px solid var(--vx-line); }
+.vx-poster-stage span { position: absolute; left: 50%; top: 46%; transform: translateX(-50%); background: #0E1013; color: #fff; padding: 10px 16px; border-radius: 99px; font-size: .9rem; text-align: center; width: max-content; max-width: 90%; }
+@media (min-width: 900px) { .vx-poster-work { grid-template-columns: 420px minmax(0, 1fr); } .vx-poster-stage { position: sticky; top: 76px; } }
+.vx-poster-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
+.vx-poster-ideas button { min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--vx-line); background: transparent; color: var(--vx-text); font: inherit; font-size: .9rem; cursor: pointer; }
+.vx-poster-ideas button.on { border-color: #7C5CFF; border-width: 2px; }
+.vx-poster-photos { display: flex; gap: 8px; overflow-x: auto; padding: 2px; }
+.vx-poster-photos button { flex: 0 0 64px; height: 64px; padding: 0; border-radius: 10px; overflow: hidden; border: 2px solid var(--vx-line); background: none; cursor: pointer; }
+.vx-poster-photos button.on { border-color: #7C5CFF; }
+.vx-poster-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vx-poster-crop { position: relative; width: fit-content; max-width: 100%; touch-action: none; cursor: crosshair; user-select: none; border-radius: 12px; overflow: hidden; }
+.vx-poster-crop img { display: block; max-width: 100%; max-height: 260px; pointer-events: none; }
+.vx-poster-crop i { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 999px rgba(14, 16, 19, .55); }

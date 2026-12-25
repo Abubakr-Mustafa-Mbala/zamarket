@@ -100,8 +100,21 @@ export async function giveVideo(v, { title, caption, cta, endAt }, onStage) {
   return id
 }
 
-export async function givenVideos() {
-  const { data, error } = await supabase.from('share_kit').select('id,title,active,created_at,thumb,seconds').eq('kind', 'video').order('created_at', { ascending: false }).limit(100)
+// A poster without its bottom strip; the academy draws that with each
+// affiliate's link. The price is kept so an old price is never shared.
+export async function givePoster(blob, { title, caption, cta, slug, car, price, light }) {
+  const id = crypto.randomUUID()
+  const file = await put(`posters/${id}.jpg`, blob, 'image/jpeg')
+  const { error } = await supabase.from('share_kit').insert({
+    id, kind: 'poster', title: title.trim().slice(0, 140), caption: openCaption(caption), cta: cta.trim(), slug, item_kind: car ? 'vehicle' : 'product',
+    file, thumb: file, end_info: { light: !!light, price_num: Number(price) || 0 }, has_sound: false,
+  })
+  if (error) throw error
+  return id
+}
+
+export async function givenVideos(kind = 'video') {
+  const { data, error } = await supabase.from('share_kit').select('id,title,active,created_at,thumb,seconds').eq('kind', kind).order('created_at', { ascending: false }).limit(100)
   if (error) throw error
   return (data || []).map((x) => ({ ...x, pic: x.thumb ? supabase.storage.from(BUCKET).getPublicUrl(x.thumb).data.publicUrl : null }))
 }

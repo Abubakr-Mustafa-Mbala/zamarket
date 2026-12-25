@@ -35,9 +35,9 @@ export function GiveForm({ v, toast, onDone }) {
   )
 }
 
-export function GivenList({ toast, tick }) {
+export function GivenList({ toast, tick, kind = 'video' }) {
   const [list, setList] = useState(null)
-  useEffect(() => { givenVideos().then(setList, () => setList([])) }, [tick])
+  useEffect(() => { givenVideos(kind).then(setList, () => setList([])) }, [tick, kind])
   if (!list?.length) return null
   const flip = async (x) => {
     try { await showVideo(x.id, !x.active); setList((l) => l.map((y) => (y.id === x.id ? { ...y, active: !x.active } : y))); toast(x.active ? 'Hidden from the academy. You can show it again.' : 'Back in the academy') } catch (e) { toast(e.message, true) }
