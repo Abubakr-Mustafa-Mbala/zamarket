@@ -122,10 +122,54 @@ export function liveStudio(stream) {
   } catch { return { stream, stop: () => {} } }
 }
 
-// A nasheed under a voice, the way a radio presenter's music sits: soft while
-// someone speaks, and when the voice goes quiet for a moment the nasheed
-// comes up and carries the video, then steps back when the voice returns.
-export function duckUnder(voice, bed, { low = 0.14, high = 0.8 } = {}) {
+// ---- a nasheed under a voice ----
+// A nasheed is itself a voice, so two people talking at once is just noise.
+// While someone speaks (you or the AI voice) it sits far under the words; when
+// they stop for a while it comes back. Nothing jumps:
+//   * the volumes are set from how loud THIS voice and THIS nasheed are, so a
+//     loud file and a quiet file end up the same;
+//   * it starts going down just before the first word, so no word is covered;
+//   * a short breath between sentences keeps it down (no up and down);
+//   * it moves in decibels along an S-shaped curve, which is what the ear hears
+//     as smooth.
+export const DUCK = { under: 20, rest: 5, before: 1, hold: 0.5, back: 2.2, breath: 2.4 }
+
+const windowsOf = (v, step) => {
+  const n = Math.ceil(v.length / step); const lv = new Float32Array(n)
+  for (let w = 0; w < n; w += 1) { let s = 0; const a = w * step; const b = Math.min(v.length, a + step); for (let i = a; i < b; i += 1) s += v[i] * v[i]; lv[w] = Math.sqrt(s / Math.max(1, b - a)) }
+  return lv
+}
+const loudness = (lv, on) => { let s = 0; let c = 0; for (const x of lv) if (x > on) { s += x * x; c += 1 } return c ? Math.sqrt(s / c) : 0 }
+
+// Where someone is speaking: [[from, to], …] in seconds, with the short
+// breaths between sentences counted as speaking.
+export function speechParts(v, rate, breath = DUCK.breath) {
+  const step = Math.round(rate * 0.02); const lv = windowsOf(v, step)
+  const sorted = Array.from(lv).sort((a, b) => a - b); const at = (p) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] || 0
+  const top = at(0.95)
+  const on = Math.max(0.006, top * 0.1, Math.min(at(0.1) * 2.5, top * 0.3))
+  const runs = []
+  for (let w = 0; w < lv.length; w += 1) if (lv[w] > on) { const r = runs[runs.length - 1]; if (r && w - r[1] <= 8) r[1] = w + 1; else runs.push([w, w + 1]) }
+  const out = []
+  // A tick or a pop (under a tenth of a second) is not someone speaking.
+  for (const [a, b] of runs) { if (b - a < 5) continue; const s = a * 0.02; const e = b * 0.02; const l = out[out.length - 1]; if (l && s - l[1] < breath) l[1] = e; else out.push([s, e]) }
+  return { parts: out, level: loudness(lv, on) }
+}
+
+const smooth = (x) => { const k = Math.max(0, Math.min(1, x)); return k * k * k * (k * (k * 6 - 15) + 10) }
+// How far down it is at a moment: 1 while speaking, 0 when it is back up.
+export function duckAt(parts, t, d = DUCK) {
+  let k = 0
+  for (const [a, b] of parts) {
+    if (t < a - d.before - 0.1) break
+    const v = t < a ? smooth((t - (a - d.before - 0.1)) / d.before) : t <= b + d.hold ? 1 : 1 - smooth((t - b - d.hold) / d.back)
+    if (v > k) k = v
+  }
+  return k
+}
+
+export function duckUnder(voice, bed, opts = {}) {
+  const d = { ...DUCK, ...opts }
   const rate = bed.sampleRate
   const length = Math.max(bed.length, Math.round(voice.duration * rate))
   const out = new AudioBuffer({ length, numberOfChannels: 2, sampleRate: rate })
@@ -133,30 +177,33 @@ export function duckUnder(voice, bed, { low = 0.14, high = 0.8 } = {}) {
   // The voice, as mono at the bed's rate.
   const ratio = voice.sampleRate / rate
   for (let c = 0; c < voice.numberOfChannels; c += 1) {
-    const d = voice.getChannelData(c)
-    for (let i = 0; i < length; i += 1) { const j = Math.floor(i * ratio); if (j < d.length) v[i] += d[j] / voice.numberOfChannels }
+    const x = voice.getChannelData(c)
+    for (let i = 0; i < length; i += 1) { const j = Math.floor(i * ratio); if (j < x.length) v[i] += x[j] / voice.numberOfChannels }
   }
-  // Is someone speaking? Loudness in 20 ms steps, held for 0.5 s after words.
-  const step = Math.round(rate * 0.02)
-  const n = Math.ceil(length / step)
-  const lv = new Float32Array(n)
-  for (let w = 0; w < n; w += 1) { let s = 0; const a = w * step; const b = Math.min(length, a + step); for (let i = a; i < b; i += 1) s += v[i] * v[i]; lv[w] = Math.sqrt(s / Math.max(1, b - a)) }
-  const sorted = Array.from(lv).sort((a, b) => a - b)
-  const on = Math.max(0.01, (sorted[Math.floor(n * 0.95)] || 0) * 0.12)
-  const speaking = new Uint8Array(n)
-  for (let w = 0; w < n; w += 1) if (lv[w] > on) for (let k = w; k < Math.min(n, w + 25); k += 1) speaking[k] = 1
-  // Smooth: down quickly (0.15 s) when the voice starts, up slowly (0.8 s).
-  const L = bed.numberOfChannels > 1 ? bed.getChannelData(0) : bed.getChannelData(0)
+  const L = bed.getChannelData(0)
   const R = bed.numberOfChannels > 1 ? bed.getChannelData(1) : L
+  const speech = speechParts(v, rate)
+  const step = Math.round(rate * 0.02)
+  const bl = windowsOf(L, step)
+  const loudest = Math.max(...Array.from({ length: Math.ceil(bl.length / 5) }, (_, k) => bl[k * 5]), 0.0001)
+  const nas = loudness(bl, loudest * 0.1) || 0.1
+  const say = speech.parts.length ? speech.level : db(-16)
+  // The nasheed's own loud moments (a chorus) are held to its usual level
+  // while someone speaks: its loudness over the last second or so.
+  const near = new Float32Array(bl.length); let e = nas * nas
+  for (let pass = 0; pass < 2; pass += 1) for (let w = 0; w < bl.length; w += 1) { const k = pass ? bl.length - 1 - w : w; e += (bl[k] * bl[k] - e) * 0.03; near[k] = Math.max(near[k], Math.sqrt(e)) }
+  const gain = new Float32Array(bl.length + 2)
+  for (let w = 0; w < gain.length; w += 1) {
+    const k = speech.parts.length ? duckAt(speech.parts, w * 0.02, d) : 0
+    const over = Math.max(0, 20 * Math.log10((near[Math.min(w, near.length - 1)] || nas) / nas))
+    gain[w] = (say / nas) * db(-(d.rest + (d.under - d.rest + Math.min(over, 9)) * k))
+  }
   const oL = out.getChannelData(0); const oR = out.getChannelData(1)
-  let g = speaking[0] ? low : high
-  const down = 1 / (0.15 * rate); const up = 1 / (0.8 * rate)
   for (let i = 0; i < length; i += 1) {
-    const want = speaking[Math.floor(i / step)] ? low : high
-    g += want < g ? Math.max(want - g, -down) : Math.min(want - g, up)
-    const b = i < bed.length ? 1 : 0
-    oL[i] = v[i] + g * (b ? L[i] : 0)
-    oR[i] = v[i] + g * (b ? R[i] : 0)
+    const p = i / step; const w = Math.min(gain.length - 2, Math.floor(p)); const f = Math.min(1, p - w)
+    const g = gain[w] + (gain[w + 1] - gain[w]) * f
+    oL[i] = v[i] + (i < bed.length ? g * L[i] : 0)
+    oR[i] = v[i] + (i < bed.length ? g * R[i] : 0)
   }
   let peak = 0
   for (let i = 0; i < length; i += 1) peak = Math.max(peak, Math.abs(oL[i]), Math.abs(oR[i]))
