@@ -1,4 +1,4 @@
-import { drawFrame, drawCaptions, videoLength, heldTime, setPace, setMotion, loadPhotos, endCard, sceneImages, W, H } from './listingVideo'
+import { drawFrame, drawCaptions, videoLength, sceneSeconds, heldTime, setPace, setMotion, loadPhotos, endCard, sceneImages, W, H } from './listingVideo'
 import { tools } from './videoFinish'
 import { fastEncoder, fastFailed } from './fastEncoder'
 import { soundBed } from './videoSounds'
@@ -94,6 +94,9 @@ export async function renderJob(spec, onProgress, stopped = () => false) {
   if (sound) { await sound.add(audio); sound.close() }
 
   const frames = Math.ceil(length * FPS)
+  // The moment the closing card starts, for videos given to affiliates.
+  let endAt = null
+  for (let i = 0; i < frames; i += 1) if (timeAt(i / FPS) >= slides.length * sceneSeconds()) { endAt = i / FPS; break }
   try {
   for (let i = 0; i < frames; i += 1) {
     if (stopped()) throw new Error('CANCELLED')
@@ -115,5 +118,5 @@ export async function renderJob(spec, onProgress, stopped = () => false) {
     throw e
   }
   onProgress?.(1)
-  return { blob: new Blob([target.buffer], { type: 'video/mp4' }), width: w, height: h, seconds: length, plain }
+  return { blob: new Blob([target.buffer], { type: 'video/mp4' }), width: w, height: h, seconds: length, plain, endAt }
 }

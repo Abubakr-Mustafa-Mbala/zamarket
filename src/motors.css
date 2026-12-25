@@ -837,3 +837,17 @@ button.vx-sound-add { background: transparent; font: inherit; font-weight: 800; 
 .vx-ai-guide-text { width: 100%; min-height: 56px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: inherit; font: inherit; font-size: .95rem; resize: vertical; }
 .vx-requests { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .vx-requests li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); }
+
+/* Give a finished video to affiliates (it shows in the academy). */
+.vx-give { display: grid; gap: 6px; font-size: .92rem; }
+.vx-give input:not([type=range]), .vx-give textarea { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--vx-line); background: transparent; color: inherit; }
+.vx-give video { width: 150px; border-radius: 12px; background: #000; }
+.vx-give input[type=range] { width: 100%; accent-color: #7C5CFF; }
+.vx-given { border: 1px solid var(--vx-line); border-radius: 14px; padding: 10px 12px; margin: 10px 0; }
+.vx-given summary { cursor: pointer; }
+.vx-given em { font-style: normal; opacity: .7; }
+.vx-given ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.vx-given li { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; }
+.vx-given li img { width: 44px; height: 64px; object-fit: cover; border-radius: 8px; }
+.vx-given li b, .vx-given li small { display: block; }
+.vx-given li.is-off { opacity: .6; }

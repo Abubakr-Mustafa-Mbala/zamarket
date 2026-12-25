@@ -5,6 +5,8 @@ import { useAuth } from '../../lib/auth'
 import { money } from '../../lib/format'
 import { Loading, Modal, useToast } from '../../components/ui'
 import { withNasheed, replaceSound } from '../../lib/videoNasheed'
+import { cardStart, knowsCard } from '../../lib/shareKit'
+import { GiveForm, GivenList } from '../../components/GiveToAffiliates'
 import { openMic } from '../../lib/studioVoice'
 import { playEffects, hasOpening } from '../../lib/videoFx'
 import { AI_VOICES, AI_TONES, aiVoiceOver } from '../../lib/aiVoice'
@@ -663,7 +665,7 @@ export default function VideoMaker({ affiliate = false }) {
       <div className="vx-form-head">
         <div><h1>Video maker</h1>{affiliate && <p><b>Videos to promote live listings,</b> with the ZaMarket brand and <b>your own link</b>, so every sale from the video is credited to you. Read the script in your own voice, or ask us for the AI voice.</p>}<p>Turn a car, a product or a lunch plan into a short vertical video for TikTok, Reels, Facebook and WhatsApp status, made from its own photos and details. No face or camera needed.</p></div>
       </div>
-      {!pick && <MyVideos videos={videos} toast={toast} copy={copy} kit={{ sounds, setSounds, sound, setSound, music, fetching }} />}
+      {!pick && <MyVideos team={!affiliate} videos={videos} toast={toast} copy={copy} kit={{ sounds, setSounds, sound, setSound, music, fetching }} />}
       {!affiliate && !pick && <VideoRequests onOpen={(r) => { const k = r.deal_id ? 'lunch' : 'product'; setAsFor(r.reseller?.code ? { code: r.reseller.code, name: r.reseller.full_name || 'the affiliate' } : null); planned.current = { kind: k, id: r.deal_id || r.product_id }; if (kind === k && items) setItems([...items]); else setKind(k) }} />}
       {!affiliate && asFor && <p className="vx-ai-note">Making this for <b>{asFor.name}</b>: the link in the video and caption carries their code, so the sale is theirs. <button type="button" className="vx-btn outline" onClick={() => setAsFor(null)}>Use my own link</button></p>}
       {/* Make whatever you want, whenever you want. Today's plan is only a
@@ -753,7 +755,7 @@ export default function VideoMaker({ affiliate = false }) {
               <button type="button" className="vx-btn ghost" disabled={!!busy || hearing?.loading} onClick={hearAi}>{hearing?.loading ? 'Reading the script…' : hearing?.url ? '■ Stop' : '▶ Hear the whole voice-over'}</button>
               <small className="vx-muted">The AI reads the “Voice-over script” below, word for word, and each scene shows while its line is read. Change a scene’s words to change what it says. Hearing it first does not read it twice: the video uses the same recording.</small>
             </section>}
-            <MyVideos videos={videos} toast={toast} copy={copy} kit={{ sounds, setSounds, sound, setSound, music, fetching }} />
+            <MyVideos team={!affiliate} videos={videos} toast={toast} copy={copy} kit={{ sounds, setSounds, sound, setSound, music, fetching }} />
             {!editing ? (
               <section className="vx-card-block vx-change">
                 <h3>Something not right?</h3>
@@ -1034,9 +1036,15 @@ function videoFileName(v) {
   return `${title} - ${kind} ${day}.mp4`
 }
 
+// What the academy needs to know about a video: when its closing card starts
+// and what stands on it. Kept when the sound is changed.
+const kitOf = (v) => v.kit || (v.spec?.script ? { endAt: knowsCard(v) ? cardStart(v) : null, end: v.spec.script.end } : null)
+
 // "My videos" folded into one bar: what is being made and how many are
 // ready. Tap it and the list opens on its own, with every video you made.
-function MyVideos({ videos, copy, toast, kit }) {
+function MyVideos({ videos, copy, toast, kit, team = false }) {
+  const [giving, setGiving] = useState(null)
+  const [given, setGiven] = useState(0)
   const [open, setOpen] = useState(false)
   const [nasheedFor, setNasheedFor] = useState(null)
   const [adding, setAdding] = useState(null)
@@ -1063,7 +1071,7 @@ function MyVideos({ videos, copy, toast, kit }) {
       // without the old one), never one nasheed on top of another.
       const base = v.plain ? (await replaceSound(v.blob, v.plain === 'silent' ? null : v.plain)).blob : v.blob
       const r = await withNasheed(base, kit.music.blob, kit.sound?.start || 0, (p) => setAdding({ id: v.id, p }))
-      await keepVideo({ title: `${v.title.replace(/ · (with nasheed|no background sound)$/, '')} · with nasheed`, slug: v.slug, kind: v.kind, caption: v.caption, blob: r.blob, seconds: r.seconds, plain: v.plain || r.plain || 'silent' })
+      await keepVideo({ title: `${v.title.replace(/ · (with nasheed|no background sound)$/, '')} · with nasheed`, slug: v.slug, kind: v.kind, caption: v.caption, blob: r.blob, seconds: r.seconds, plain: v.plain || r.plain || 'silent', kit: kitOf(v) })
       setNasheedFor(null)
       toast('Done: the video with the nasheed is at the top of the list')
     } catch (e) { toast(e.message || 'The nasheed could not be added', true) } finally { setAdding(null) }
@@ -1074,7 +1082,7 @@ function MyVideos({ videos, copy, toast, kit }) {
     setAdding({ id: v.id, p: 0 })
     try {
       const r = await replaceSound(v.blob, v.plain === 'silent' ? null : v.plain, (p) => setAdding({ id: v.id, p }))
-      await keepVideo({ title: `${v.title.replace(/ · (with nasheed|no background sound)$/, '')} · no background sound`, slug: v.slug, kind: v.kind, caption: v.caption, blob: r.blob, seconds: r.seconds })
+      await keepVideo({ title: `${v.title.replace(/ · (with nasheed|no background sound)$/, '')} · no background sound`, slug: v.slug, kind: v.kind, caption: v.caption, blob: r.blob, seconds: r.seconds, kit: kitOf(v) })
       toast('Done: the video without the background sound is at the top of the list')
     } catch (e) { toast(e.message || 'The sound could not be taken off', true) } finally { setAdding(null) }
   }
@@ -1093,6 +1101,7 @@ function MyVideos({ videos, copy, toast, kit }) {
         <Modal title="My videos" onClose={() => { if (!adding) { setOpen(false); setNasheedFor(null) } }}>
           <div className="vx vx-myvideos">
             <p className="vx-muted tiny">Kept on this phone. While one is being made you can go to another page; if the phone pauses it, it carries on when you come back.</p>
+            {team && <GivenList toast={toast} tick={given} />}
             <ul>
               {videos.map((v) => (
                 <li key={v.id} className={`vx-myvideo is-${v.status}`}>
@@ -1113,10 +1122,12 @@ function MyVideos({ videos, copy, toast, kit }) {
                       {v.status === 'ready' && <button type="button" className={`vx-btn outline ${nasheedFor === v.id ? 'on' : ''}`} disabled={!!adding} onClick={() => setNasheedFor(nasheedFor === v.id ? null : v.id)}>{v.plain ? '♪ Change the nasheed' : '♪ Add a nasheed'}</button>}
                       {v.status === 'ready' && v.plain && <button type="button" className="vx-btn outline" disabled={!!adding} onClick={() => dropSound(v)}>{adding?.id === v.id && !nasheedFor ? `Taking it off… ${Math.round(adding.p * 100)}%` : 'Remove the background sound'}</button>}
                       {v.status === 'ready' && v.caption && <><button type="button" className="vx-btn outline" onClick={() => copy(forBioApps(v.caption), 'Caption for TikTok and Instagram')}>Copy for TikTok / Instagram</button><button type="button" className="vx-btn outline" onClick={() => copy(v.caption, 'Caption for Facebook and WhatsApp')}>Copy for Facebook / WhatsApp</button></>}
+                      {team && v.status === 'ready' && <button type="button" className={`vx-btn outline ${giving === v.id ? 'on' : ''}`} onClick={() => setGiving(giving === v.id ? null : v.id)}>Give to affiliates</button>}
                       {v.status === 'failed' && v.spec && !v.slow && <button type="button" className="vx-btn outline" onClick={() => retryVideo(v.id)}>Try again</button>}
                       {(v.status === 'making' || v.status === 'waiting') && <button type="button" className="vx-btn outline" onClick={() => cancelVideo(v.id)}>Cancel</button>}
                       {!['making', 'waiting', 'stopping'].includes(v.status) && <button type="button" className="vx-btn ghost" disabled={adding?.id === v.id} onClick={() => { if (window.confirm('Delete this video from this phone?')) removeVideo(v.id) }}>Delete</button>}
                     </div>
+                    {team && giving === v.id && <GiveForm v={v} toast={toast} onDone={() => { setGiving(null); setGiven((n) => n + 1) }} />}
                     {nasheedFor === v.id && (
                       <div className="vx-addnasheed">
                         <SoundPicker {...kit} length={v.seconds || 30} fast toast={toast} busy={!!adding} />

@@ -3049,6 +3049,9 @@ html[data-theme="light"] .vx-ai-guide-text {
 html[data-theme="light"] .vx-requests li {
     background: rgba(255,255,255,0.04)
 }
+html[data-theme="light"] .vx-give input[type=range] {
+    accent-color: #141416
+}
 html[data-theme="light"] .affiliate-recruitment {
     --af-bg: #fafafb;
     --af-violet: #141416;
