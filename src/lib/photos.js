@@ -82,14 +82,15 @@ export async function trimPhotoUrl(url, { quality = 0.88 } = {}) {
   return new Promise((res) => o.toBlob(res, 'image/jpeg', quality))
 }
 
-export async function uploadBlob(blob) {
+export async function uploadBlob(blob, { wait = false } = {}) {
   const path = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.jpg`
   // Each photo's address is new and never reused, so phones can keep it for a year.
   const { error } = await supabase.storage.from('product-images').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' })
   if (error) throw new Error(error.message)
   // The small copies for cards and pages, made in the background: the upload
   // is done as soon as the original is stored.
-  makeVariants(supabase, 'product-images', path, blob).catch(() => {})
+  const small = makeVariants(supabase, 'product-images', path, blob).catch(() => {})
+  if (wait) await small
   return supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl
 }
 

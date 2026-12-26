@@ -114,6 +114,11 @@ export function blobs(on, w, h, least = 20) {
   }
   return list
 }
+function platePaint(x, cx, cy, pw, ph) {
+  x.fillStyle = '#15181D'; x.beginPath(); x.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, ph * 0.1); x.fill(); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = Math.max(1, ph * 0.03); x.stroke()
+  let size = ph * 0.5; x.font = font(800, size); const tw = x.measureText('ZaMarket').width; if (tw > pw * 0.86) size *= pw * 0.86 / tw
+  x.font = font(800, size); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText('ZaMarket', cx, cy + size * 0.04)
+}
 // A dealer's yellow plate sends buyers past ZaMarket: it is covered, as car
 // yards do, with a plain ZaMarket plate at the same angle.
 function coverPlate(c) {
@@ -129,9 +134,7 @@ function coverPlate(c) {
   const a = clamp(Math.atan2(xy, xx || 1), -0.3, 0.3); const cos = Math.cos(a); const sin = Math.sin(a)
   let u0 = 1e9; let u1 = -1e9; let v0 = 1e9; let v1 = -1e9; for (const p of best.px) { const x = p % w - mx; const y = Math.floor(p / w) - my; const u = x * cos + y * sin; const v = y * cos - x * sin; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v }
   const x = pen(c); x.save(); x.translate(mx / k, my / k); x.rotate(a); const pw = (u1 - u0 + 5) / k; const ph = (v1 - v0 + 5) / k; const cx = (u0 + u1) / 2 / k; const cy = (v0 + v1) / 2 / k
-  x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#15181D'; x.beginPath(); x.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, ph * 0.1); x.fill(); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = Math.max(1, ph * 0.03); x.stroke()
-  let size = ph * 0.5; x.font = font(800, size); const tw = x.measureText('ZaMarket').width; if (tw > pw * 0.86) size *= pw * 0.86 / tw
-  x.font = font(800, size); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText('ZaMarket', cx, cy + size * 0.04); x.restore(); return true
+  x.globalCompositeOperation = 'source-atop'; platePaint(x, cx, cy, pw, ph); x.restore(); return true
 }
 // "SALE" and another seller's phone number written on the back window: a row
 // of small white letters on dark glass is wiped, so it leads nobody away.
@@ -220,10 +223,37 @@ function dress(c, shot) {
 // Another dealer's plate or phone number, covered on a car lifted out of its
 // photo. True when something was covered.
 export function coverDealer(c, rear = true) { const plate = coverPlate(c); const sign = rear && wipeSign(c); return plate || sign }
-// The same on a whole photo: the cleaned car is put back exactly in its place.
+// The same on a whole photo. Only the covered spots are painted: every other
+// part of the photo stays exactly as it was taken.
 export async function coverPhoto(photo, onStage) {
-  const cut = await liftProduct(photo, { dark: true, onStage }); if (!cut.at || !coverDealer(cut.canvas)) return null
-  const o = canvas(photo.width, photo.height); const x = pen(o); x.drawImage(photo, 0, 0); x.drawImage(cut.canvas, cut.at.x * o.width, cut.at.y * o.height, cut.at.w * o.width, cut.at.h * o.height); return o
+  const cut = await liftProduct(photo, { dark: true, onStage }); if (!cut.at) return null
+  const c = cut.canvas; const w = c.width; const h = c.height; const was = pen(c).getImageData(0, 0, w, h).data
+  if (!coverDealer(c)) return null
+  const now = pen(c).getImageData(0, 0, w, h); const d = now.data
+  for (let p = 0; p < d.length; p += 4) if (d[p] === was[p] && d[p + 1] === was[p + 1] && d[p + 2] === was[p + 2]) d[p + 3] = 0
+  const patch = canvas(w, h); pen(patch).putImageData(now, 0, 0)
+  const o = canvas(photo.width, photo.height); const x = pen(o); x.drawImage(photo, 0, 0); x.drawImage(patch, cut.at.x * o.width, cut.at.y * o.height, cut.at.w * o.width, cut.at.h * o.height); return o
+}
+// Covering by hand, in a box (0 to 1) drawn on the photo. 'plate' puts a
+// ZaMarket plate there; 'smooth' fills it from the colours round its edge.
+export function coverBox(photo, r, how) {
+  const o = canvas(photo.width, photo.height); const x = pen(o); x.drawImage(photo, 0, 0)
+  const bx = Math.round(r.x * o.width); const by = Math.round(r.y * o.height); const bw = Math.max(4, Math.round(r.w * o.width)); const bh = Math.max(4, Math.round(r.h * o.height))
+  if (how === 'plate') { platePaint(x, bx + bw / 2, by + bh / 2, bw, bh); return o }
+  const k = Math.min(1, 160 / Math.max(bw, bh)); const w = Math.max(4, Math.round(bw * k)) + 2; const h = Math.max(4, Math.round(bh * k)) + 2; const s = canvas(w, h)
+  const mx = bw / (w - 2); const my = bh / (h - 2); pen(s).drawImage(photo, bx - mx, by - my, bw + mx * 2, bh + my * 2, 0, 0, w, h)
+  const im = pen(s).getImageData(0, 0, w, h); im.data.set(fillInside(im.data, w, h)); pen(s).putImageData(im, 0, 0)
+  x.imageSmoothingQuality = 'high'; x.drawImage(s, 1, 1, w - 2, h - 2, bx, by, bw, bh); return o
+}
+// Everything but the outer line is replaced by an even blend of that line.
+export function fillInside(d, w, h) {
+  const v = Float32Array.from(d)
+  for (let y = 1; y < h - 1; y += 1) for (let x = 1; x < w - 1; x += 1) for (let t = 0; t < 3; t += 1) {
+    const l = d[y * w * 4 + t]; const r = d[(y * w + w - 1) * 4 + t]; const u = d[x * 4 + t]; const b = d[((h - 1) * w + x) * 4 + t]; const a = [1 / x, 1 / (w - 1 - x), 1 / y, 1 / (h - 1 - y)]
+    v[(y * w + x) * 4 + t] = (l * a[0] + r * a[1] + u * a[2] + b * a[3]) / (a[0] + a[1] + a[2] + a[3])
+  }
+  for (let n = 0; n < 200; n += 1) for (let y = 1; y < h - 1; y += 1) for (let x = 1; x < w - 1; x += 1) { const p = (y * w + x) * 4; for (let t = 0; t < 3; t += 1) v[p + t] = (v[p + t - 4] + v[p + t + 4] + v[p + t - w * 4] + v[p + t + w * 4]) / 4 }
+  return Uint8ClampedArray.from(v)
 }
 
 const ready = new Map()

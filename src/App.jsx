@@ -38,6 +38,7 @@ const ManagerToday = lazy(() => import('./pages/admin/ManagerToday'))
 const Traffic = lazy(() => import('./pages/admin/Traffic'))
 const VideoMaker = lazy(() => import('./pages/admin/VideoMaker'))
 const PosterMaker = lazy(() => import('./pages/admin/PosterMaker'))
+const CarPhotos = lazy(() => import('./pages/admin/CarPhotos'))
 const OrdersList = named(adminOrders, 'OrdersList')
 const OrderDetail = named(adminOrders, 'OrderDetail')
 const Products = lazy(() => import('./pages/admin/Products'))
@@ -300,6 +301,7 @@ export default function App() {
         <Route path="traffic" element={<Traffic />} />
         <Route path="videos" element={<VideoMaker />} />
         <Route path="posters" element={<PosterMaker />} />
+        <Route path="car-photos" element={<CarPhotos />} />
         <Route path="lunch" element={<LunchDeals />} />
         <Route path="customers" element={<Customers />} />
         <Route path="deliveries" element={<Deliveries />} />

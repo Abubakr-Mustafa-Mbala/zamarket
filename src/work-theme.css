@@ -239,6 +239,8 @@
 .shell .vx-give input[type=range] { accent-color: #3a3a3a !important; }
 .shell .vx-poster-ideas button.on { border-color: #484848 !important; }
 .shell .vx-poster-photos button.on { border-color: #484848 !important; }
+.shell .vx-clean-do input { accent-color: #3a3a3a !important; }
+.shell .vx-hand-stage i { border: 2px solid #484848 !important; background: rgba(255,255,255,0.08) !important; }
 .shell .status-dot { background: #3a3a3a !important; box-shadow: 0 0 0 4px rgba(0,0,0,0.13) !important; }
 .shell .card { background: #242424 !important; border-color: #3a3a3a !important; }
 .shell .input, .shell select.input, .shell textarea.input { background: #1c1c1c !important; border-color: #3a3a3a !important; }
@@ -948,6 +950,11 @@ html[data-work="light"] .shell .vx-ai-guide textarea { border: 1px solid rgba(25
 html[data-work="light"] .shell .vx-ai-guide-text { border: 1px solid rgba(255,255,255,0.14) !important; background: rgba(255,255,255,0.04) !important; }
 html[data-work="light"] .shell .vx-requests li { background: rgba(255,255,255,0.04) !important; }
 html[data-work="light"] .shell .vx-give input[type=range] { accent-color: #141416 !important; }
+html[data-work="light"] .shell .vx-clean-do input { accent-color: #141416 !important; }
+html[data-work="light"] .shell .vx-hand { background: rgba(255,255,255,0.82) !important; }
+html[data-work="light"] .shell .vx-hand-in { background: #f5f5f6 !important; color: #121417 !important; }
+html[data-work="light"] .shell .vx-hand-in .vx-btn.outline, html[data-work="light"] .shell .vx-hand-in .vx-btn.ghost { color: #121417 !important; }
+html[data-work="light"] .shell .vx-hand-stage i { border: 2px solid #141416 !important; background: rgba(20,20,30,0.100) !important; }
 html[data-work="light"] .shell .office { --src-0: #141416 !important; --src-1: #294da4 !important; --src-2: #36a075 !important; --src-3: #8a3650 !important; --src-4: #b47e20 !important; --src-5: #616973 !important; }
 html[data-work="light"] .shell .status-dot { background: #ececee !important; box-shadow: 0 0 0 4px rgba(20,20,22,0.13) !important; }
 html[data-work="light"] .shell .card { background: #f3f3f5 !important; border-color: #dadadf !important; box-shadow: 0 1px 0 rgba(255,255,255,0.025) inset !important; }

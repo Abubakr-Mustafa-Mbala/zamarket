@@ -427,7 +427,7 @@ function ShareVehicle({ r, label = 'Share', className = 'vx-btn ghost' }) {
 }
 
 export function VehicleList() {
-  const { profile } = useAuth()
+  const { profile, isStaff } = useAuth()
   const vendorId = profile?.role === 'vendor' ? profile?.partner?.id : null
   const base = vendorId ? '/vendor/vehicles' : '/admin/vehicles'
   const [rows, setRows] = useState(null)
@@ -448,7 +448,7 @@ export function VehicleList() {
     <div className="vx vx-form">
       <div className="vx-form-head">
         <div><h1>Vehicles</h1><p>The showroom: every vehicle, its status, and one tap to edit.</p></div>
-        <div className="btn-row">{!vendorId && <Link className="vx-btn ghost" to="/admin/traffic">Views and enquiries</Link>}<Link className="vx-btn ghost" to="/motors" target="_blank">Open the showroom</Link><Link className="vx-btn primary" to={`${base}/new`}>List a vehicle</Link></div>
+        <div className="btn-row">{!vendorId && isStaff && <Link className="vx-btn ghost" to="/admin/car-photos">Clean photos</Link>}{!vendorId && <Link className="vx-btn ghost" to="/admin/traffic">Views and enquiries</Link>}<Link className="vx-btn ghost" to="/motors" target="_blank">Open the showroom</Link><Link className="vx-btn primary" to={`${base}/new`}>List a vehicle</Link></div>
       </div>
       <div className="vx-tabs">
         {[['all', `All${rows ? ` (${kept.length})` : ''}`], ['live', `Live (${count('live')})`], ['other', `Drafts and review (${count('other')})`], ['sold', `Sold (${count('sold')})`]].map(([k, l]) => (

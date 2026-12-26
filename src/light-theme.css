@@ -3052,6 +3052,23 @@ html[data-theme="light"] .vx-requests li {
 html[data-theme="light"] .vx-give input[type=range] {
     accent-color: #141416
 }
+html[data-theme="light"] .vx-clean-do input {
+    accent-color: #141416
+}
+html[data-theme="light"] .vx-hand {
+    background: rgba(255,255,255,0.82)
+}
+html[data-theme="light"] .vx-hand-in {
+    background: #f5f5f6;
+    color: #121417
+}
+html[data-theme="light"] .vx-hand-in .vx-btn.outline, html[data-theme="light"] .vx-hand-in .vx-btn.ghost {
+    color: #121417
+}
+html[data-theme="light"] .vx-hand-stage i {
+    border: 2px solid #141416;
+    background: rgba(20,20,30,0.100)
+}
 html[data-theme="light"] .affiliate-recruitment {
     --af-bg: #fafafb;
     --af-violet: #141416;
