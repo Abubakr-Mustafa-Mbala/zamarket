@@ -81,19 +81,23 @@ export async function giveVideo(v, { title, caption, cta, endAt }, onStage) {
   onStage?.('Making it light for phones… 0%')
   const film = await smaller(v.blob, (p) => onStage?.(`Making it light for phones… ${Math.round(p * 100)}%`))
   const voice = v.plain && v.plain !== 'silent' ? await voiceOnly(v.plain).catch(() => null) : null
-  const thumb = await frameOf(film.blob, 1.2)
+  const end = v.kit?.end || v.spec?.script?.end || {}
+  // A showroom video starts in the dark: its cover is the car with the lights
+  // on, and its closing scene stays the showroom, with the affiliate's strip.
+  const thumb = await frameOf(film.blob, end.room ? Math.max(1.2, (endAt || 10) * 0.22) : 1.2)
+  const still = end.room ? await frameOf(film.blob, (v.seconds || 1) - 0.2, 720) : null
   const id = crypto.randomUUID()
   onStage?.(`Sending it (${(film.blob.size / 1048576).toFixed(1)} MB)…`)
   const file = await put(`videos/${id}.mp4`, film.blob, 'video/mp4')
   const voiceFile = voice ? await put(`videos/${id}-voice.m4a`, voice, 'audio/mp4') : null
   const pic = thumb ? await put(`videos/${id}.jpg`, thumb, 'image/jpeg') : null
-  const end = v.kit?.end || v.spec?.script?.end || {}
+  const room = still ? await put(`videos/${id}-end.jpg`, still, 'image/jpeg') : null
   const { error } = await supabase.from('share_kit').insert({
     id, kind: 'video', title: title.trim(), caption: openCaption(caption), cta: cta.trim(),
     slug: v.kind === 'market' ? null : v.slug || null,
     item_kind: ['product', 'vehicle', 'lunch', 'market'].includes(v.kind) ? v.kind : 'other',
     file, voice_file: voiceFile, thumb: pic, photo: v.kit?.photo || null,
-    end_info: { title: end.title || '', price: end.price || '', foot: end.foot || '', nasheed: !!v.plain },
+    end_info: { title: end.title || '', price: end.price || '', foot: end.foot || '', nasheed: !!v.plain, ...(room ? { room } : {}) },
     seconds: v.seconds || 0, end_at: endAt, has_sound: film.sound,
   })
   if (error) throw error

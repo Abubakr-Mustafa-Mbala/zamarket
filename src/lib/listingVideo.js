@@ -5,6 +5,7 @@ import { finishVideo, videoSeconds } from './videoFinish'
 import { money } from './format'
 import { openMic, liveStudio } from './studioVoice'
 import { vehicleOf, vehicleTitle, priceNote, standoutFeatures, km, vehicleFacts, rankFeatures } from './vehicle'
+import { drawShowroom, isRoom, readyShowroom, roomCut, roomScenes } from './showroom'
 
 // Short vertical videos made from what is already on the site: a listing's
 // own photos, its name, price and real details, ending on the link and a QR
@@ -1392,6 +1393,7 @@ function drawChrome(ctx, t, total) {
 }
 
 export function drawFrame(ctx, t, slides, imgs, end) {
+  if (isRoom(slides)) return drawShowroom(ctx, t, slides, imgs, end, SLIDE)
   keepTextOnScreen(ctx)
   const total = slides.length * SLIDE
   ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H)
@@ -1556,6 +1558,16 @@ export function tourScenes(title, match, images, { extra = [], most = 18, specs 
   const also = missing.length ? [{ id: sceneId(), type: 'tour', kicker: 'Also has', line: missing.join(' · '), sub: '', say: `It also comes with ${andList(missing)}.`, photo: pics[order.find((i) => /interior|dashboard|seats/.test(kindOf.get(i) || '')) ?? cover] || pics[cover] || null, mood: 'excited' }] : []
   return [...head, ...sp, ...walk, ...also]
 }
+
+// "Showroom" for a car (see showroom.js): the same photo check decides which
+// photo is the front, the side, the back and each part of the inside.
+export function showroomScenes(match, images, { extra = [], item }) {
+  const v = vehicleOf(item)
+  const said = [...(match?.features || []), ...extra].map((f) => String(f.feature || '').toLowerCase())
+  const missing = match ? standoutFeatures(v, 6).filter((f) => !said.some((x) => x.includes(f.toLowerCase()) || f.toLowerCase().includes(x))) : []
+  return roomScenes({ v, title: vehicleTitle(v, item.name), price: Number(item.price) > 0 ? money(item.price, { whole: true }) : '', images, match, extra, missing, id: sceneId })
+}
+export const showroomFit = (match) => { const k = new Set((match?.photos || []).map((x) => x.kind)); return ['exterior_front', 'exterior_side', 'exterior_rear'].filter((x) => !k.has(x)) }
 
 // A specifications card that grows into view, the rows arriving one by one.
 function frost(ctx, x, y, w, h, r, alpha = 1) {
@@ -2071,6 +2083,7 @@ export async function recordVideo(preview, script, assets, { voice = false, onPr
   const pctx = preview.getContext('2d')
   const show = (c) => { pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.drawImage(c, 0, 0, preview.width, preview.height) }
   onStage?.('Getting ready…')
+  if (isRoom(script.slides)) await readyShowroom(script.slides, assets.imgs, onStage)
   const cfg = await pickRecorder((ctx, t, c) => { drawFrame(ctx, t, script.slides, assets.imgs, assets.end); show(c) })
   if (!cfg) throw new Error('This phone could not record a working video. Try Chrome, or make it on a computer.')
   let mic = null; let raw = null; let shaped = null
@@ -2344,6 +2357,7 @@ export function adCut(scenes, secs = 4, target = 32) {
   const end = Math.max(4, secs + 1)
   const room = Math.max(3, Math.floor((target - end) / secs))
   if (scenes.length <= room) return scenes
+  if (isRoom(scenes)) return roomCut(scenes, room)
   const score = (s, i) => {
     if (i === 0) return 100
     if (s.type === 'offer') return 90

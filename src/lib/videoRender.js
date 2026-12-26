@@ -1,5 +1,6 @@
 import { drawFrame, drawCaptions, videoLength, sceneSeconds, heldTime, setPace, setMotion, loadPhotos, endCard, sceneImages, W, H } from './listingVideo'
 import { tools } from './videoFinish'
+import { isRoom, readyShowroom } from './showroom'
 import { fastEncoder, fastFailed } from './fastEncoder'
 import { soundBed } from './videoSounds'
 import { studioVoice, duckUnder } from './studioVoice'
@@ -26,6 +27,7 @@ export async function renderJob(spec, onProgress, stopped = () => false) {
   await loadPhotos(slides.flatMap((x) => [x.photo, ...(x.photos || [])]), cache)
   const imgs = slides.map((x) => sceneImages(x, (u) => cache.get(u)))
   const end = await endCard(spec.script, spec.link)
+  if (isRoom(slides)) await readyShowroom(slides, imgs)
   const apply = () => { setPace(spec.pace); setMotion(spec.motion) }
   apply()
 

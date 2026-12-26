@@ -12,13 +12,14 @@ import { playEffects, hasOpening } from '../../lib/videoFx'
 import { AI_VOICES, AI_TONES, aiVoiceOver } from '../../lib/aiVoice'
 import { placeVoice } from '../../lib/voiceAlign'
 import { hearTalk, editTalk, planSlides, shapeTalk, captionBites } from '../../lib/talkEdit'
-import { videoParts, sceneFrom, closingLine, voiceFor, loadPhotos, endCard, drawFrame, recordVideo, videoLength, heldTime, voiceController, setPace, pace, PACES, MOTIONS, defaultMotion, setMotion, MARKET_TOPICS, applyPhotoMatch, adCut, sceneImages, explainScenes, tourScenes, pitchScenes, sceneSeconds, W, H } from '../../lib/listingVideo'
+import { videoParts, sceneFrom, closingLine, voiceFor, loadPhotos, endCard, drawFrame, recordVideo, videoLength, heldTime, voiceController, setPace, pace, PACES, MOTIONS, defaultMotion, setMotion, MARKET_TOPICS, applyPhotoMatch, adCut, sceneImages, explainScenes, tourScenes, showroomScenes, showroomFit, pitchScenes, sceneSeconds, W, H } from '../../lib/listingVideo'
 import { vehicleOf, vehicleTitle } from '../../lib/vehicle'
 import { loadDealDishes } from '../../lib/lunchData'
 import { fromPrice, upcomingMenu } from '../../lib/lunch'
 import { startVideo, keepVideo, subscribeVideos, removeVideo, retryVideo, cancelVideo, markSeen } from '../../lib/videoJobs'
 import { fastEncoder } from '../../lib/fastEncoder'
 import { matchPhotos, cachedMatch } from '../../lib/photoMatch'
+import { readyShowroom } from '../../lib/showroom'
 import { askAssist } from '../../lib/aiAssist'
 import { listSounds, addSound, addSoundFromLink, removeSound, savedChoice, saveChoice, soundBlob, soundWave } from '../../lib/videoSounds'
 import { DEAL_COLS } from '../public/Lunch'
@@ -222,7 +223,12 @@ export default function VideoMaker({ affiliate = false }) {
   const pitching = style === 'pitch' && (kind === 'product' || kind === 'vehicle')
   // "Photo tour" (cars): every photo, whole, with short labels; no explaining.
   const touring = style === 'tour' && kind === 'vehicle'
-  const shownStyle = style === 'tour' && kind !== 'vehicle' ? 'ad' : style
+  // "Showroom" (cars): the car in a drawn showroom; you walk round it and get in.
+  const roomy = style === 'room' && kind === 'vehicle'
+  const shownStyle = (style === 'tour' || style === 'room') && kind !== 'vehicle' ? 'ad' : style
+  // The walk reads best at 3 seconds a scene; its pace is kept on its own.
+  const paceKey = roomy ? 'zm-video-pace-room' : 'zm-video-pace'
+  useEffect(() => { try { setSecs(Number(localStorage.getItem(paceKey)) || (roomy ? 3 : 4)) } catch { setSecs(roomy ? 3 : 4) } }, [paceKey, roomy])
   // How a lunch video opens (remembered on this phone).
   const [opening, setOpening] = useState(() => { try { return localStorage.getItem('zm-video-opening-v2') || 'busy' } catch { return 'busy' } })
   const chooseOpening = (v) => { setOpening(v); try { localStorage.setItem('zm-video-opening-v2', v) } catch { /* ignore */ } }
@@ -266,7 +272,7 @@ export default function VideoMaker({ affiliate = false }) {
     let h = 0; for (let i = 0; i < t.length; i += 1) h = (h * 31 + t.charCodeAt(i)) | 0
     return `-s${(h >>> 0).toString(36)}`
   }, [kind, parts])
-  const draftKey = pick ? `zm-video-v10-${kind}-${pick.id}${scriptMark}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}${cookPhoto ? '-p' : ''}${praise ? '-a' : ''}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : touring ? '-tour' : ''}` : ''
+  const draftKey = pick ? `zm-video-v10-${kind}-${pick.id}${scriptMark}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}${cookPhoto ? '-p' : ''}${praise ? '-a' : ''}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : touring ? '-tour' : roomy ? '-room' : ''}` : ''
   const [editing, setEditing] = useState(false)
   const [motion, setMotionState] = useState(() => defaultMotion(kind))
   // The full video, or the ~30-second ad cut of it.
@@ -348,7 +354,7 @@ export default function VideoMaker({ affiliate = false }) {
   // Spotted features the AI was sure of are in unless you take them out;
   // "maybe" ones are out unless you put them in.
   const kept = (m, off) => (m.spotted || []).filter((f) => (f.sure === 'yes' ? !off.has(f.feature) : off.has(`+${f.feature}`)))
-  const build = (m, off) => touring ? tourScenes(parts.starter[0], m, pick.images || [], { extra: kept(m, off), specs: parts.starter.find((x) => x.type === 'specs'), item: pick }) : carLines(applyPhotoMatch(parts.starter, m, pick.images || [], { extra: kept(m, off), keepUnseen: kind !== 'vehicle' }))
+  const build = (m, off) => roomy ? showroomScenes(m, pick.images || [], { extra: kept(m, off), item: pick }) : touring ? tourScenes(parts.starter[0], m, pick.images || [], { extra: kept(m, off), specs: parts.starter.find((x) => x.type === 'specs'), item: pick }) : carLines(applyPhotoMatch(parts.starter, m, pick.images || [], { extra: kept(m, off), keepUnseen: kind !== 'vehicle' }))
   // A car video's spoken lines, written by the AI with excitement, one per
   // photo scene, naming exactly what that photo shows (kept for this car on
   // this phone). Until they arrive, the video's own lines are used.
@@ -442,14 +448,14 @@ export default function VideoMaker({ affiliate = false }) {
     let saved = null
     try { saved = JSON.parse(localStorage.getItem(draftKey) || 'null') } catch { saved = null }
     const hasDraft = Array.isArray(saved) && saved.length
-    setScenes(hasDraft ? saved : explaining ? explainScenes(subject, kind) : touring ? tourScenes(parts.starter[0], null, pick.images || [], { specs: parts.starter.find((x) => x.type === 'specs'), item: pick }) : parts.starter)
+    setScenes(hasDraft ? saved : explaining ? explainScenes(subject, kind) : roomy ? showroomScenes(null, pick.images || [], { item: pick }) : touring ? tourScenes(parts.starter[0], null, pick.images || [], { specs: parts.starter.find((x) => x.type === 'specs'), item: pick }) : parts.starter)
     touched.current = !!hasDraft
     setAi({ state: 'idle' }); setAiCaption('')
     if (!hasDraft && aiKind) runAi(false)
     setOpen(null); setEditing(false)
-    endCard(parts, link).then(setEnd)
+    endCard(roomy ? { ...parts, end: { ...parts.end, cta: 'Ask about this car' } } : parts, link).then(setEnd)
     loadPhotos(parts.photos, cache.current).then(() => setLoaded((n) => n + 1))
-  }, [parts, explaining, pitching, touring])
+  }, [parts, explaining, pitching, touring, roomy])
   // Kept only once you have changed something: an untouched video is simply
   // rebuilt (and photo-checked) next time.
   useEffect(() => { if (draftKey && scenes.length && touched.current) { try { localStorage.setItem(draftKey, JSON.stringify(scenes)) } catch { /* full */ } } }, [scenes, draftKey])
@@ -463,8 +469,20 @@ export default function VideoMaker({ affiliate = false }) {
   const inCut = useMemo(() => new Set(cut.map((x) => x.id)), [cut])
   // The closing words follow what the video already said (not one line for all).
   const endSay = useMemo(() => (!parts ? '' : kind === 'market' ? parts.endSay : closingLine(kind, cut, { freeDelivery: settings?.delivery_included === true || settings?.delivery_included === 'true' })), [parts, kind, cut, settings?.delivery_included])
-  const script = useMemo(() => (parts ? { slides: cut, end: parts.end, endSay, caption: aiCaption || parts.caption, voice: voiceFor(cut, endSay) } : null), [parts, cut, aiCaption, endSay])
+  const lastWords = useMemo(() => (!parts || !roomy ? parts?.end : { ...parts.end, cta: 'Ask about this car', room: true, foot: cut.find((x) => x.note)?.note || 'Virtual showroom.' }), [parts, roomy, cut])
+  const script = useMemo(() => (parts ? { slides: cut, end: lastWords, endSay, caption: aiCaption || parts.caption, voice: voiceFor(cut, endSay) } : null), [parts, cut, lastWords, aiCaption, endSay])
   const assets = useMemo(() => (end && script ? { imgs: script.slides.map((x) => sceneImages(x, (u) => cache.current.get(u))), end } : null), [script, end, loaded])
+
+  // The showroom: the car is lifted out of its photos on this device, once.
+  // Until it is ready the preview shows the plain photos.
+  const [roomStage, setRoomStage] = useState('')
+  useEffect(() => {
+    if (!roomy || !assets || !script || script.slides[0]?.type !== 'room' || assets.imgs.every((x) => !x)) { setRoomStage(''); return undefined }
+    let on = true
+    readyShowroom(script.slides, assets.imgs, (x) => on && setRoomStage(x)).then(() => on && setRoomStage(''), (e) => on && setRoomStage(e.message))
+    return () => { on = false }
+  }, [roomy, assets, script])
+  const lacking = roomy && ai.match ? showroomFit(ai.match).map((k) => ({ exterior_front: 'front', exterior_side: 'side', exterior_rear: 'back' })[k]) : []
 
   // Editing scenes
   const update = (id, patch) => { touched.current = true; setScenes((list) => list.map((x) => (x.id === id ? { ...x, ...patch } : x))) }
@@ -513,7 +531,7 @@ export default function VideoMaker({ affiliate = false }) {
 
   const spec = () => ({
     title: title(pick), slug: pick.slug || pick.id, kind, link, pace: secs, motion, studio, ticks,
-    script: { slides: script.slides, end: parts.end, endSay, caption: script.caption },
+    script: { slides: script.slides, end: script.end, endSay, caption: script.caption },
     ...(music ? { music: { blob: music.blob, start: sound.start || 0, name: music.name } } : {}),
   })
 
@@ -766,10 +784,10 @@ export default function VideoMaker({ affiliate = false }) {
               <SceneEditor parts={parts} scenes={scenes} left={short ? scenes.filter((x) => !inCut.has(x.id)).map((x) => x.id) : []} open={open} setOpen={setOpen} update={update} move={move} remove={remove} add={add}
                 restart={restart} choosing={choosing} setChoosing={setChoosing} busy={!!busy} close={() => { setEditing(false); setOpen(null) }} />
             )}
-            <div className="vx-pace">
+            {!roomy && (<div className="vx-pace">
               <span>Photos</span>
               <div className="vx-tabs">{MOTIONS.map(([m, l]) => <button key={m} type="button" disabled={!!busy} className={motion === m ? 'on' : ''} onClick={() => chooseMotion(m)}>{l}</button>)}</div>
-            </div>
+            </div>)}
             {sellerName && (
               <div className="vx-pace">
                 <span>Seller’s name</span>
@@ -783,8 +801,10 @@ export default function VideoMaker({ affiliate = false }) {
             {(kind === 'product' || kind === 'vehicle') && (
               <div className="vx-pace">
                 <span>Kind of video</span>
-                <div className="vx-tabs">{[['pitch', 'Sell it (AI)'], ['ad', kind === 'vehicle' ? 'Features explained' : 'Listing words'], ...(kind === 'vehicle' ? [['tour', 'Photo tour']] : []), ['explain', 'Explain it']].map(([v, l]) => <button key={v} type="button" disabled={!!busy} className={shownStyle === v ? 'on' : ''} onClick={() => chooseStyle(v)}>{l}</button>)}</div>
-                <small className="vx-muted">{touring ? 'Shows the car: every photo, whole and uncropped, walking round it (front, side, back, wheels, then inside), with a short label of what to notice. No explaining, just showing. Then the price.' : pitching ? 'The AI writes a persuasive advert from the real facts: the hook, what each feature means for the buyer, the numbers that matter, then the real price and how to see it. Nothing invented: no fake discounts, deadlines or claims about its condition.' : explaining ? (kind === 'vehicle' ? 'Teaches first: is this kind of car right for you, what it suits, what to check before buying any used car. Then where to see this one.' : 'Teaches first: what it is, who it’s for, how to use it, what to check. Then where to get it. People save and share these, and that brings followers.') : kind === 'vehicle' ? 'Each feature on the photo that shows it, with a line about what it means for the driver. Then the price.' : 'Shows the item and its best points, with the price. For selling.'}</small>
+                <div className="vx-tabs">{[['pitch', 'Sell it (AI)'], ['ad', kind === 'vehicle' ? 'Features explained' : 'Listing words'], ...(kind === 'vehicle' ? [['room', 'Showroom'], ['tour', 'Photo tour']] : []), ['explain', 'Explain it']].map(([v, l]) => <button key={v} type="button" disabled={!!busy} className={shownStyle === v ? 'on' : ''} onClick={() => chooseStyle(v)}>{l}</button>)}</div>
+                {roomy && roomStage && <p className="vx-ai-note" role="status">{roomStage}</p>}
+                {lacking.length > 0 && <p className="vx-ai-note">No photo of the {lacking.join(' or the ')} was found for this car. The showroom works best with the front, the side and the back; without them, choose Photo tour.</p>}
+                <small className="vx-muted">{roomy ? 'A visit to a showroom: the car waits in the dark, the lights come on, you walk round it, get in, and come out at the back. Then the price and the link. The room is drawn and the last screen says so; the car is always the real photos, with other dealers’ yellow plates covered.' : touring ? 'Shows the car: every photo, whole and uncropped, walking round it (front, side, back, wheels, then inside), with a short label of what to notice. No explaining, just showing. Then the price.' : pitching ? 'The AI writes a persuasive advert from the real facts: the hook, what each feature means for the buyer, the numbers that matter, then the real price and how to see it. Nothing invented: no fake discounts, deadlines or claims about its condition.' : explaining ? (kind === 'vehicle' ? 'Teaches first: is this kind of car right for you, what it suits, what to check before buying any used car. Then where to see this one.' : 'Teaches first: what it is, who it’s for, how to use it, what to check. Then where to get it. People save and share these, and that brings followers.') : kind === 'vehicle' ? 'Each feature on the photo that shows it, with a line about what it means for the driver. Then the price.' : 'Shows the item and its best points, with the price. For selling.'}</small>
               </div>
             )}
             {kind === 'lunch' && (
@@ -814,7 +834,7 @@ export default function VideoMaker({ affiliate = false }) {
             </div>
             <div className="vx-pace">
               <span>Each scene stays</span>
-              <div className="vx-tabs">{PACES.map((p) => <button key={p} type="button" disabled={!!busy} className={secs === p ? 'on' : ''} onClick={() => { setSecs(p); try { localStorage.setItem('zm-video-pace', String(p)) } catch { /* ignore */ } }}>{p}s</button>)}</div>
+              <div className="vx-tabs">{PACES.map((p) => <button key={p} type="button" disabled={!!busy} className={secs === p ? 'on' : ''} onClick={() => { setSecs(p); try { localStorage.setItem(paceKey, String(p)) } catch { /* ignore */ } }}>{p}s</button>)}</div>
               <small className="vx-muted">With your voice, each scene waits for you instead.</small>
             </div>
             <SoundPicker sounds={sounds} setSounds={setSounds} sound={sound} setSound={setSound} music={music} fetching={fetching} length={videoLength(script.slides || [])} fast={fast()} toast={toast} busy={!!busy} />
@@ -1276,6 +1296,7 @@ const PLAN = {
 }
 // Every kind of video, any day. (Kind and style are what the maker uses.)
 const CHOICES = [
+  { key: 'car-room', kind: 'vehicle', style: 'room', label: 'Car showroom', note: 'The lights come on, you walk round it and get in' },
   { key: 'car-explain', kind: 'vehicle', style: 'explain', label: 'Explain a car', note: 'Teach: is it right for you, what to check' },
   { key: 'car-ad', kind: 'vehicle', style: 'pitch', label: 'Car advert', note: 'AI-written pitch: why it’s the one, then the price' },
   { key: 'prod-explain', kind: 'product', style: 'explain', label: 'Explain a product', note: 'What it is, who it’s for, how to use it' },

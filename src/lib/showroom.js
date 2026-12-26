@@ -1,0 +1,402 @@
+import { MARK_CREAM, MARK_VIOLET, MARK_BOX } from './posterKit.js'
+import { liftProduct } from './cutOut.js'
+
+// "Showroom", for cars: the car waits in the dark, the lights come on, you
+// walk round it, get in, and come out at the back. The room is drawn; the car
+// is always its own photo, lifted out of the yard. Every scene is one slide of
+// type 'room', so voice, pace, nasheed and editing work as for any other video.
+const W = 1080
+const H = 1920
+const INK = '#0E1013'
+const PAPER = '#FAF9F6'
+const VIOLET = '#7C5CFF'
+const FAMILY = '"ZaMarket Poster", "Plus Jakarta Sans", "Segoe UI", sans-serif'
+const font = (w, s) => `${w} ${s}px ${FAMILY}`
+const OUTSIDE = ['dark', 'front', 'side', 'rear']
+export const isRoom = (slides) => Array.isArray(slides) && slides.some((s) => s?.type === 'room')
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+const part = (t, a, d) => clamp((t - a) / d)
+const out = (x) => 1 - (1 - x) ** 4
+const io = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
+const soft = (x) => x * x * (3 - 2 * x)
+const back = (x) => 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2
+const mix = (a, b, k) => a + (b - a) * k
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c }
+const pen = (c) => c.getContext('2d', { willReadFrequently: true })
+
+// ---- the scenes, from the listing ------------------------------------------
+const NUMBERS = { 2: 'Two', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine' }
+const LABEL = { dashboard: 'The dashboard.', interior_front: 'Take a seat.', seats: 'The seats.', interior_rear: 'The back seats.', boot: 'The boot.', wheel: 'The wheels.', engine: 'The engine.' }
+const INSIDE = ['dashboard', 'interior_front', 'seats', 'interior_rear', 'boot', 'wheel', 'engine']
+const stop = (x) => `${String(x).trim().replace(/[.!]+$/, '')}.`.replace(/^./, (c) => c.toUpperCase())
+
+export function roomFacts(v = {}) {
+  const seats = Number(String(v.seats ?? '').replace(/\D/g, ''))
+  const engine = [v.engine, v.fuel && !new RegExp(v.fuel, 'i').test(v.engine || '') ? String(v.fuel).toLowerCase() : ''].filter(Boolean).join(' ')
+  const km = Number(String(v.mileage_km ?? '').replace(/\D/g, ''))
+  return {
+    side: [seats ? `${NUMBERS[seats] || seats} seats.` : '', [v.drive ? stop(v.drive) : '', v.transmission ? stop(v.transmission) : ''].filter(Boolean).join(' ')].filter(Boolean),
+    rear: [engine ? stop(engine) : '', km ? `${km.toLocaleString('en-US')} km.` : ''].filter(Boolean),
+    papers: v.papers ? stop(v.papers) : '',
+  }
+}
+
+// match: the photo check (which photo shows the front, the side, the seats…).
+export function roomScenes({ v, title, price, images, match, extra = [], missing = [], id, most = 5 }) {
+  const pics = (images || []).filter(Boolean)
+  const kinds = new Map((match?.photos || []).map((x) => [x.index, x.kind]))
+  const of = (k) => pics.map((_, i) => i).filter((i) => kinds.get(i) === k)
+  const feats = new Map()
+  const add = (i, f) => { if (Number.isInteger(i) && pics[i] && f) { const l = feats.get(i) || []; if (!l.some((x) => x.toLowerCase() === f.toLowerCase())) l.push(f); feats.set(i, l) } }
+  for (const f of match?.features || []) if (f.sure === 'yes') add(f.photo, f.feature)
+  for (const f of extra) add(f.photo, f.feature)
+  const cover = Number.isInteger(match?.cover) && /exterior_front/.test(kinds.get(match.cover) || '') ? match.cover : of('exterior_front')[0] ?? 0
+  const side = of('exterior_side')[0]; const rear = of('exterior_rear')[0]
+  const facts = roomFacts(v)
+  const where = v?.location ? `Virtual showroom. The car is in ${v.location}.` : 'Virtual showroom.'
+  const scene = (shot, photo, lines, say = '', more = {}) => ({ id: id(), type: 'room', shot, kicker: '', line: (Array.isArray(lines) ? lines : [lines]).filter(Boolean).join('\n'), sub: '', say, photo: pics[photo] || null, ...more })
+  const list = [
+    scene('dark', cover, price ? `What does\n${price} get you?` : 'Come and\nhave a look.', price ? `What does ${price} get you?` : 'Come and have a look.', { note: where }),
+    scene('front', cover, stop(title).slice(0, -1), stop(title)),
+  ]
+  if (side !== undefined) list.push(scene('side', side, facts.side, facts.side.join(' ').replace(/4x4/i, 'Four by four').replace(/\bAWD\b/, 'All-wheel drive')))
+  const seen = new Set()
+  const inner = (match ? INSIDE.flatMap((k) => of(k).map((i) => ({ i, k }))) : pics.map((_, i) => ({ i, k: '' })).filter((x) => x.i !== cover))
+    .map((x) => ({ ...x, feats: (feats.get(x.i) || []).slice(0, 2) }))
+  const chosen = [...inner.filter((x) => { if (x.k && seen.has(x.k)) return false; seen.add(x.k || x.i); return true })]
+  for (const x of inner) if (chosen.length < most && x.feats.length && !chosen.includes(x)) chosen.push(x)
+  const kept = chosen.sort((a, b) => (b.feats.length ? 1 : 0) - (a.feats.length ? 1 : 0) || inner.indexOf(a) - inner.indexOf(b)).slice(0, most).sort((a, b) => inner.indexOf(a) - inner.indexOf(b))
+  for (const x of kept) list.push(scene('inside', x.i, x.feats.length ? x.feats.map(stop) : LABEL[x.k] || '', x.feats.map(stop).join(' ')))
+  if (missing.length > 1) { const free = inner.find((x) => !kept.includes(x)); if (free) list.push(scene('inside', free.i, missing.slice(0, 3).map(stop), `It also has ${missing.slice(0, 3).join(', ')}.`.replace(/, ([^,]*)$/, ' and $1'))) }
+  const last = [...facts.rear, facts.papers].filter(Boolean)
+  if (rear !== undefined) list.push(scene('rear', rear, last.slice(0, 3), last.join(' ').replace(/ km\./, ' kilometres.')))
+  return list
+}
+// The short cut: the walk stays whole, with fewer stops inside.
+export function roomCut(slides, room) {
+  let spare = slides.length - room
+  const keep = [...slides]
+  for (let i = keep.length - 1; i >= 0 && spare > 0; i -= 1) if (keep[i].shot === 'inside' && keep.filter((s) => s.shot === 'inside').length > 1) { keep.splice(i, 1); spare -= 1 }
+  return keep
+}
+
+// ---- getting a car ready for the room --------------------------------------
+// The line where the car touches the floor: tyre to tyre, under the body.
+export function groundLine(bottoms) {
+  const pts = []; bottoms.forEach((y, x) => { if (y >= 0) pts.push([x, y]) })
+  const hull = []
+  for (const p of pts) {
+    while (hull.length > 1) { const [a, b] = [hull[hull.length - 2], hull[hull.length - 1]]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= 0) hull.pop(); else break }
+    hull.push(p)
+  }
+  if (!hull.length) return bottoms.map(() => 0)
+  let k = 0
+  const line = bottoms.map((_, x) => {
+    while (k < hull.length - 2 && x > hull[k + 1][0]) k += 1
+    const a = hull[k]; const b = hull[Math.min(k + 1, hull.length - 1)]
+    return b[0] === a[0] ? a[1] : a[1] + (b[1] - a[1]) * clamp((x - a[0]) / (b[0] - a[0]))
+  })
+  const r = Math.max(2, Math.round(bottoms.length / 60)); const sums = [0]; for (const y of line) sums.push(sums[sums.length - 1] + y)
+  return line.map((_, x) => { const a = Math.max(0, x - r); const b = Math.min(line.length, x + r + 1); return (sums[b] - sums[a]) / (b - a) })
+}
+// Groups of neighbouring pixels, as { n, x0, y0, x1, y1, px }.
+export function blobs(on, w, h, least = 20) {
+  const seen = new Uint8Array(w * h); const list = []; const stack = []
+  for (let s = 0; s < on.length; s += 1) {
+    if (!on[s] || seen[s]) continue
+    const b = { n: 0, x0: w, y0: h, x1: 0, y1: 0, px: [] }; stack.push(s); seen[s] = 1
+    while (stack.length) {
+      const p = stack.pop(); const x = p % w; const y = (p - x) / w; b.n += 1; b.px.push(p)
+      if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x; if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y
+      for (const [q, ok] of [[p - 1, x > 0], [p + 1, x < w - 1], [p - w, y > 0], [p + w, y < h - 1]]) if (ok && on[q] && !seen[q]) { seen[q] = 1; stack.push(q) }
+    }
+    if (b.n >= least) list.push(b)
+  }
+  return list
+}
+// A dealer's yellow plate sends buyers past ZaMarket: it is covered, as car
+// yards do, with a plain ZaMarket plate at the same angle.
+function coverPlate(c) {
+  const k = Math.min(1, 420 / c.width); const w = Math.round(c.width * k); const h = Math.round(c.height * k)
+  const s = canvas(w, h); pen(s).drawImage(c, 0, 0, w, h); const d = pen(s).getImageData(0, 0, w, h).data
+  const on = new Uint8Array(w * h); for (let p = 0; p < on.length; p += 1) { const r = d[p * 4]; const g = d[p * 4 + 1]; const b = d[p * 4 + 2]; on[p] = d[p * 4 + 3] > 200 && r > 118 && g > 84 && b < g * 0.5 && r - g < 84 && r > g ? 1 : 0 }
+  const best = blobs(on, w, h, w * h * 0.0012).filter((b) => { const bw = b.x1 - b.x0 + 1; const bh = b.y1 - b.y0 + 1; return bw / bh > 0.75 && bw / bh < 5.5 && b.n / (bw * bh) > 0.32 && bw < w * 0.45 }).sort((a, b) => b.n - a.n)[0]
+  if (!best) return false
+  let mx = 0; let my = 0; for (const p of best.px) { mx += p % w; my += Math.floor(p / w) } mx /= best.n; my /= best.n
+  let xx = 0; let xy = 0; let yy = 0; for (const p of best.px) { const x = p % w - mx; const y = Math.floor(p / w) - my; xx += x * x; xy += x * y; yy += y * y }
+  const a = clamp(0.5 * Math.atan2(2 * xy, xx - yy), -0.35, 0.35); const cos = Math.cos(a); const sin = Math.sin(a)
+  let u0 = 1e9; let u1 = -1e9; let v0 = 1e9; let v1 = -1e9; for (const p of best.px) { const x = p % w - mx; const y = Math.floor(p / w) - my; const u = x * cos + y * sin; const v = y * cos - x * sin; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v }
+  const x = pen(c); x.save(); x.translate(mx / k, my / k); x.rotate(a); const pw = (u1 - u0 + 5) / k; const ph = (v1 - v0 + 5) / k; const cx = (u0 + u1) / 2 / k; const cy = (v0 + v1) / 2 / k
+  x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#15181D'; x.beginPath(); x.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, ph * 0.1); x.fill(); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = Math.max(1, ph * 0.03); x.stroke()
+  let size = ph * 0.5; x.font = font(800, size); const tw = x.measureText('ZaMarket').width; if (tw > pw * 0.86) size *= pw * 0.86 / tw
+  x.font = font(800, size); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText('ZaMarket', cx, cy + size * 0.04); x.restore(); return true
+}
+// "SALE" and another seller's phone number written on the back window: a row
+// of small white letters on dark glass is wiped, so it leads nobody away.
+export function letterRow(list, h) {
+  let best = []
+  for (const a of list) {
+    const row = list.filter((b) => Math.abs((a.y0 + a.y1) - (b.y0 + b.y1)) < (a.y1 - a.y0) * 0.9 + 2 && Math.abs((a.y1 - a.y0) - (b.y1 - b.y0)) < (a.y1 - a.y0) * 0.5 + 2)
+    if (row.length > best.length) best = row
+  }
+  if (best.length < 6) return []
+  const x0 = Math.min(...best.map((b) => b.x0)); const x1 = Math.max(...best.map((b) => b.x1)); const y = best.reduce((n, b) => n + (b.y0 + b.y1) / 2, 0) / best.length
+  return list.filter((b) => Math.abs((b.y0 + b.y1) / 2 - y) < h * 0.14 && b.x1 > x0 - 12 && b.x0 < x1 + 12)
+}
+function wipeSign(c) {
+  const k = Math.min(1, 560 / c.width); const w = Math.round(c.width * k); const h = Math.round(c.height * k); const s = canvas(w, h); pen(s).drawImage(c, 0, 0, w, h); const im = pen(s).getImageData(0, 0, w, h); const d = im.data
+  const on = new Uint8Array(w * h); const lum = (p) => (d[p * 4] + d[p * 4 + 1] + d[p * 4 + 2]) / 3
+  for (let y = Math.round(h * 0.06); y < h * 0.315; y += 1) for (let x = Math.round(w * 0.1); x < w * 0.9; x += 1) {
+    const p = y * w + x; if (d[p * 4 + 3] < 250 || lum(p) < 125) continue
+    const r = Math.round(w * 0.045); let dark = 0; for (const q of [p - r, p + r, p - r * w, p + r * w]) if (q >= 0 && q < on.length && lum(q) < 95) dark += 1
+    if (dark >= 1) on[p] = 1
+  }
+  const small = blobs(on, w, h, 5).filter((b) => b.y1 - b.y0 >= h * 0.02 && b.y1 - b.y0 < h * 0.12 && b.x1 - b.x0 < w * 0.17); const row = letterRow(small, h); if (!row.length) return false
+  // only the letters go: each is filled from the glass just left and right of it
+  let off = new Uint8Array(w * h); for (const b of row) for (const p of b.px) off[p] = 1
+  for (let n = 0; n < 3; n += 1) { const g = Uint8Array.from(off); for (let p = w; p < off.length - w; p += 1) if (off[p]) { g[p - 1] = 1; g[p + 1] = 1; g[p - w] = 1; g[p + w] = 1 } off = g }
+  const m = canvas(w, h); const md = pen(m).createImageData(w, h)
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    if (!off[y * w + x]) continue
+    let e = x; while (e < w - 1 && off[y * w + e]) e += 1
+    const a = Math.max(0, x - 1) + y * w; const b = e + y * w
+    for (let q = x; q < e; q += 1) { const f = (q - x + 1) / (e - x + 1); const o = (y * w + q) * 4; for (let n = 0; n < 3; n += 1) md.data[o + n] = d[a * 4 + n] * (1 - f) + d[b * 4 + n] * f; md.data[o + 3] = 255 }
+    x = e
+  }
+  pen(m).putImageData(md, 0, 0); const x = pen(c); x.save(); x.imageSmoothingQuality = 'high'; x.globalCompositeOperation = 'source-atop'; x.drawImage(m, 0, 0, c.width, c.height); x.restore(); return true
+}
+// Head and tail lights that are really on in the photo: small, very bright
+// spots. A pale car, where everything is bright, simply gets none.
+function lightsOf(c, shot) {
+  const w = 300; const h = Math.max(8, Math.round(300 * c.height / c.width)); const s = canvas(w, h); pen(s).drawImage(c, 0, 0, w, h); const d = pen(s).getImageData(0, 0, w, h).data
+  const on = new Uint8Array(w * h); let car = 0; let pale = 0; const red = shot === 'rear'
+  for (let p = 0; p < on.length; p += 1) {
+    if (d[p * 4 + 3] < 200) continue
+    car += 1; pale += (d[p * 4] + d[p * 4 + 1] + d[p * 4 + 2]) / 3; const y = Math.floor(p / w) / h; const [r, g, b] = [d[p * 4], d[p * 4 + 1], d[p * 4 + 2]]
+    if (y > 0.36 && y < 0.88) on[p] = red ? (r > 222 && r - g > 75 && r - b > 95 && g > 40 ? 1 : 0) : (Math.min(r, g, b) > 208 ? 1 : 0)
+  }
+  let bright = 0; for (const v of on) bright += v
+  if (!bright || (!red && pale / car > 150) || bright > car * (red ? 0.05 : 0.02)) return null
+  const spots = blobs(on, w, h, 3).filter((b) => b.x1 - b.x0 < w * 0.26 && b.y1 - b.y0 < h * 0.2 && (red || (b.y0 + b.y1) / 2 < h * 0.6 || (b.x1 - b.x0 + 1) / (b.y1 - b.y0 + 1) > 1.5)).sort((a, b) => b.n - a.n).filter((b, _, all) => b.n >= all[0].n * 0.2).slice(0, 6)
+  if (!spots.length) return null
+  const m = canvas(w, h); const mx = pen(m); const md = mx.createImageData(w, h); for (const b of spots) for (const p of b.px) md.data[p * 4 + 3] = 255; mx.putImageData(md, 0, 0)
+  const g = canvas(c.width / 2, c.height / 2); const x = pen(g); x.imageSmoothingQuality = 'high'; x.drawImage(m, 0, 0, g.width, g.height); x.globalCompositeOperation = 'source-in'; x.drawImage(c, 0, 0, g.width, g.height)
+  return { canvas: g, spots: spots.slice(0, 4).map((b) => [(b.x0 + b.x1 + 1) / 2 / w, (b.y0 + b.y1 + 1) / 2 / h, Math.sqrt(b.n / (w * h))]) }
+}
+
+function dress(c, shot) {
+  coverPlate(c); if (shot === 'rear') wipeSign(c)
+  const w = c.width; const h = c.height; const img = pen(c).getImageData(0, 0, w, h); const d = img.data
+  const bottoms = Array.from({ length: w }, (_, x) => { for (let y = h - 1; y >= 0; y -= 1) if (d[(y * w + x) * 4 + 3] > 120) return y; return -1 })
+  const tops = (at) => { const x = Math.round(w * at); for (let y = 0; y < h; y += 1) if (d[(y * w + x) * 4 + 3] > 120) return y; return h }
+  const g = groundLine(bottoms)
+  // the reflection: each column turned over at the floor, fading down
+  const extra = Math.round(h * 0.6); const r = canvas(w, h + extra); const rx = pen(r); const ri = rx.createImageData(w, h + extra); const q = ri.data
+  for (let x = 0; x < w; x += 1) for (let y = Math.max(0, Math.ceil(g[x])); y < h + extra; y += 1) {
+    const from = Math.round(2 * g[x] - y); if (from < 0 || from >= h) continue
+    const a = (1 - clamp((y - g[x]) / (h * 0.55))) ** 1.6; const p = (y * w + x) * 4; const s = (from * w + x) * 4
+    q[p] = d[s] * 0.82; q[p + 1] = d[s + 1] * 0.82; q[p + 2] = d[s + 2] * 0.82; q[p + 3] = d[s + 3] * a
+  }
+  rx.putImageData(ri, 0, 0)
+  const blur = canvas(w / 7, (h + extra) / 11); const bx = pen(blur); bx.imageSmoothingQuality = 'high'; bx.drawImage(r, 0, 0, blur.width, blur.height)
+  // the shadow where it stands
+  const pad = 60; const sh = canvas((w + pad * 2) / 6, (h + pad * 2) / 6); const sx = pen(sh); sx.scale(1 / 6, 1 / 6); sx.shadowColor = '#000'; sx.shadowBlur = 6; sx.fillStyle = '#000'; sx.beginPath()
+  for (let x = 0; x < w; x += 6) sx.lineTo(x + pad, g[x] + pad); for (let x = w - 1; x > 0; x -= 6) sx.lineTo(x + pad, g[x] - h * 0.09 + pad); sx.closePath(); sx.fill()
+  const night = canvas(w / 2, h / 2); const nx = pen(night); nx.drawImage(c, 0, 0, night.width, night.height); nx.globalCompositeOperation = 'source-in'; nx.fillStyle = '#050608'; nx.fillRect(0, 0, night.width, night.height)
+  return { car: c, w, h, reflection: blur, rh: h + extra, shadow: sh, pad, night, lights: lightsOf(c, shot), right: tops(0.1) <= tops(0.9), sheen: canvas(w / 2, h / 2) }
+}
+
+const ready = new Map()
+const keyOf = (img, shot) => `${img?.currentSrc || img?.src || ''}|${shot === 'rear' ? 'rear' : 'front'}`
+export const roomCar = (img, shot) => ready.get(keyOf(img, shot)) || null
+// Every outside photo of the video, lifted out once and kept for the visit.
+// One that cannot be lifted is shown as the whole photo instead.
+export async function readyShowroom(slides, imgs, onStage) {
+  const { loadPosterFont } = await import('./brandPoster.js'); await loadPosterFont().catch(() => {})
+  let n = 0; const jobs = slides.map((s, i) => [s, imgs[i]]).filter(([s, img]) => s.type === 'room' && OUTSIDE.includes(s.shot) && img)
+  const need = [...new Map(jobs.map(([s, img]) => [keyOf(img, s.shot), [s, img]])).entries()].filter(([k]) => !ready.has(k))
+  for (const [k, [s, img]] of need) {
+    n += 1; onStage?.(`Bringing the car into the showroom… ${n} of ${need.length}`)
+    try {
+      const f = Math.min(1, 1400 / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height)); const c = canvas((img.naturalWidth || img.width) * f, (img.naturalHeight || img.height) * f); pen(c).drawImage(img, 0, 0, c.width, c.height)
+      const cut = await liftProduct(c, { dark: true }); const shape = cut.w / cut.h; const big = cut.w * cut.h > c.width * c.height * 0.1 && shape > 1.02 && shape < 3.6
+      ready.set(k, big ? dress(cut.canvas, s.shot) : null)
+    } catch (e) { if (/did not load/.test(e?.message || '')) throw e; console.warn('[showroom]', e); ready.set(k, null) }
+    await new Promise((ok) => setTimeout(ok, 0))
+  }
+}
+export const showroomReady = (slides, imgs) => slides.every((s, i) => s.type !== 'room' || !OUTSIDE.includes(s.shot) || !imgs[i] || ready.has(keyOf(imgs[i], s.shot)))
+
+// ---- the room itself: a real space seen through a camera --------------------
+const FOCAL = 1500; const EYE = 850; const RX = 6.4; const RY = 7.4; const BACK = 16
+const TUBES = [-4.3, -1.45, 1.45, 4.3]; const BANKS = [[2.2, 4.4], [4.9, 7.1], [7.6, 9.8], [10.3, 12.5], [13, 15.4]]
+const ON = [1, 1, 1, 1, 1]
+const see = (x, y, z, m) => { const d = Math.max(0.35, z - m.z); return [540 + (x - m.x) * FOCAL / d, EYE + (m.h - y) * FOCAL / d] }
+const shape = (q, pts) => { q.beginPath(); pts.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))); q.closePath(); q.fill() }
+function mark(c, x, y, w, ink, accent = VIOLET) {
+  c.save(); c.translate(x, y); const k = w / 728; c.scale(k, k); c.translate(-140, -330); c.translate(80, 314.286); c.scale(MARK_BOX.size / 679.545, MARK_BOX.size / 679.545)
+  c.fillStyle = ink; c.fill(new Path2D(MARK_CREAM), 'evenodd'); c.fillStyle = accent; c.fill(new Path2D(MARK_VIOLET), 'evenodd'); c.restore()
+}
+let above; let below; let haze
+function hall(q, m, L, s) {
+  const P = (x, y, z) => see(x, s * y, z, m); const all = L.reduce((a, b) => a + b, 0) / 5; const k = L[4]
+  const lum = (v) => { const n = Math.round(v); return `rgb(${n + 2},${n + 3},${n + 6})` }
+  q.fillStyle = '#07080A'; q.fillRect(0, 0, W, H)
+  let g = q.createLinearGradient(0, P(0, RY, BACK)[1], 0, s > 0 ? 0 : H); g.addColorStop(0, lum(26 * all + 7)); g.addColorStop(1, lum(7 * all + 4)); q.fillStyle = g
+  shape(q, [P(-RX, RY, m.z + 0.5), P(RX, RY, m.z + 0.5), P(RX, RY, BACK), P(-RX, RY, BACK)])
+  for (const sx of [-1, 1]) for (let z = 0; z < 16; z += 2) {
+    const z0 = Math.max(z, m.z + 0.4); const z1 = z + 1.94; if (z1 <= z0) continue
+    const v = L[clamp(Math.floor((z - 1) / 2.7), 0, 4)]; const a = P(sx * RX, 0, z0); const b = P(sx * RX, RY, z0)
+    g = q.createLinearGradient(0, b[1], 0, a[1]); g.addColorStop(0, lum(64 * v + 8)); g.addColorStop(0.5, lum(38 * v + 7)); g.addColorStop(1, lum(22 * v + 5)); q.fillStyle = g; shape(q, [a, b, P(sx * RX, RY, z1), P(sx * RX, 0, z1)])
+  }
+  const n = 22; const tl = P(-RX, RY, BACK); const br = P(RX, 0, BACK); const w = (br[0] - tl[0]) / n
+  g = q.createLinearGradient(0, tl[1], 0, br[1]); g.addColorStop(0, lum(96 * k + 9)); g.addColorStop(0.42, lum(56 * k + 8)); g.addColorStop(1, lum(36 * k + 6)); q.fillStyle = g
+  for (let i = 0; i < n; i += 1) q.fillRect(tl[0] + i * w, Math.min(tl[1], br[1]), w * 0.9, Math.abs(br[1] - tl[1]))
+  q.save()
+  for (const x of TUBES) BANKS.forEach(([z0, z1], i) => {
+    const v = L[i]; if (z1 <= m.z + 0.5) return
+    const a = Math.max(z0, m.z + 0.5); const Q = [P(x - 0.11, RY - 0.02, a), P(x + 0.11, RY - 0.02, a), P(x + 0.11, RY - 0.02, z1), P(x - 0.11, RY - 0.02, z1)]
+    q.shadowColor = `rgba(235,240,255,${0.85 * v})`; q.shadowBlur = 34; q.fillStyle = v > 0.02 ? `rgba(250,251,255,${0.12 + 0.88 * v})` : '#15171B'; shape(q, Q); if (v > 0.3) { q.shadowBlur = 70; shape(q, Q) }
+  })
+  q.restore(); q.save(); q.shadowColor = `rgba(235,240,255,${0.9 * k})`; q.shadowBlur = 22; q.fillStyle = `rgba(246,248,255,${0.9 * k})`; q.fillRect(tl[0], P(0, 0.12, BACK)[1] - 2.5, br[0] - tl[0], 5); q.restore()
+  if (k > 0.02) {
+    q.save(); q.globalAlpha = k; const [sx, sy] = P(0, 5.75, BACK); const u = FOCAL / (BACK - m.z); q.translate(sx, sy); if (s < 0) q.scale(1, -1); q.shadowColor = 'rgba(255,255,255,.55)'; q.shadowBlur = 26
+    const zw = u * 0.74; q.font = font(800, u * 0.66); q.textAlign = 'left'; q.textBaseline = 'alphabetic'; const all2 = zw * 1.25 + q.measureText('ZaMarket').width; mark(q, -all2 / 2, -zw * 0.21, zw, '#fff'); q.fillStyle = '#fff'; q.fillText('ZaMarket', -all2 / 2 + zw * 1.25, u * 0.235); q.restore()
+  }
+}
+function room(c, m, L) {
+  above ||= canvas(540, 960); below ||= canvas(540, 960); haze ||= canvas(108, 160)
+  for (const [q0, s] of [[above, 1], [below, -1]]) { const q = q0.getContext('2d'); q.setTransform(0.5, 0, 0, 0.5, 0, 0); hall(q, m, L, s) }
+  const hx = haze.getContext('2d'); hx.imageSmoothingQuality = 'high'; hx.drawImage(below, 0, 0, haze.width, haze.height)
+  const lit = L.reduce((a, b) => a + b, 0) / 5; const y = see(0, 0, BACK, m)[1]
+  c.drawImage(above, 0, 0, W, H); c.save(); c.beginPath(); const near = [see(RX, 0, m.z + 0.4, m), see(-RX, 0, m.z + 0.4, m)]
+  c.moveTo(...see(-RX, 0, BACK, m)); c.lineTo(...see(RX, 0, BACK, m)); c.lineTo(...near[0]); c.lineTo(near[0][0], H); c.lineTo(near[1][0], H); c.lineTo(...near[1]); c.clip()
+  c.fillStyle = '#08090B'; c.fillRect(0, 0, W, H); c.globalAlpha = 0.5; c.imageSmoothingQuality = 'high'; c.drawImage(haze, 0, 0, W, H); c.globalAlpha = 1
+  const g = c.createLinearGradient(0, y, 0, H); g.addColorStop(0, `rgba(70,76,88,${0.32 * lit})`); g.addColorStop(0.35, `rgba(30,33,39,${0.25 * lit})`); g.addColorStop(1, 'rgba(6,7,9,.75)'); c.fillStyle = g; c.fillRect(0, y, W, H); c.restore()
+}
+// The car at (x, z) in the room. Returns where it stands on screen.
+function park(c, car, o, m, L) {
+  const d = o.z - m.z; const w = o.w * FOCAL / d; const k = w / car.w; const h = car.h * k; const x = 540 - m.x * FOCAL / d - w / 2; const y = EYE + m.h * FOCAL / d - h
+  const lit = L.reduce((a, b) => a + b, 0) / 5; const dim = (car.lights ? 0.88 : 0.78) * (1 - lit)
+  c.save(); c.imageSmoothingQuality = 'high'; c.globalAlpha = 0.62 * lit ** 1.4; c.drawImage(car.reflection, x, y, w, car.rh * k); c.globalAlpha = 0.95; c.drawImage(car.shadow, x - car.pad * k, y - car.pad * k, w + car.pad * 2 * k, h + car.pad * 2 * k); c.globalAlpha = 1
+  c.drawImage(car.car, x, y, w, h); if (dim > 0.01) { c.globalAlpha = dim; c.drawImage(car.night, x, y, w, h) } c.restore()
+  // the ceiling lights sliding over the paint as you walk; in the dark, one
+  // faint line that shows its shape
+  const s = car.sheen; const q = s.getContext('2d'); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, s.width, s.height); const step = s.width * 0.5; const wide = s.width * 0.11
+  for (let i = -1; i < 4; i += 1) { const cx = i * step + ((o.sheen * s.width * 1.4) % step); const g = q.createLinearGradient(cx - wide, 0, cx + wide, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); q.save(); q.transform(1, 0, -0.55, 1, s.width * 0.17, 0); q.fillStyle = g; q.fillRect(cx - wide, 0, wide * 2, s.height); q.restore() }
+  q.globalCompositeOperation = 'destination-in'; q.drawImage(car.car, 0, 0, s.width, s.height)
+  c.save(); if (lit > 0.05) { c.globalCompositeOperation = 'soft-light'; c.globalAlpha = 0.55 * lit; c.drawImage(s, x, y, w, h) } if (!car.lights && dim > 0.3) { c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.42 * dim; c.drawImage(s, x, y, w, h) } c.restore()
+  if (car.lights && o.glow > 0) {
+    c.save(); c.globalAlpha = o.glow; c.globalCompositeOperation = 'lighten'; c.drawImage(car.lights.canvas, x, y, w, h); c.globalCompositeOperation = 'screen'; const base = EYE + m.h * FOCAL / d; const col = o.red ? '255,60,40' : '255,246,228'
+    for (const [lx, ly, size] of car.lights.spots) for (const [Y, R, a] of [[y + ly * h, w * (0.1 + size * 2.4), 0.5], [base + (base - y - ly * h) * 0.5, w * 0.24, 0.1]]) { const X = x + lx * w; const g = c.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.3, `rgba(${col},${a * 0.3})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(X - R, Y - R, R * 2, R * 2) }
+    c.restore()
+  }
+  return { x, y, w, h }
+}
+function shade(c) {
+  let g = c.createRadialGradient(540, 900, 620, 540, 900, 1250); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = g; c.fillRect(0, 0, W, H)
+  g = c.createLinearGradient(0, 1330, 0, H); g.addColorStop(0, 'rgba(6,7,9,0)'); g.addColorStop(0.5, 'rgba(6,7,9,.55)'); g.addColorStop(1, 'rgba(6,7,9,.82)'); c.fillStyle = g; c.fillRect(0, 1330, W, H)
+}
+
+// ---- words ------------------------------------------------------------------
+function rows(c, text, size, weight, width) {
+  c.font = font(weight, size); const list = []
+  for (const l of String(text || '').split('\n')) { let cur = ''; for (const w of l.trim().split(/\s+/).filter(Boolean)) { const next = cur ? `${cur} ${w}` : w; if (cur && c.measureText(next).width > width) { list.push(cur); cur = w } else cur = next } if (cur) list.push(cur) }
+  return list
+}
+function words(c, s, t, fade = 1) {
+  if (fade <= 0) return
+  const text = s.line || (s.rows || []).slice(0, 3).map((r) => `${r[1]}`).join('\n'); if (!text && !s.sub) return
+  c.save(); c.globalAlpha *= fade; c.textAlign = 'left'; c.textBaseline = 'alphabetic'
+  let size = 128; let L = rows(c, text, size, 800, 1000)
+  const own = String(text).split('\n').filter((x) => x.trim()).length
+  while (size > 60 && ((own > 1 && L.length > own && size > 88) || L.length > 3 || (L.length > 2 && size > 104) || L.some((l) => c.measureText(l).width * 0.95 > 955))) { size -= 4; L = rows(c, text, size, 800, 1000) }
+  L = L.slice(0, 4); const lead = size * 1.08; let y = 1690 - (L.length - 1) * lead - (s.sub ? 40 : 0)
+  if (s.kicker) { c.font = font(700, 40); c.fillStyle = 'rgba(255,255,255,.8)'; c.globalAlpha = fade * part(t, 0, 0.3); c.fillText(s.kicker, 66, y - size * 0.98); c.globalAlpha = fade }
+  let n = 0
+  for (const l of L) {
+    c.save(); c.beginPath(); c.rect(0, y - size * 0.86, W, size * 1.16); c.clip(); c.font = font(800, size); if ('letterSpacing' in c) c.letterSpacing = `${-0.04 * size}px`
+    const gap = c.measureText(' ').width + size * 0.06; let x = 64; c.fillStyle = '#fff'
+    for (const w of l.split(' ')) { const k = out(part(t, n * 0.07, 0.6)); c.fillText(w, x, y + (1 - k) * size * 1.18); x += c.measureText(w).width + gap; n += 1 }
+    c.restore(); y += lead
+  }
+  if (s.sub) { c.globalAlpha = fade * part(t, 0.4, 0.4); c.font = font(700, 44); c.fillStyle = '#fff'; c.fillText(rows(c, s.sub, 44, 700, 950)[0] || '', 66, y - lead + 84) }
+  c.restore()
+}
+function corner(c) { mark(c, 64, 92, 128, '#fff'); c.save(); c.font = font(800, 50); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff'; c.fillText('ZaMarket', 210, 140); c.restore() }
+
+// ---- one scene's picture ----------------------------------------------------
+const lightsAt = (p) => [0, 1, 2, 3, 4].map((i) => { const a = 0.44 + (4 - i) * 0.055; if (p < a) return 0; return p < a + 0.05 ? 0.5 : mix(0.55, 1, soft(part(p, a + 0.05, 0.12))) })
+function inside(c, img, p) {
+  c.fillStyle = INK; c.fillRect(0, 0, W, H); if (!img) return room(c, { x: 0, z: 1, h: 2.1 }, ON)
+  const flat = img.width / img.height; const z = 1.02 + 0.09 * p; const k = Math.max(W / img.width, H / img.height) * z; const w = img.width * k; const h = img.height * k; const swing = flat > 1 ? 0.22 : 0.12
+  c.drawImage(img, -(w - W) * mix(0.5 - swing, 0.5 + swing, clamp(p)), -(h - H) * 0.55, w, h)
+  let g = c.createLinearGradient(0, 960, 0, H); g.addColorStop(0, 'rgba(10,11,13,0)'); g.addColorStop(0.6, 'rgba(10,11,13,.82)'); g.addColorStop(1, 'rgba(10,11,13,.95)'); c.fillStyle = g; c.fillRect(0, 900, W, H)
+  g = c.createLinearGradient(0, 0, 0, 460); g.addColorStop(0, 'rgba(10,11,13,.92)'); g.addColorStop(0.35, 'rgba(10,11,13,.68)'); g.addColorStop(1, 'rgba(10,11,13,0)'); c.fillStyle = g; c.fillRect(0, 0, W, 460); corner(c)
+}
+const fitWidth = (car) => Math.min(4.75, 3.35 * car.w / car.h)
+// p: how far into the scene, 0 to 1 (a little over while it leaves).
+function picture(c, slides, imgs, i, local, D) {
+  const s = slides[i]; const img = Array.isArray(imgs[i]) ? imgs[i][0] : imgs[i]; const p = local / D
+  const car = s.type === 'room' && OUTSIDE.includes(s.shot) ? roomCar(img, s.shot) : null
+  if (!car) { inside(c, img, p); return null }
+  let m; let L = ON; const o = { z: 8.4, w: fitWidth(car), sheen: 0.1 + p * 0.3, glow: 0.45 }
+  if (s.shot === 'dark' || s.shot === 'front') {
+    const second = s.shot === 'front' && i > 0 && slides[i - 1].shot === 'dark' && slides[i - 1].photo === s.photo; const g = s.shot === 'dark' ? p * 0.5 : second ? 0.5 + p * 0.5 : 0.3 + p * 0.6
+    m = { h: 2.1, x: mix(0.55, -0.1, soft(clamp(g * 1.15))), z: mix(0.2, 1.35, soft(clamp(g))) + Math.max(0, g - 1) * 0.3 }; o.sheen = g * 0.8
+    if (s.shot === 'dark') { L = lightsAt(p); const lit = L.reduce((a, b) => a + b, 0) / 5; o.glow = ((local > 0.25 && local < 0.33) || local > 0.45 ? 1 : 0) * mix(1, 0.45, lit) }
+  } else if (s.shot === 'side') {
+    const q = clamp(p, 0, 1.2); if (car.w / car.h > 1.85) { const way = car.right ? 1 : -1; m = { h: 1.5, x: way * mix(1.5, -0.75, soft(clamp(q))), z: mix(2.5, 2.8, q) }; o.w = 4.95; o.z = 8.6 } else m = { h: 2.1, x: mix(0.7, -0.4, soft(clamp(q))), z: mix(0.8, 1.3, q) }
+    o.sheen = 0.3 + p * 0.5; o.glow = 0
+  } else { m = { h: 2.1, x: mix(-0.5, 0.35, soft(clamp(p))), z: mix(1.5, 1.05, soft(clamp(p))) }; o.red = true; o.glow = 0.3 + 0.7 * (part(local, 1, 0.1) - part(local, 1.6, 0.2) * 0.6) }
+  c.fillStyle = '#000'; c.fillRect(0, 0, W, H); room(c, m, L); const at = park(c, car, o, m, L); shade(c)
+  const wx = s.shot === 'side' ? (car.right ? 0.66 : 0.34) : 0.5
+  return [clamp(at.x + at.w * wx, 200, 880), at.y + at.h * 0.23]
+}
+function zoom(c, x, y, k, draw) { c.save(); c.translate(x, y); c.scale(k, k); c.translate(-x, -y); const r = draw(); c.restore(); return r }
+function whip(c, k, a, b) { const e = io(k) * W * 1.02; c.save(); c.translate(-e, 0); a(); c.restore(); c.save(); c.translate(W * 1.02 - e, 0); c.beginPath(); c.rect(-2, 0, W + 4, H); c.clip(); b(); c.restore() }
+
+// ---- the closing scene, with the link ---------------------------------------
+export const STRIP = 1500
+function strip(c, t, end, note) {
+  const y = mix(H + 10, STRIP, out(part(t, 0, 0.6))); c.save(); c.fillStyle = PAPER; c.fillRect(0, y, W, H - y + 10); c.textAlign = 'left'; const b = back(part(t, 0.35, 0.45))
+  c.save(); c.translate(64, y + 84); c.scale(b, b); let size = 54; c.font = font(800, size); while (c.measureText(end.cta).width > 640 && size > 28) { size -= 2; c.font = font(800, size) } const w = c.measureText(end.cta).width; c.fillStyle = VIOLET; c.beginPath(); c.roundRect(0, -54, w + 100, 108, 54); c.fill(); c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(end.cta, 50, 4); c.restore()
+  c.textBaseline = 'alphabetic'; const line = (text, dy, s0, weight, col) => { let s = s0; c.font = font(weight, s); while (c.measureText(text).width > 690 && s > 18) { s -= 1; c.font = font(weight, s) } c.fillStyle = col; c.fillText(text, 66, y + dy) }
+  if (end.link) { line(end.link, 216, 42, 800, INK); line('Scan the code or type the link', 268, 30, 600, INK) } if (note) line(note, 340, 27, 600, '#5B616B')
+  if (end.qr) { const q = back(part(t, 0.5, 0.45)); c.translate(900, y + 178); c.scale(q, q); c.fillStyle = '#fff'; c.fillRect(-118, -118, 236, 236); c.imageSmoothingEnabled = false; c.drawImage(end.qr, -108, -108, 216, 216) } c.restore()
+}
+function closing(c, slides, imgs, t, end) {
+  const i = slides.findIndex((s, n) => (s.shot === 'dark' || s.shot === 'front') && roomCar(imgs[n], s.shot)); const car = i >= 0 ? roomCar(imgs[i], 'front') : null
+  const m = { h: 2.1, x: mix(0.5, 0, out(part(t, 0, 1.4))), z: mix(1.7, 1, out(part(t, 0, 1.6))) + t * 0.03 }
+  c.fillStyle = '#000'; c.fillRect(0, 0, W, H); if (car) { c.save(); c.translate(0, -40); room(c, m, ON); park(c, car, { z: 8.4, w: fitWidth(car), sheen: 0.2 + t * 0.08, glow: 0.45 }, m, ON); c.restore(); shade(c) } else inside(c, imgs.find(Boolean) || null, 0.3 + t * 0.03)
+  const [price, ...rest] = String(end?.price || '').split(' · '); c.save(); c.globalAlpha = part(t, 0.5, 0.3); c.fillStyle = '#fff'; c.textBaseline = 'alphabetic'; c.textAlign = 'left'
+  if (price) { c.font = font(800, 136); c.save(); if ('letterSpacing' in c) c.letterSpacing = '-7px'; c.fillText(price, 60, 1432); c.restore() }
+  c.textAlign = 'right'; const side = rows(c, rest.join(' ').replace(/^negotiable$/i, 'Price negotiable') || end?.title || '', 38, 700, 250).slice(0, 2); side.forEach((l, n) => c.fillText(l, 1016, 1432 - (side.length - 1 - n) * 46)); c.restore()
+  strip(c, t - 0.8, { cta: end?.cta || 'Ask about this car', link: end?.link || '', qr: end?.qr }, slides.find((s) => s.note)?.note || 'Virtual showroom.')
+}
+
+// t on the video's timeline; D: seconds per scene. Everything that joins two
+// scenes happens at the start of the second one, so a voice can hold a scene
+// for as long as it likes.
+export function drawShowroom(c, t, slides, imgs, end, D) {
+  const total = slides.length * D; const last = t >= total; const i = last ? slides.length : Math.min(slides.length - 1, Math.floor(t / D)); const local = t - i * D
+  const pic = (n, l) => picture(c, slides, imgs, n, l, D); const now = () => (last ? closing(c, slides, imgs, local, end) : pic(i, local)); const s = slides[i]; const a = slides[i - 1]
+  let wait = 0.45
+  if (!a) now()
+  else {
+    const before = D + local; const outA = OUTSIDE.includes(a.shot) && !!roomCar(imgs[i - 1], a.shot); const outB = last || (OUTSIDE.includes(s.shot) && !!roomCar(imgs[i], s.shot))
+    if (!last && a.shot === 'dark' && s.shot === 'front' && a.photo === s.photo) { now(); wait = 0.3 }
+    else if (outA && outB) { if (local < 0.6) whip(c, local / 0.6, () => pic(i - 1, before), now); else now(); wait = 0.35 }
+    else if (outA) { // in through the window
+      const k = part(local, 0, 0.62); if (k < 1) { c.save(); const at = pic(i - 1, before) || [540, 700]; c.restore(); zoom(c, at[0], at[1], 1 + k ** 2.6 * 7, () => pic(i - 1, before)) }
+      const q = part(local, 0.42, 0.4); if (q > 0) { c.save(); c.globalAlpha = soft(q); zoom(c, 540, 960, mix(1.35, 1, out(part(local, 0.42, 0.9))), now); c.restore() } wait = 0.75
+    } else if (outB && last) { if (local < 0.6) whip(c, local / 0.6, () => pic(i - 1, before), now); else now() }
+    else if (outB) { // and out again at the back
+      const k = part(local, 0, 0.6); if (k < 1) zoom(c, 540, 620, 1 + k ** 2.6 * 5, () => pic(i - 1, before))
+      const q = part(local, 0.4, 0.35); if (q > 0) { c.save(); c.globalAlpha = soft(q); const e = out(part(local, 0.4, 1)); if (e < 1) zoom(c, 540, 700, mix(3.6, 1, e), now); else now(); c.restore() } wait = 0.9
+    } else if (local < 0.4) { pic(i - 1, before); c.save(); c.globalAlpha = soft(local / 0.4); now(); c.restore() } else now()
+    words(c, a, D + 9, 1 - part(local, 0, 0.22))
+  }
+  if (!last) words(c, s, local - wait)
+}
