@@ -1564,7 +1564,7 @@ export function tourScenes(title, match, images, { extra = [], most = 18, specs 
 export function showroomScenes(match, images, { extra = [], item }) {
   const v = vehicleOf(item)
   const said = [...(match?.features || []), ...extra].map((f) => String(f.feature || '').toLowerCase())
-  const missing = match ? standoutFeatures(v, 6).filter((f) => !said.some((x) => x.includes(f.toLowerCase()) || f.toLowerCase().includes(x))) : []
+  const missing = match ? standoutFeatures(v, 12).filter((f) => !said.some((x) => x.includes(f.toLowerCase()) || f.toLowerCase().includes(x))) : []
   return roomScenes({ v, title: vehicleTitle(v, item.name), price: Number(item.price) > 0 ? money(item.price, { whole: true }) : '', images, match, extra, missing, id: sceneId })
 }
 export const showroomFit = (match) => { const k = new Set((match?.photos || []).map((x) => x.kind)); return ['exterior_front', 'exterior_side', 'exterior_rear'].filter((x) => !k.has(x)) }

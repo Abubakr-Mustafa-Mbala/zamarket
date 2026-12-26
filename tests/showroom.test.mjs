@@ -12,12 +12,14 @@ const images = kinds.map((k) => `https://x/${k}.jpg`)
 test('the walk goes front, side, inside, back, with only what the listing says', () => {
   const s = roomScenes({ v, title: '2017 Land Rover', price: 'K550,000', images, match, id })
   assert.deepEqual(s.map((x) => x.shot), ['dark', 'front', 'side', 'inside', 'inside', 'inside', 'rear'])
-  assert.equal(s[0].line, 'What does\nK550,000 get you?'); assert.equal(s[2].line, 'Seven seats.\n4x4. Automatic.')
+  assert.equal(s[0].line, '2017 Land Rover.\n109,800 km.'); assert.equal(s[0].say, '2017 Land Rover. 109,800 kilometres.'); assert.equal(s[1].line, 'Automatic. 4x4.\nSeven seats.\n2.0L petrol.'); assert.equal(s[1].say, 'Automatic. Four by four. Seven seats. 2.0 litre petrol.')
+  assert.match(s.at(-1).line, /Zambian registered\.\nK550,000\./)
+  const f = roomScenes({ v, title: '2017 Land Rover', price: 'K550,000', images, match, missing: ['Sunroof', 'Reverse camera', 'Climate control (to confirm)', 'Leather seats'], id }); assert.equal(f[2].line, 'Sunroof.\nReverse camera.\nLeather seats.'); assert.ok(!f.some((x) => /confirm/.test(x.line + x.say)))
   assert.equal(s[3].line, 'Navigation.'); assert.ok(!s.some((x) => /leather/i.test(x.line)), 'a feature the check was not sure of is not claimed')
   assert.match(s[0].note, /^Virtual showroom\. The car is in Lusaka\.$/); assert.ok(isRoom(s))
 })
 test('nothing is made up when the listing is silent', () => {
-  assert.deepEqual(roomFacts({}), { side: [], rear: [], papers: '' })
+  assert.deepEqual(roomFacts({}), { km: '', drive: [], papers: '' })
   const s = roomScenes({ v: {}, title: 'A car', price: '', images, match, id }); assert.ok(!s.some((x) => /K0|undefined|null|NaN/.test(x.line + x.say))); assert.equal(s[0].note, 'Virtual showroom.')
 })
 test('without a side or back photo those scenes are left out', () => {

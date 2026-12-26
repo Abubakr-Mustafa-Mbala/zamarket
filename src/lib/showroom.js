@@ -35,11 +35,13 @@ export function roomFacts(v = {}) {
   const engine = [v.engine, v.fuel && !new RegExp(v.fuel, 'i').test(v.engine || '') ? String(v.fuel).toLowerCase() : ''].filter(Boolean).join(' ')
   const km = Number(String(v.mileage_km ?? '').replace(/\D/g, ''))
   return {
-    side: [seats ? `${NUMBERS[seats] || seats} seats.` : '', [v.drive ? stop(v.drive) : '', v.transmission ? stop(v.transmission) : ''].filter(Boolean).join(' ')].filter(Boolean),
-    rear: [engine ? stop(engine) : '', km ? `${km.toLocaleString('en-US')} km.` : ''].filter(Boolean),
+    km: km ? `${km.toLocaleString('en-US')} km.` : '',
+    drive: [[v.transmission ? stop(v.transmission) : '', v.drive ? stop(v.drive) : ''].filter(Boolean).join(' '), seats ? `${NUMBERS[seats] || seats} seats.` : '', engine ? stop(engine.replace(/\b(Turbo|Petrol|Diesel|Hybrid)\b/g, (x) => x.toLowerCase())) : ''].filter(Boolean),
     papers: v.papers ? stop(v.papers) : '',
   }
 }
+// The same words for the voice.
+const spoken = (x) => x.replace(/ km\./g, ' kilometres.').replace(/4x4/gi, 'four by four').replace(/\bAWD\b/g, 'All-wheel drive').replace(/\b2WD\b/g, 'Two-wheel drive').replace(/(\d\.\d)L\b/g, '$1 litre').replace(/(^|[.] )([a-z])/g, (m) => m.toUpperCase())
 
 // match: the photo check (which photo shows the front, the side, the seats…).
 export function roomScenes({ v, title, price, images, match, extra = [], missing = [], id, most = 5 }) {
@@ -52,14 +54,17 @@ export function roomScenes({ v, title, price, images, match, extra = [], missing
   for (const f of extra) add(f.photo, f.feature)
   const cover = Number.isInteger(match?.cover) && /exterior_front/.test(kinds.get(match.cover) || '') ? match.cover : of('exterior_front')[0] ?? 0
   const side = of('exterior_side')[0]; const rear = of('exterior_rear')[0]
-  const facts = roomFacts(v)
+  const facts = roomFacts(v); const name = stop([v?.year, v?.model].filter(Boolean).join(' ') || title)
+  // the seller's own list, without half-checked or very long lines
+  const listed = missing.filter((f) => f.length <= 26 && !/[()]/.test(f)); const shown = side === undefined ? [] : listed.slice(0, 3); const more = missing.filter((f) => !shown.includes(f) && !/[()]/.test(f))
   const where = v?.location ? `Virtual showroom. The car is in ${v.location}.` : 'Virtual showroom.'
   const scene = (shot, photo, lines, say = '', more = {}) => ({ id: id(), type: 'room', shot, kicker: '', line: (Array.isArray(lines) ? lines : [lines]).filter(Boolean).join('\n'), sub: '', say, photo: pics[photo] || null, ...more })
   const list = [
-    scene('dark', cover, price ? `What does\n${price} get you?` : 'Come and\nhave a look.', price ? `What does ${price} get you?` : 'Come and have a look.', { note: where }),
-    scene('front', cover, stop(title).slice(0, -1), stop(title)),
+    // It opens on the car itself: what it is and how far it has gone, then how it drives, then what it has.
+    scene('dark', cover, [name, facts.km], spoken([stop(title), facts.km].filter(Boolean).join(' ')), { note: where }),
+    scene('front', cover, facts.drive.length ? facts.drive : stop(title), spoken(facts.drive.join(' '))),
   ]
-  if (side !== undefined) list.push(scene('side', side, facts.side, facts.side.join(' ').replace(/4x4/i, 'Four by four').replace(/\bAWD\b/, 'All-wheel drive')))
+  if (side !== undefined) list.push(scene('side', side, shown.map(stop), shown.map(stop).join(' ')))
   const seen = new Set()
   const inner = (match ? INSIDE.flatMap((k) => of(k).map((i) => ({ i, k }))) : pics.map((_, i) => ({ i, k: '' })).filter((x) => x.i !== cover))
     .map((x) => ({ ...x, feats: (feats.get(x.i) || []).slice(0, 2) }))
@@ -67,9 +72,9 @@ export function roomScenes({ v, title, price, images, match, extra = [], missing
   for (const x of inner) if (chosen.length < most && x.feats.length && !chosen.includes(x)) chosen.push(x)
   const kept = chosen.sort((a, b) => (b.feats.length ? 1 : 0) - (a.feats.length ? 1 : 0) || inner.indexOf(a) - inner.indexOf(b)).slice(0, most).sort((a, b) => inner.indexOf(a) - inner.indexOf(b))
   for (const x of kept) list.push(scene('inside', x.i, x.feats.length ? x.feats.map(stop) : LABEL[x.k] || '', x.feats.map(stop).join(' ')))
-  if (missing.length > 1) { const free = inner.find((x) => !kept.includes(x)); if (free) list.push(scene('inside', free.i, missing.slice(0, 3).map(stop), `It also has ${missing.slice(0, 3).join(', ')}.`.replace(/, ([^,]*)$/, ' and $1'))) }
-  const last = [...facts.rear, facts.papers].filter(Boolean)
-  if (rear !== undefined) list.push(scene('rear', rear, last.slice(0, 3), last.join(' ').replace(/ km\./, ' kilometres.')))
+  if (more.length > 1) { const free = inner.find((x) => !kept.includes(x)); if (free) list.push(scene('inside', free.i, more.slice(0, 3).map(stop), `It also has ${more.slice(0, 3).join(', ')}.`.replace(/, ([^,]*)$/, ' and $1'))) }
+  const last = [facts.papers, price ? stop(price) : ''].filter(Boolean)
+  if (rear !== undefined) list.push(scene('rear', rear, last.slice(0, 3), last.join(' ')))
   return list
 }
 // The short cut: the walk stays whole, with fewer stops inside.
@@ -429,7 +434,7 @@ function words(c, s, t, fade = 1) {
 function corner(c) { mark(c, 64, 92, 128, '#fff'); c.save(); c.font = font(800, 50); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff'; c.fillText('ZaMarket', 210, 140); c.restore() }
 
 // ---- one scene's picture ----------------------------------------------------
-const lightsAt = (p) => [0, 1, 2, 3, 4].map((i) => { const a = 0.44 + (4 - i) * 0.055; if (p < a) return 0; return p < a + 0.05 ? 0.5 : mix(0.55, 1, soft(part(p, a + 0.05, 0.12))) })
+const lightsAt = (p) => [0, 1, 2, 3, 4].map((i) => { const a = 0.17 + (4 - i) * 0.05; if (p < a) return 0; return p < a + 0.05 ? 0.5 : mix(0.55, 1, soft(part(p, a + 0.05, 0.12))) })
 function inside(c, img, p) {
   c.fillStyle = INK; c.fillRect(0, 0, W, H); if (!img) return room(c, { x: 0, z: 1, h: 2.1 }, ON)
   const flat = img.width / img.height; const z = 1.02 + 0.09 * p; const k = Math.max(W / img.width, H / img.height) * z; const w = img.width * k; const h = img.height * k; const swing = flat > 1 ? 0.22 : 0.12
