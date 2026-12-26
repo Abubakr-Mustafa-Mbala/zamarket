@@ -3069,6 +3069,10 @@ html[data-theme="light"] .vx-hand-stage i {
     border: 2px solid #141416;
     background: rgba(20,20,30,0.100)
 }
+html[data-theme="light"] .vx-spot-photo i {
+    border: 3px solid #141416;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.7)
+}
 html[data-theme="light"] .affiliate-recruitment {
     --af-bg: #fafafb;
     --af-violet: #141416;

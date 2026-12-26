@@ -78,6 +78,7 @@ html:not([data-theme="light"]) .shop .vx-today { border: 1px solid rgba(255,255,
 html:not([data-theme="light"]) .shop .vx-talk-thumb { background: #242424 !important; }
 html:not([data-theme="light"]) .shop .vx-talk-pick img, html:not([data-theme="light"]) .shop .vx-talk-pick b { background: #242424 !important; }
 html:not([data-theme="light"]) .shop .vx-hand-stage i { border: 2px solid #484848 !important; background: rgba(255,255,255,0.08) !important; }
+html:not([data-theme="light"]) .shop .vx-spot-photo i { border: 3px solid #484848 !important; }
 html:not([data-theme="light"]) .shop .card { background: #242424 !important; border-color: #3a3a3a !important; }
 html:not([data-theme="light"]) .shop .input, html:not([data-theme="light"]) .shop select.input, html:not([data-theme="light"]) .shop textarea.input { background: #1c1c1c !important; border-color: #3a3a3a !important; }
 html:not([data-theme="light"]) .shop .input:focus, html:not([data-theme="light"]) .shop select.input:focus, html:not([data-theme="light"]) .shop textarea.input:focus { border-color: #484848 !important; box-shadow: 0 0 0 3px rgba(0,0,0,0.15) !important; }

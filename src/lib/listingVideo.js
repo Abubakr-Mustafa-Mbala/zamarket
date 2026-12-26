@@ -1563,9 +1563,8 @@ export function tourScenes(title, match, images, { extra = [], most = 18, specs 
 // photo is the front, the side, the back and each part of the inside.
 export function showroomScenes(match, images, { extra = [], item }) {
   const v = vehicleOf(item)
-  const said = [...(match?.features || []), ...extra].map((f) => String(f.feature || '').toLowerCase())
-  const missing = match ? standoutFeatures(v, 12).filter((f) => !said.some((x) => x.includes(f.toLowerCase()) || f.toLowerCase().includes(x))) : []
-  return roomScenes({ v, title: vehicleTitle(v, item.name), price: Number(item.price) > 0 ? money(item.price, { whole: true }) : '', images, match, extra, missing, id: sceneId })
+  const missing = match ? rankFeatures(v.features).map((f) => f.label) : []
+  return roomScenes({ v, title: vehicleTitle(v, item.name), price: Number(item.price) > 0 ? money(item.price, { whole: true }) : '', images, match, extra, listed: missing, weight: (f) => rankFeatures([f])[0]?.priority ?? 2.5, id: sceneId })
 }
 export const showroomFit = (match) => { const k = new Set((match?.photos || []).map((x) => x.kind)); return ['exterior_front', 'exterior_side', 'exterior_rear'].filter((x) => !k.has(x)) }
 
@@ -2172,7 +2171,7 @@ export function videoParts(item, kind = 'product', link = '') {
   return { photos, blocks, starter, end: base.end, caption: base.caption, endSay: base.endSay }
 }
 
-const KEEP = ['feats', 'fgroup', 'lines', 'tiles', 'items', 'line2', 'punch', 'slot', 'ask', 'when', 'order', 'area', 'note', 'rows', 'photos', 'week', 'pkgs', 'next', 'demo', 'how', 'step', 'steps', 'fixed', 'mood', 'sfx', 'dash', 'chips', 'kind', 'ticks']
+const KEEP = ['feats', 'fgroup', 'lines', 'tiles', 'items', 'line2', 'punch', 'slot', 'ask', 'when', 'order', 'area', 'note', 'rows', 'photos', 'week', 'pkgs', 'next', 'demo', 'how', 'step', 'steps', 'fixed', 'mood', 'sfx', 'dash', 'chips', 'kind', 'ticks', 'shot', 'spot']
 const clean = (sc) => ({ type: sc.type || '', kicker: sc.kicker || '', line: sc.line || '', sub: sc.sub || '', say: sc.say || '', ...Object.fromEntries(KEEP.filter((k) => sc[k] != null).map((k) => [k, sc[k]])) })
 
 // A new scene from a block, on a chosen photo.

@@ -9,7 +9,7 @@ import { askAssist } from './aiAssist'
 const BATCH = 16
 const MOST = 64
 const hash = (s) => { let h = 0; for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) }
-const keyFor = (product, features) => `zm-photo-match-v2-${product.id}-${hash(`${(product.images || []).join('|')}#${features.join('|')}`)}`
+const keyFor = (product, features) => `zm-photo-match-v3-${product.id}-${hash(`${(product.images || []).join('|')}#${features.join('|')}`)}`
 const rank = { yes: 2, maybe: 1, no: 0 }
 
 export function cachedMatch(product, features) {

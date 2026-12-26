@@ -47,46 +47,54 @@ const NAMED = /^(Apple|Android|Bluetooth|Meridian|Bose|Harman|ISOFIX|Isofix|Merc
 const listOf = (xs) => { const l = xs.map((x) => (NAMED.test(x) ? x : x.replace(/\b[A-Z][a-z]+\b/g, (w) => w.toLowerCase()))); return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` }
 
 // match: the photo check (which photo shows the front, the side, the seats…).
-export function roomScenes({ v, title, price, images, match, extra = [], missing = [], id, most = 5 }) {
+const SEEN_AT = { exterior_front: 'front', exterior_side: 'side', exterior_rear: 'rear' }
+export function roomScenes({ v, title, price, images, match, extra = [], listed = [], weight = () => 2.5, id, most = 7 }) {
   const pics = (images || []).filter(Boolean)
   const kinds = new Map((match?.photos || []).map((x) => [x.index, x.kind]))
   const of = (k) => pics.map((_, i) => i).filter((i) => kinds.get(i) === k)
-  const feats = new Map()
-  const add = (i, f) => { if (Number.isInteger(i) && pics[i] && f) { const l = feats.get(i) || []; if (!l.some((x) => x.toLowerCase() === f.toLowerCase())) l.push(f); feats.set(i, l) } }
-  for (const f of match?.features || []) if (f.sure === 'yes') add(f.photo, f.feature)
-  for (const f of extra) add(f.photo, f.feature)
   const cover = Number.isInteger(match?.cover) && /exterior_front/.test(kinds.get(match.cover) || '') ? match.cover : of('exterior_front')[0] ?? 0
   const side = of('exterior_side')[0]; const rear = of('exterior_rear')[0]
   const facts = roomFacts(v); const short = [v?.year, v?.model].filter(Boolean).join(' '); const long = [v?.year, v?.make, v?.model].filter(Boolean).join(' '); const name = stop((long.length <= 22 ? long : short) || title)
-  // the seller's own list, without half-checked or very long lines
-  const listed = missing.filter((f) => f.length <= 26 && !/[()]/.test(f)); const shown = side === undefined ? [] : listed.slice(0, 3); const more = missing.filter((f) => !shown.includes(f) && !/[()]/.test(f))
   const where = v?.location ? `Virtual showroom. The car is in ${v.location}.` : 'Virtual showroom.'
   const scene = (shot, photo, lines, say = '', more = {}) => ({ id: id(), type: 'room', shot, kicker: '', line: (Array.isArray(lines) ? lines : [lines]).filter(Boolean).join('\n'), sub: '', say, photo: pics[photo] || null, ...more })
+  const same = (a, b) => { const [x, y] = [a.toLowerCase(), b.toLowerCase()]; return x.includes(y) || y.includes(x) }
+
+  // Every feature a photo really shows, once, the ones buyers care about most first.
+  const seen = []
+  for (const f of [...(match?.features || []).filter((x) => x.sure === 'yes'), ...extra]) if (Number.isInteger(f.photo) && pics[f.photo] && f.feature && !seen.some((x) => same(x.feature, f.feature))) seen.push(f)
+  const best = seen.map((f, n) => ({ ...f, n, rank: weight(f.feature) })).sort((a, b) => a.rank - b.rank || a.n - b.n).slice(0, most)
+  // The walk: outside first, then inside; photo by photo, the best photo first.
+  const walk = (list) => { const order = [...new Set(list.map((f) => f.photo))]; return order.flatMap((i) => list.filter((f) => f.photo === i)) }
+  const outside = walk(best.filter((f) => SEEN_AT[kinds.get(f.photo)])); const within = walk(best.filter((f) => !SEEN_AT[kinds.get(f.photo)]))
+  let first = true; const close = (f) => { const shot = SEEN_AT[kinds.get(f.photo)] || 'inside'; const inside = shot === 'inside' && /interior|dashboard|seats/.test(kinds.get(f.photo) || ''); const say = `${inside && first ? 'Inside: ' : ''}${inside && first ? listOf([f.feature]) : f.feature}`; if (inside) first = false; return scene(shot, f.photo, stop(f.feature), stop(say), { ticks: true, spot: f.spot || null, feature: true, checked: true, feats: [f.feature] }) }
+
   const list = [
     // It opens on the car itself: what it is and how far it has gone, then the details, then what it has.
     scene('dark', cover, [name, facts.km && stop(facts.km)], stop(`This is the ${stop(title).slice(0, -1)}${facts.km ? `, with ${facts.km.replace(' km', ' kilometres')} on the clock` : ''}`), { note: where }),
     scene('front', cover, facts.rows.length ? DETAILS : stop(title), facts.say, facts.rows.length ? { rows: facts.rows } : {}),
   ]
-  if (side !== undefined) list.push(scene('side', side, shown.map(stop), shown.length ? `It comes with ${listOf(shown)}.` : '', { ticks: true }))
-  const seen = new Set()
-  const inner = (match ? INSIDE.flatMap((k) => of(k).map((i) => ({ i, k }))) : pics.map((_, i) => ({ i, k: '' })).filter((x) => x.i !== cover))
-    .map((x) => ({ ...x, feats: (feats.get(x.i) || []).slice(0, 2) }))
-  const chosen = [...inner.filter((x) => { if (x.k && seen.has(x.k)) return false; seen.add(x.k || x.i); return true })]
-  for (const x of inner) if (chosen.length < most && x.feats.length && !chosen.includes(x)) chosen.push(x)
-  const kept = chosen.sort((a, b) => (b.feats.length ? 1 : 0) - (a.feats.length ? 1 : 0) || inner.indexOf(a) - inner.indexOf(b)).slice(0, most).sort((a, b) => inner.indexOf(a) - inner.indexOf(b))
-  let said = false; for (const x of kept) { const has = x.feats.length > 0; list.push(scene('inside', x.i, has ? x.feats.map(stop) : LABEL[x.k] || '', has ? `${said ? 'And' : 'Inside:'} ${listOf(x.feats)}.` : '', has ? { ticks: true } : {})); said = said || has }
-  if (more.length > 1) { const free = inner.find((x) => !kept.includes(x)); if (free) list.push(scene('inside', free.i, more.slice(0, 3).map(stop), `It also has ${listOf(more.slice(0, 3))}.`, { ticks: true })) }
-  // the back: the papers, or two more of its features, and the price
-  const extras = facts.papers ? [] : more.filter((f) => !list.some((x) => x.line.includes(f))).slice(0, 2)
-  const last = [...(facts.papers ? [facts.papers] : extras.map(stop)), price ? stop(price) : ''].filter(Boolean)
-  if (rear !== undefined) list.push(scene('rear', rear, last, [facts.papers || (extras.length ? `It also has ${listOf(extras)}.` : ''), price ? `${price.replace(/^K\s?/, '')} kwacha.` : ''].filter(Boolean).join(' '), { ticks: true }))
+  const sideOn = outside.some((f) => f.photo === side)
+  if (side !== undefined && !sideOn) list.push(scene('side', side, 'Have a look\naround it.', 'Have a look around it.'))
+  list.push(...outside.filter((f) => f.photo !== rear).map(close), ...within.map(close))
+  // With few features found, the rooms themselves are still shown.
+  const used = new Set(within.map((f) => f.photo)); const rooms = match ? INSIDE.map((k) => ({ i: of(k)[0], k })).filter((x) => x.i !== undefined && !used.has(x.i)) : pics.map((_, i) => ({ i, k: '' })).filter((x) => x.i !== cover)
+  for (const x of rooms.slice(0, Math.max(0, 3 - used.size))) list.push(scene('inside', x.i, LABEL[x.k] || '', ''))
+  // Everything else the seller lists, together, over a photo that claims nothing.
+  const rest = listed.filter((f) => !/[()]/.test(f) && !best.some((x) => same(x.feature, f)))
+  const back = rooms[0]?.i ?? within[0]?.photo ?? side ?? cover
+  const all = rest.slice(0, 15); const per = Math.ceil(all.length / Math.ceil(all.length / 5) || 1)
+  for (let n = 0; n < all.length; n += per) { const five = all.slice(n, n + per); list.push(scene('list', back, five.map(stop), `${n ? 'And' : 'It also has'} ${listOf(five)}.`, { ticks: true, kicker: 'Also has' })) }
+  list.push(...outside.filter((f) => f.photo === rear).map(close))
+  const last = [facts.papers, price ? stop(price) : ''].filter(Boolean)
+  if (rear !== undefined) list.push(scene('rear', rear, last, [facts.papers, price ? `${price.replace(/^K\s?/, '')} kwacha.` : ''].filter(Boolean).join(' '), { ticks: true }))
   return list
 }
 // The short cut: the walk stays whole, with fewer stops inside.
 export function roomCut(slides, room) {
   let spare = slides.length - room
-  const keep = [...slides]
-  for (let i = keep.length - 1; i >= 0 && spare > 0; i -= 1) if (keep[i].shot === 'inside' && keep.filter((s) => s.shot === 'inside').length > 1) { keep.splice(i, 1); spare -= 1 }
+  const keep = [...slides]; const extra = [(x) => x.shot === 'inside' && x.spot === undefined, (x) => x.shot === 'list', (x) => x.spot !== undefined]
+  // first the plain stops, then the lists past the first, then the features buyers care about least
+  for (const kind of extra) for (let i = keep.length - 1; i >= 0 && spare > 0; i -= 1) if (kind(keep[i]) && keep.filter(kind).length > (kind === extra[2] ? 3 : kind === extra[1] ? 1 : 0) && keep.filter((x) => x.shot === 'inside').length > (keep[i].shot === 'inside' ? 1 : 0)) { keep.splice(i, 1); spare -= 1 }
   return keep
 }
 
@@ -352,6 +360,8 @@ export function fillInside(d, w, h) {
 
 const ready = new Map()
 const keyOf = (img, shot) => `${img?.currentSrc || img?.src || ''}|${shot === 'rear' ? 'rear' : 'front'}`
+const cleaned = new Map(); const srcOf = (img) => img?.currentSrc || img?.src || ''
+const cleanPhoto = (img) => cleaned.get(srcOf(img)) || img
 export const roomCar = (img, shot) => ready.get(keyOf(img, shot)) || null
 // Every outside photo of the video, lifted out once and kept for the visit.
 // One that cannot be lifted is shown as the whole photo instead.
@@ -364,9 +374,14 @@ export async function readyShowroom(slides, imgs, onStage) {
     try {
       const f = Math.min(1, 1400 / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height)); const c = canvas((img.naturalWidth || img.width) * f, (img.naturalHeight || img.height) * f); pen(c).drawImage(img, 0, 0, c.width, c.height)
       const cut = await liftProduct(c, { dark: true }); const shape = cut.w / cut.h; const big = cut.w * cut.h > c.width * c.height * 0.1 && shape > 1.02 && shape < 3.6
-      if (big) coverCut(c, cut); ready.set(k, big ? dress(cut.canvas, s.shot) : null)
+      if (big) coverCut(c, cut); ready.set(k, big ? { ...dress(cut.canvas, s.shot), at: cut.at || null } : null)
     } catch (e) { if (/did not load/.test(e?.message || '')) throw e; console.warn('[showroom]', e); ready.set(k, null) }
     await new Promise((ok) => setTimeout(ok, 0))
+  }
+  // Close-ups use the photo itself: another dealer's plate is covered there too.
+  for (const [i, s] of slides.entries()) {
+    const img = imgs[i]; if (s.type !== 'room' || OUTSIDE.includes(s.shot) || !img || Array.isArray(img) || cleaned.has(srcOf(img))) continue
+    try { const c = canvas(img.naturalWidth || img.width, img.naturalHeight || img.height); pen(c).drawImage(img, 0, 0, c.width, c.height); cleaned.set(srcOf(img), await coverPhoto(c)) } catch { cleaned.set(srcOf(img), null) }
   }
 }
 export const showroomReady = (slides, imgs) => slides.every((s, i) => s.type !== 'room' || !OUTSIDE.includes(s.shot) || !imgs[i] || ready.has(keyOf(imgs[i], s.shot)))
@@ -469,11 +484,12 @@ function table(c, list, t, fade) {
 }
 // Lines that name a fact or a feature get its icon; a plain line stays plain.
 function marked(c, s, t, fade) {
-  const list = String(s.line || '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 4).map((x) => { const name = iconFor(x) || (s.ticks ? 'check' : ''); return { name, text: name ? x.replace(/\.$/, '') : x } })
+  const list = String(s.line || '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5).map((x) => { const name = iconFor(x) || (s.ticks ? 'check' : ''); return { name, text: name ? x.replace(/\.$/, '') : x } })
   if (!list.some((x) => x.name)) return false
   let big = 74; c.save(); c.textAlign = 'left'; c.textBaseline = 'middle'; const marks = list.filter((x) => x.name)
   c.font = font(800, big); while (marks.some((x) => c.measureText(x.text).width > 800) && big > 40) { big -= 2; c.font = font(800, big) }
   const heightOf = (x) => (x.name ? 124 : 128); let y = 1752 - list.reduce((a, x) => a + heightOf(x), 0)
+  if (s.kicker) { c.save(); c.globalAlpha *= fade * part(t, 0, 0.3); c.font = font(800, 84); c.fillStyle = '#fff'; c.fillText(s.kicker, 60, y - 74); c.restore() }
   list.forEach((x, i) => {
     const at = i * 0.22; const a = part(t, at, 0.4); const h = heightOf(x); c.save(); c.globalAlpha *= fade * soft(a); const slide = (1 - out(a)) * 60
     if (x.name) { tile(c, x.name, 60, y + 12, 100, back(part(t, at, 0.45))); c.font = font(800, big); c.fillStyle = '#fff'; c.fillText(x.text, 190 + slide, y + 64) } else { let size = 104; c.font = font(800, size); while (c.measureText(x.text).width > 950 && size > 48) { size -= 2; c.font = font(800, size) } if ('letterSpacing' in c) c.letterSpacing = `${-0.03 * size}px`; c.fillStyle = '#fff'; c.fillText(x.text, 60 + slide, y + 60) }
@@ -482,7 +498,7 @@ function marked(c, s, t, fade) {
   c.restore(); return true
 }
 function words(c, s, t, fade = 1) {
-  if (fade <= 0) return
+  if (fade <= 0 || s.spot) return // a feature with a ring has its name beside it
   if (s.rows?.length && s.line === DETAILS) return table(c, s.rows, t, fade) // other words typed over it are shown instead
   if (marked(c, s, t, fade)) return
   const text = s.line || (s.rows || []).slice(0, 3).map((r) => `${r[1]}`).join('\n'); if (!text && !s.sub) return
@@ -506,6 +522,38 @@ function corner(c) { mark(c, 64, 92, 128, '#fff'); c.save(); c.font = font(800, 
 
 // ---- one scene's picture ----------------------------------------------------
 const lightsAt = (p) => [0, 1, 2, 3, 4].map((i) => { const a = 0.33 + (4 - i) * 0.05; if (p < a) return 0; return p < a + 0.05 ? 0.5 : mix(0.55, 1, soft(part(p, a + 0.05, 0.12))) })
+// Moving in on one feature: from the whole photo (or from the last feature on
+// the same photo) until it fills a good part of the screen.
+const AIM = [540, 850]
+const move = (p) => soft(part(p, 0.04, 0.3))
+const reach = (b) => clamp(Math.min(W * 0.52 / b.w, H * 0.3 / b.h), 1.1, 2.7)
+function photoView(img, spot) {
+  const base = Math.max(W / img.width, H / img.height); const w = img.width * base; const h = img.height * base
+  if (!spot) return { k: base * 1.02, x: 0.5, y: 0.5 }
+  return { k: base * reach({ w: spot.w * w, h: spot.h * h }), x: spot.x, y: spot.y }
+}
+function featureShot(c, img, s, from, p) {
+  const a = photoView(img, from); const b = photoView(img, s.spot); const q = move(p); const k = mix(a.k, b.k, q) * (1 + 0.03 * p); const w = img.width * k; const h = img.height * k
+  const put = (v, size, view, aim) => clamp(aim - v * size, view - size, 0); const aimY = mix(from ? AIM[1] : H * 0.48, s.spot ? AIM[1] : H * 0.48, q)
+  const x = put(mix(a.x, b.x, q), w, W, AIM[0]); const y = put(mix(a.y, b.y, q), h, H, aimY)
+  c.fillStyle = INK; c.fillRect(0, 0, W, H); c.drawImage(img, x, y, w, h)
+  const g = c.createLinearGradient(0, 0, 0, 380); g.addColorStop(0, 'rgba(10,11,13,.85)'); g.addColorStop(1, 'rgba(10,11,13,0)'); c.fillStyle = g; c.fillRect(0, 0, W, 380); corner(c)
+  if (s.spot) ringAt(c, s, x + s.spot.x * w, y + s.spot.y * h, s.spot.w * w, s.spot.h * h, p); else shade(c)
+}
+// The violet ring draws itself round the feature, then its name comes up beside it.
+function ringAt(c, s, x, y, w, h, p) {
+  const a = part(p, 0.26, 0.2); if (!a) return
+  const rw = clamp(w * 1.16 + 24, 130, 900); const rh = clamp(h * 1.16 + 24, 130, 900); const left = clamp(x - rw / 2, 28, W - 28 - rw); const top = clamp(y - rh / 2, 210, 1560 - rh); const r = Math.min(rw, rh) * 0.28
+  c.save(); const len = 2 * (rw + rh); const path = () => { c.beginPath(); c.roundRect(left, top, rw, rh, r) }
+  // the rest of the picture steps back a little
+  c.save(); c.globalAlpha = 0.42 * soft(a); c.fillStyle = '#07080A'; c.beginPath(); c.rect(0, 0, W, H); c.roundRect(left, top, rw, rh, r); c.fill('evenodd'); c.restore()
+  c.setLineDash([len, len]); c.lineDashOffset = len * (1 - io(a)); c.lineCap = 'round'; path(); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 13; c.stroke(); path(); c.strokeStyle = VIOLET; c.lineWidth = 8; c.stroke(); c.restore()
+  const b = part(p, 0.36, 0.14); if (!b) return
+  const text = String(s.line || '').split('\n')[0].replace(/\.$/, ''); let size = 62; c.save(); c.font = font(800, size); while (c.measureText(text).width > 800 && size > 34) { size -= 2; c.font = font(800, size) }
+  const tw = c.measureText(text).width; const bw = tw + 178; const bh = 128; const below = top + rh + 40 + bh < 1640; const by = below ? top + rh + 34 : top - 34 - bh; const bx = clamp(x - bw / 2, 40, W - 40 - bw)
+  c.globalAlpha *= soft(b); c.translate(0, (1 - out(b)) * (below ? 40 : -40)); c.fillStyle = 'rgba(14,16,19,.92)'; c.beginPath(); c.roundRect(bx, by, bw, bh, 34); c.fill(); c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 2; c.stroke()
+  tile(c, iconFor(text) || 'check', bx + 20, by + 20, 88, back(b)); c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = font(800, size); c.fillStyle = '#fff'; c.fillText(text, bx + 132, by + bh / 2 + 2); c.restore()
+}
 function inside(c, img, p) {
   c.fillStyle = INK; c.fillRect(0, 0, W, H); if (!img) return room(c, { x: 0, z: 1, h: 2.1 }, ON)
   const flat = img.width / img.height; const z = 1.02 + 0.09 * p; const k = Math.max(W / img.width, H / img.height) * z; const w = img.width * k; const h = img.height * k; const swing = flat > 1 ? 0.22 : 0.12
@@ -517,8 +565,22 @@ const fitWidth = (car) => Math.min(4.75, 3.35 * car.w / car.h)
 // p: how far into the scene, 0 to 1 (a little over while it leaves).
 function picture(c, slides, imgs, i, local, D) {
   const s = slides[i]; const img = Array.isArray(imgs[i]) ? imgs[i][0] : imgs[i]; const p = local / D
+  if (s.type === 'room' && s.spot !== undefined && img) {
+    const b4 = slides[i - 1]; const from = b4 && b4.photo === s.photo && b4.spot ? b4.spot : null; const at = OUTSIDE.includes(s.shot) ? roomCar(img, s.shot) : null
+    if (!at) { featureShot(c, cleanPhoto(img), s, from, p); return null }
+    // on the car in the room: the camera walks to where that part is in view, and up to it
+    const still = { ...s, spot: undefined }; const draw = (w) => picture(c, [still], [img], 0, w * D, D)
+    const stand = (b) => { let best = 0.6; let off = 1e9; for (const w of [0, 0.2, 0.4, 0.6, 0.8, 1]) { draw(w); const o = spotOnCar(at, b); if (o && Math.abs(o.x - 540) < off) { off = Math.abs(o.x - 540); best = w } } return best }
+    const key = (b) => `${srcOf(img)}|${s.shot}|${b.x},${b.y}`; const placeFor = (b) => { if (!stands.has(key(b))) stands.set(key(b), stand(b)); return stands.get(key(b)) }
+    if (!s.spot) { draw(p); return [540, 800] }
+    const q = move(p); const to = placeFor(s.spot); const w0 = from ? placeFor(from) : b4 && b4.photo === s.photo && b4.shot === s.shot ? 1 : to; const wide = mix(w0, to, q)
+    draw(wide); const b = spotOnCar(at, s.spot); if (!b) return [540, 800]
+    const a = from ? spotOnCar(at, from) : null; const k = mix(a ? reach(a) : 1, reach(b), q) * (1 + 0.03 * p); const X = mix(a ? a.x : 540, b.x, q); const Y = mix(a ? a.y : 850, b.y, q); const ay = AIM[1]
+    c.save(); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); const tx = clamp(AIM[0] - X * k, W - W * k, 0); const ty = clamp(ay - Y * k, H - H * k, 0); c.translate(tx, ty); c.scale(k, k); draw(wide); c.restore()
+    ringAt(c, s, tx + b.x * k, ty + b.y * k, b.w * k, b.h * k, p); return [540, 800]
+  }
   const car = s.type === 'room' && OUTSIDE.includes(s.shot) ? roomCar(img, s.shot) : null
-  if (!car) { inside(c, img, p); return null }
+  if (!car) { inside(c, img && !Array.isArray(img) ? cleanPhoto(img) : img, p); if (s.shot === 'list') { c.fillStyle = 'rgba(8,9,11,.55)'; c.fillRect(0, 0, W, H) } return null }
   let m; let L = ON; const o = { z: 8.4, w: fitWidth(car), sheen: 0.1 + p * 0.3, glow: 0.45 }
   if (s.shot === 'dark' || s.shot === 'front') {
     const second = s.shot === 'front' && i > 0 && slides[i - 1].shot === 'dark' && slides[i - 1].photo === s.photo; const g = s.shot === 'dark' ? p * 0.5 : second ? 0.5 + p * 0.5 : 0.3 + p * 0.6
@@ -530,7 +592,15 @@ function picture(c, slides, imgs, i, local, D) {
   } else { m = { h: 2.1, x: mix(-0.5, 0.35, soft(clamp(p))), z: mix(1.5, 1.05, soft(clamp(p))) }; o.red = true; o.glow = 0.3 + 0.7 * (part(local, 1, 0.1) - part(local, 1.6, 0.2) * 0.6) }
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H); room(c, m, L); const at = park(c, car, o, m, L); shade(c)
   const wx = s.shot === 'side' ? (car.right ? 0.66 : 0.34) : 0.5
-  return [clamp(at.x + at.w * wx, 200, 880), at.y + at.h * 0.23]
+  PLACE = at; return [clamp(at.x + at.w * wx, 200, 880), at.y + at.h * 0.23]
+}
+let PLACE = null
+const stands = new Map()
+// Where a feature is on the car as it stands in the room.
+function spotOnCar(car, spot) {
+  if (!car.at || !PLACE || !spot) return null
+  const u = (spot.x - car.at.x) / car.at.w; const v = (spot.y - car.at.y) / car.at.h; if (u < -0.05 || u > 1.05 || v < -0.05 || v > 1.05) return null
+  return { x: PLACE.x + u * PLACE.w, y: PLACE.y + v * PLACE.h, w: spot.w / car.at.w * PLACE.w, h: spot.h / car.at.h * PLACE.h }
 }
 function zoom(c, x, y, k, draw) { c.save(); c.translate(x, y); c.scale(k, k); c.translate(-x, -y); const r = draw(); c.restore(); return r }
 function whip(c, k, a, b) { const e = io(k) * W * 1.02; c.save(); c.translate(-e, 0); a(); c.restore(); c.save(); c.translate(W * 1.02 - e, 0); c.beginPath(); c.rect(-2, 0, W + 4, H); c.clip(); b(); c.restore() }
@@ -565,6 +635,7 @@ export function drawShowroom(c, t, slides, imgs, end, D) {
   else {
     const before = D + local; const outA = OUTSIDE.includes(a.shot) && !!roomCar(imgs[i - 1], a.shot); const outB = last || (OUTSIDE.includes(s.shot) && !!roomCar(imgs[i], s.shot))
     if (!last && a.shot === 'dark' && s.shot === 'front' && a.photo === s.photo) { now(); wait = 0.3 }
+    else if (!last && s.spot !== undefined && a.photo === s.photo && a.shot === s.shot) now()
     else if (outA && outB) { if (local < 0.6) whip(c, local / 0.6, () => pic(i - 1, before), now); else now(); wait = 0.35 }
     else if (outA) { // in through the window
       const k = part(local, 0, 0.62); if (k < 1) { c.save(); const at = pic(i - 1, before) || [540, 700]; c.restore(); zoom(c, at[0], at[1], 1 + k ** 2.6 * 7, () => pic(i - 1, before)) }

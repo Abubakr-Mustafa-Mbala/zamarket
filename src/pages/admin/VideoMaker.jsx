@@ -13,7 +13,7 @@ import { AI_VOICES, AI_TONES, aiVoiceOver } from '../../lib/aiVoice'
 import { placeVoice } from '../../lib/voiceAlign'
 import { hearTalk, editTalk, planSlides, shapeTalk, captionBites } from '../../lib/talkEdit'
 import { videoParts, sceneFrom, closingLine, voiceFor, loadPhotos, endCard, drawFrame, recordVideo, videoLength, heldTime, voiceController, setPace, pace, PACES, MOTIONS, defaultMotion, setMotion, MARKET_TOPICS, applyPhotoMatch, adCut, sceneImages, explainScenes, tourScenes, showroomScenes, showroomFit, pitchScenes, sceneSeconds, W, H } from '../../lib/listingVideo'
-import { vehicleOf, vehicleTitle } from '../../lib/vehicle'
+import { rankFeatures, vehicleOf, vehicleTitle } from '../../lib/vehicle'
 import { loadDealDishes } from '../../lib/lunchData'
 import { fromPrice, upcomingMenu } from '../../lib/lunch'
 import { startVideo, keepVideo, subscribeVideos, removeVideo, retryVideo, cancelVideo, markSeen } from '../../lib/videoJobs'
@@ -342,7 +342,7 @@ export default function VideoMaker({ affiliate = false }) {
       applyLunch(r)
     } catch (e) { setAi({ state: 'error', note: e.message }) }
   }
-  const featureList = useMemo(() => (parts && aiKind ? parts.blocks.filter((b) => b.feature).map((b) => b.label).slice(0, 12) : []), [parts, aiKind])
+  const featureList = useMemo(() => (parts && aiKind ? (roomy ? rankFeatures(vehicleOf(pick).features).map((f) => f.label).slice(0, 20) : parts.blocks.filter((b) => b.feature).map((b) => b.label).slice(0, 12)) : []), [parts, aiKind, roomy, pick])
   // Features the AI saw that you left out (it saw them; you decide).
   const [leftOut, setLeftOut] = useState(() => new Set())
   const summarise = (m) => {
@@ -354,7 +354,7 @@ export default function VideoMaker({ affiliate = false }) {
   // Spotted features the AI was sure of are in unless you take them out;
   // "maybe" ones are out unless you put them in.
   const kept = (m, off) => (m.spotted || []).filter((f) => (f.sure === 'yes' ? !off.has(f.feature) : off.has(`+${f.feature}`)))
-  const build = (m, off) => roomy ? showroomScenes(m, pick.images || [], { extra: kept(m, off), item: pick }) : touring ? tourScenes(parts.starter[0], m, pick.images || [], { extra: kept(m, off), specs: parts.starter.find((x) => x.type === 'specs'), item: pick }) : carLines(applyPhotoMatch(parts.starter, m, pick.images || [], { extra: kept(m, off), keepUnseen: kind !== 'vehicle' }))
+  const build = (m, off) => roomy ? carLines(showroomScenes(m, pick.images || [], { extra: kept(m, off), item: pick })) : touring ? tourScenes(parts.starter[0], m, pick.images || [], { extra: kept(m, off), specs: parts.starter.find((x) => x.type === 'specs'), item: pick }) : carLines(applyPhotoMatch(parts.starter, m, pick.images || [], { extra: kept(m, off), keepUnseen: kind !== 'vehicle' }))
   // A car video's spoken lines, written by the AI with excitement, one per
   // photo scene, naming exactly what that photo shows (kept for this car on
   // this phone). Until they arrive, the video's own lines are used.
@@ -362,7 +362,7 @@ export default function VideoMaker({ affiliate = false }) {
     if (kind !== 'vehicle' || !Array.isArray(list)) return list
     const want = list.filter((x) => x.feature && (Array.isArray(x.feats) || x.caption))
     if (!want.length) return list
-    const key = `zm-car-lines-${pick.id}-${want.map((x) => (x.feats || [x.line]).join('+')).join('|').length}`
+    const key = `zm-car-lines-${roomy ? 'room-' : ''}${pick.id}-${want.map((x) => (x.feats || [x.line]).join('+')).join('|').length}`
     const withLines = (lines) => (l) => l.map((x) => { const k = want.findIndex((w) => w.id === x.id); return k >= 0 && lines[k] ? { ...x, say: lines[k] } : x })
     let had = null
     try { had = JSON.parse(localStorage.getItem(key) || 'null') } catch { had = null }
@@ -1217,7 +1217,7 @@ function SceneEditor({ parts, scenes, left = [], open, setOpen, update, move, re
                       return <button key={p} type="button" className={has ? 'on' : ''} disabled={!has && (sc.photos || []).length >= 4} onClick={() => update(sc.id, { photos: has ? sc.photos.filter((u) => u !== p) : [...(sc.photos || []), p] })}><img src={p} alt="" /></button>
                     }) : (
                       <>
-                        {parts.photos.map((p) => <button key={p} type="button" className={sc.photo === p ? 'on' : ''} onClick={() => { update(sc.id, { photo: p, checked: true }); setChoosing(null) }}><img src={p} alt="" /></button>)}
+                        {parts.photos.map((p) => <button key={p} type="button" className={sc.photo === p ? 'on' : ''} onClick={() => { update(sc.id, { photo: p, checked: true, ...(sc.type === 'room' && sc.spot !== undefined && p !== sc.photo ? { spot: null, shot: 'inside' } : {}) }); setChoosing(null) }}><img src={p} alt="" /></button>)}
                         <button type="button" className={!sc.photo ? 'on none' : 'none'} onClick={() => { update(sc.id, { photo: null }); setChoosing(null) }}>None</button>
                       </>
                     )}
@@ -1241,6 +1241,7 @@ function SceneEditor({ parts, scenes, left = [], open, setOpen, update, move, re
                       <label className="vx-field"><span className="vx-field-label">Second line (price, place…)</span><input value={sc.sub || ''} maxLength={50} onChange={(e) => update(sc.id, { sub: e.target.value })} /></label>
                     </div>
                   ) : null}
+                  {sc.type === 'room' && sc.spot !== undefined && sc.photo && <SpotPick photo={sc.photo} spot={sc.spot} name={sc.line} disabled={busy} onChange={(spot) => update(sc.id, { spot })} />}
                   <label className="vx-field"><span className="vx-field-label">What you will say (shown while you record)</span><textarea rows={2} value={sc.say || ''} maxLength={300} onChange={(e) => update(sc.id, { say: e.target.value })} placeholder="Optional" /></label>
                   <button type="button" className="vx-btn outline" onClick={() => setOpen(null)}>Done</button>
                 </div>
@@ -1274,6 +1275,23 @@ function SceneEditor({ parts, scenes, left = [], open, setOpen, update, move, re
       </div>
       )}
     </section>
+  )
+}
+
+// Where the feature is in its photo: the camera moves in there and draws the
+// ring. Tap the right place to move it.
+function SpotPick({ photo, spot, name, disabled, onChange }) {
+  const tap = (e) => {
+    const r = e.currentTarget.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width; const y = (e.clientY - r.top) / r.height
+    onChange({ x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, w: spot?.w || 0.24, h: spot?.h || 0.16 })
+  }
+  const size = (k) => onChange({ ...spot, w: Math.min(0.9, Math.max(0.05, spot.w * k)), h: Math.min(0.9, Math.max(0.05, spot.h * k)) })
+  return (
+    <div className="vx-spot">
+      <span className="vx-field-label">Where is “{String(name || '').replace(/\.$/, '')}”? Tap it on the photo</span>
+      <button type="button" className="vx-spot-photo" disabled={disabled} onClick={tap} aria-label="Tap where the feature is"><img src={photo} alt="" draggable="false" />{spot && <i style={{ left: `${(spot.x - spot.w / 2) * 100}%`, top: `${(spot.y - spot.h / 2) * 100}%`, width: `${spot.w * 100}%`, height: `${spot.h * 100}%` }} />}</button>
+      {spot && <div className="btn-row"><button type="button" className="vx-btn outline" disabled={disabled} onClick={() => size(0.8)}>Smaller ring</button><button type="button" className="vx-btn outline" disabled={disabled} onClick={() => size(1.25)}>Bigger ring</button><button type="button" className="vx-btn ghost" disabled={disabled} onClick={() => onChange(null)}>No ring</button></div>}
+    </div>
   )
 }
 
