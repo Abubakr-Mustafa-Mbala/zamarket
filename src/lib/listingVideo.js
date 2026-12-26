@@ -2171,7 +2171,7 @@ export function videoParts(item, kind = 'product', link = '') {
   return { photos, blocks, starter, end: base.end, caption: base.caption, endSay: base.endSay }
 }
 
-const KEEP = ['feats', 'fgroup', 'lines', 'tiles', 'items', 'line2', 'punch', 'slot', 'ask', 'when', 'order', 'area', 'note', 'rows', 'photos', 'week', 'pkgs', 'next', 'demo', 'how', 'step', 'steps', 'fixed', 'mood', 'sfx', 'dash', 'chips', 'kind', 'ticks', 'shot', 'spot', 'ring', 'lamps']
+const KEEP = ['feats', 'fgroup', 'lines', 'tiles', 'items', 'line2', 'punch', 'slot', 'ask', 'when', 'order', 'area', 'note', 'rows', 'photos', 'week', 'pkgs', 'next', 'demo', 'how', 'step', 'steps', 'fixed', 'mood', 'sfx', 'dash', 'chips', 'kind', 'ticks', 'shot', 'spot', 'ring', 'lamps', 'whole']
 const clean = (sc) => ({ type: sc.type || '', kicker: sc.kicker || '', line: sc.line || '', sub: sc.sub || '', say: sc.say || '', ...Object.fromEntries(KEEP.filter((k) => sc[k] != null).map((k) => [k, sc[k]])) })
 
 // A new scene from a block, on a chosen photo.

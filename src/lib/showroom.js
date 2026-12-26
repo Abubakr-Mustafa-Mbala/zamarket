@@ -52,8 +52,10 @@ const listOf = (xs) => { const l = xs.map((x) => (NAMED.test(x) ? x : x.replace(
 // buyer could look past: a start button, the controls on the steering wheel.
 const PLAIN_TO_SEE = /panoramic|sun ?roof|glass roof|\broof\b|seats?\b|leather|wheels?$|\brims?\b|touch ?screen|\bscreen\b|display|infotainment|headlight|\blights?\b|\blamps?\b|tailgate|\bboot\b|canopy|bull bar|nudge|side steps|tow bar|spoiler|trim|interior|dashboard|spare (wheel|tyre)/i
 export const wantsRing = (s) => !!s?.spot && (typeof s.ring === 'boolean' ? s.ring : /steering|heated|button|control|memory|switch/i.test(s.line || '') || !PLAIN_TO_SEE.test(String(s.line || '').replace(/[.]$/, '')))
+const TOUR = ['exterior_front', 'exterior_side', 'wheel', 'close_up', 'detail', 'dashboard', 'interior_front', 'seats', 'interior_rear', 'boot', 'engine', 'exterior_rear']
+const VIEWS = { exterior_front: 'Front', exterior_side: 'Side', exterior_rear: 'Back', wheel: 'Wheels', close_up: 'Up close', detail: 'Up close', interior_front: 'Inside', dashboard: 'Dashboard', seats: 'Seats', interior_rear: 'Back seats', boot: 'Boot', engine: 'Engine' }
 const SEEN_AT = { exterior_front: 'front', exterior_side: 'side', exterior_rear: 'rear' }
-export function roomScenes({ v, title, price, images, match, extra = [], listed = [], weight = () => 2.5, tour = false, id, most = tour ? 6 : 7 }) {
+export function roomScenes({ v, title, price, images, match, extra = [], listed = [], weight = () => 2.5, tour = false, id, most = 7 }) {
   const pics = (images || []).filter(Boolean)
   const kinds = new Map((match?.photos || []).map((x) => [x.index, x.kind]))
   const of = (k) => pics.map((_, i) => i).filter((i) => kinds.get(i) === k)
@@ -63,7 +65,10 @@ export function roomScenes({ v, title, price, images, match, extra = [], listed 
   const where = v?.location ? `Virtual showroom. The car is in ${v.location}.` : 'Virtual showroom.'
   const scene = (shot, photo, lines, say = '', more = {}) => ({ id: id(), type: 'room', shot, kicker: '', line: (Array.isArray(lines) ? lines : [lines]).filter(Boolean).join('\n'), sub: '', say, photo: pics[photo] || null, ...more })
   const lamps = match?.lamps?.length && match.cover === cover ? { lamps: match.lamps } : {}
-  const same = (a, b) => { const [x, y] = [a.toLowerCase(), b.toLowerCase()]; return x.includes(y) || y.includes(x) }
+  // One thing under two names is said once: "Sunroof" and "Panoramic sunroof", "Push start" and "Push-button start".
+  const plain = (x) => x.toLowerCase().replace(/push[- ](button[- ])?start|start[- /]stop button/, 'push start').replace(/panoramic (glass )?(sun ?)?roof|glass roof|sun ?roof/, 'glass roof').replace(/^(front and rear|front|rear) (?=parking)/, '')
+  const same = (a, b) => { const [x, y] = [plain(a), plain(b)]; return x.includes(y) || y.includes(x) }
+  listed = listed.reduce((l, f) => { const i = l.findIndex((x) => same(x, f)); if (i < 0) return [...l, f]; return f.length > l[i].length ? l.map((x, n) => (n === i ? f : x)) : l }, [])
 
   // Every feature a photo really shows, once, the ones buyers care about most first.
   const seen = []
@@ -74,17 +79,26 @@ export function roomScenes({ v, title, price, images, match, extra = [], listed 
   const outside = walk(best.filter((f) => SEEN_AT[kinds.get(f.photo)])); const within = walk(best.filter((f) => !SEEN_AT[kinds.get(f.photo)]))
   let first = true; const close = (f) => { const shot = SEEN_AT[kinds.get(f.photo)] || 'inside'; const inside = shot === 'inside' && /interior|dashboard|seats/.test(kinds.get(f.photo) || ''); const say = `${inside && first ? 'Inside: ' : ''}${inside && first ? listOf([f.feature]) : f.feature}`; if (inside) first = false; return scene(shot, f.photo, stop(f.feature), stop(say), { ticks: true, spot: f.spot || null, feature: true, checked: true, feats: [f.feature] }) }
 
-  // The tour: the pictures do the talking. The car and its mileage, the key
-  // features by name only, other views without a word, then the price.
+  // The tour: every photo, whole, in the order a buyer walks round the car, with
+  // the details, the features each photo shows read out, and the rest in a list.
   if (tour) {
-    const usedPics = new Set(best.map((f) => f.photo)); const quiet = INSIDE.map((k) => of(k).find((i) => !usedPics.has(i))).filter((i) => i !== undefined).slice(0, Math.max(2, 8 - usedPics.size))
-    const named = (f) => ({ ...close(f), say: stop(f.feature), feature: false })
-    const view = (shot, i) => scene(shot, i, '', '')
+    const featsOn = (i) => seen.filter((f) => f.photo === i).map((f) => ({ ...f, rank: weight(f.feature) })).sort((a, b) => a.rank - b.rank)
+    const order = TOUR.flatMap((k) => (k === 'exterior_rear' ? [] : of(k))).concat(pics.map((_, i) => i).filter((i) => !TOUR.includes(kinds.get(i)) && kinds.get(i) !== 'document')).filter((i) => i !== cover)
+    const backs = of('exterior_rear'); const told = []; let inRoom = 0
+    const stops = (match ? [...order, ...backs.slice(1)] : pics.map((_, i) => i).filter((i) => i !== cover)).slice(0, 14).flatMap((i) => {
+      const on = featsOn(i); const small = on.filter((f) => wantsRing({ line: f.feature, spot: f.spot })).slice(0, 2); const big = on.filter((f) => !small.includes(f)).slice(0, 2)
+      told.push(...small, ...big); const k = kinds.get(i); const names = big.map((f) => f.feature); const room = !!SEEN_AT[k] && (inRoom += 1) <= 4
+      const whole = scene(room ? SEEN_AT[k] : 'photo', i, names.map(stop), names.length ? stop(listOf(names).replace(/^./, (c) => c.toUpperCase())) : '', { ticks: true, ...(room ? { whole: true } : { kicker: VIEWS[k] || '' }) })
+      return [whole, ...small.map((f) => scene(room ? SEEN_AT[k] : 'inside', i, stop(f.feature), stop(f.feature), { ticks: true, spot: f.spot }))]
+    })
+    const rest = listed.filter((f) => !/[()]/.test(f) && !told.some((x) => same(x.feature, f)) && !(backs.length && featsOn(backs[0]).some((x) => same(x.feature, f)))).slice(0, 15); const per = Math.ceil(rest.length / Math.ceil(rest.length / 5) || 1); const lists = []
+    for (let n = 0; n < rest.length; n += per) { const five = rest.slice(n, n + per); lists.push(scene('list', of('dashboard')[0] ?? order.at(-1) ?? cover, five.map(stop), `${n ? 'And' : 'It also has'} ${listOf(five)}.`, { ticks: true, kicker: 'Also has' })) }
+    const lastLines = [...(backs.length ? featsOn(backs[0]).slice(0, 1).map((f) => stop(f.feature)) : []), facts.papers, price ? stop(price) : ''].filter(Boolean)
     return [
       scene('dark', cover, [name, facts.km && stop(facts.km)], stop([stop(title).slice(0, -1), facts.km.replace(' km', ' kilometres')].filter(Boolean).join('. ')), { note: where, ...lamps }),
-      ...(side !== undefined && !outside.some((f) => f.photo === side) ? [view('side', side)] : []), ...outside.filter((f) => f.photo !== rear).map(named),
-      ...within.map(named).flatMap((x, n) => (quiet[n] !== undefined ? [x, view('inside', quiet[n])] : [x])), ...quiet.slice(within.length).map((i) => view('inside', i)),
-      ...outside.filter((f) => f.photo === rear).map(named), ...(rear !== undefined ? [scene('rear', rear, price ? stop(price) : '', price ? `${price.replace(/^K\s?/, '')} kwacha.` : '', { ticks: true })] : []),
+      ...(facts.rows.length ? [scene('front', cover, DETAILS, facts.say, { rows: facts.rows, ...lamps })] : []),
+      ...stops, ...lists,
+      ...(backs.length ? [scene('rear', backs[0], lastLines, [...lastLines.slice(0, -1), price ? `${price.replace(/^K\s?/, '')} kwacha.` : lastLines.at(-1) || ''].join(' '), { ticks: true })] : []),
     ]
   }
 
@@ -112,9 +126,9 @@ export function roomScenes({ v, title, price, images, match, extra = [], listed 
 // The short cut: the walk stays whole, with fewer stops inside.
 export function roomCut(slides, room) {
   let spare = slides.length - room
-  const keep = [...slides]; const extra = [(x) => x.shot === 'inside' && x.spot === undefined, (x) => x.shot === 'list', (x) => x.spot !== undefined]
+  const keep = [...slides]; const extra = [(x) => x.shot === 'photo' && !x.line, (x) => (x.shot === 'inside' && x.spot === undefined) || x.shot === 'photo', (x) => x.shot === 'list', (x) => x.spot !== undefined]
   // first the plain stops, then the lists past the first, then the features buyers care about least
-  for (const kind of extra) for (let i = keep.length - 1; i >= 0 && spare > 0; i -= 1) if (kind(keep[i]) && keep.filter(kind).length > (kind === extra[2] ? 3 : kind === extra[1] ? 1 : 0) && keep.filter((x) => x.shot === 'inside').length > (keep[i].shot === 'inside' ? 1 : 0)) { keep.splice(i, 1); spare -= 1 }
+  for (const kind of extra) for (let i = keep.length - 1; i >= 0 && spare > 0; i -= 1) if (kind(keep[i]) && keep.filter(kind).length > (kind === extra[3] ? 3 : kind === extra[2] ? 1 : 0) && keep.filter((x) => /inside|photo/.test(x.shot)).length > (/inside|photo/.test(keep[i].shot) ? 1 : 0)) { keep.splice(i, 1); spare -= 1 }
   return keep
 }
 
@@ -508,12 +522,12 @@ function marked(c, s, t, fade) {
   const list = String(s.line || '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5).map((x) => { const name = iconFor(x) || (s.ticks ? 'check' : ''); return { name, text: name ? x.replace(/\.$/, '') : x } })
   if (!list.some((x) => x.name)) return false
   let big = 74; c.save(); c.textAlign = 'left'; c.textBaseline = 'middle'; const marks = list.filter((x) => x.name)
-  c.font = font(800, big); while (marks.some((x) => c.measureText(x.text).width > 800) && big > 40) { big -= 2; c.font = font(800, big) }
+  c.font = font(800, big); while (marks.some((x) => c.measureText(x.text).width > 800) && big > 62) { big -= 2; c.font = font(800, big) }
   const heightOf = (x) => (x.name ? 124 : 128); let y = 1752 - list.reduce((a, x) => a + heightOf(x), 0)
-  if (s.kicker) { c.save(); c.globalAlpha *= fade * part(t, 0, 0.3); c.font = font(800, 84); c.fillStyle = '#fff'; c.fillText(s.kicker, 60, y - 74); c.restore() }
+  if (s.kicker && s.shot !== 'photo') { c.save(); c.globalAlpha *= fade * part(t, 0, 0.3); c.font = font(800, 84); c.fillStyle = '#fff'; c.fillText(s.kicker, 60, y - 74); c.restore() }
   list.forEach((x, i) => {
     const at = i * 0.22; const a = part(t, at, 0.4); const h = heightOf(x); c.save(); c.globalAlpha *= fade * soft(a); const slide = (1 - out(a)) * 60
-    if (x.name) { tile(c, x.name, 60, y + 12, 100, back(part(t, at, 0.45))); c.font = font(800, big); c.fillStyle = '#fff'; c.fillText(x.text, 190 + slide, y + 64) } else { let size = 104; c.font = font(800, size); while (c.measureText(x.text).width > 950 && size > 48) { size -= 2; c.font = font(800, size) } if ('letterSpacing' in c) c.letterSpacing = `${-0.03 * size}px`; c.fillStyle = '#fff'; c.fillText(x.text, 60 + slide, y + 60) }
+    if (x.name) { tile(c, x.name, 60, y + 12, 100, back(part(t, at, 0.45))); let own = big; c.font = font(800, own); while (c.measureText(x.text).width > 830 && own > 34) { own -= 2; c.font = font(800, own) } c.fillStyle = '#fff'; c.fillText(x.text, 190 + slide, y + 64) } else { let size = 104; c.font = font(800, size); while (c.measureText(x.text).width > 950 && size > 48) { size -= 2; c.font = font(800, size) } if ('letterSpacing' in c) c.letterSpacing = `${-0.03 * size}px`; c.fillStyle = '#fff'; c.fillText(x.text, 60 + slide, y + 60) }
     c.restore(); y += h
   })
   c.restore(); return true
@@ -528,7 +542,7 @@ function words(c, s, t, fade = 1) {
   const own = String(text).split('\n').filter((x) => x.trim()).length
   while (size > 60 && ((own > 1 && L.length > own && size > 88) || L.length > 3 || (L.length > 2 && size > 104) || L.some((l) => c.measureText(l).width * 0.95 > 955))) { size -= 4; L = rows(c, text, size, 800, 1000) }
   L = L.slice(0, 4); const lead = size * 1.08; let y = 1690 - (L.length - 1) * lead - (s.sub ? 40 : 0)
-  if (s.kicker) { c.font = font(700, 40); c.fillStyle = 'rgba(255,255,255,.8)'; c.globalAlpha = fade * part(t, 0, 0.3); c.fillText(s.kicker, 66, y - size * 0.98); c.globalAlpha = fade }
+  if (s.kicker && s.shot !== 'photo') { c.font = font(700, 40); c.fillStyle = 'rgba(255,255,255,.8)'; c.globalAlpha = fade * part(t, 0, 0.3); c.fillText(s.kicker, 66, y - size * 0.98); c.globalAlpha = fade }
   let n = 0
   for (const l of L) {
     c.save(); c.beginPath(); c.rect(0, y - size * 0.86, W, size * 1.16); c.clip(); c.font = font(800, size); if ('letterSpacing' in c) c.letterSpacing = `${-0.04 * size}px`
@@ -575,6 +589,15 @@ function ringAt(c, s, x, y, w, h, p) {
   c.globalAlpha *= soft(b); c.translate(0, (1 - out(b)) * (below ? 40 : -40)); c.fillStyle = 'rgba(14,16,19,.92)'; c.beginPath(); c.roundRect(bx, by, bw, bh, 34); c.fill(); c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 2; c.stroke()
   tile(c, iconFor(text) || 'check', bx + 20, by + 20, 88, back(b)); c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = font(800, size); c.fillStyle = '#fff'; c.fillText(text, bx + 132, by + bh / 2 + 2); c.restore()
 }
+// A whole photo, nothing cut off, hung in the showroom like a picture on a wall.
+function framed(c, img, s, p) {
+  room(c, { x: mix(0.12, -0.12, p), z: 1.2, h: 2.1 }, ON); c.fillStyle = 'rgba(6,7,9,.6)'; c.fillRect(0, 0, W, H); if (!img) return
+  const words = !!s.line; const top = 220; const bottom = words ? 1470 : 1640; const k = Math.min(1000 / img.width, (bottom - top) / img.height) * (1 + 0.025 * soft(p)); const w = img.width * k; const h = img.height * k; const x = (W - w) / 2; const y = top + (bottom - top - h) / 2
+  c.save(); c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 60; c.shadowOffsetY = 24; c.fillStyle = '#0B0D10'; c.beginPath(); c.roundRect(x, y, w, h, 26); c.fill(); c.restore()
+  c.save(); c.imageSmoothingQuality = 'high'; c.beginPath(); c.roundRect(x, y, w, h, 26); c.clip(); c.drawImage(img, x, y, w, h); c.restore(); c.strokeStyle = 'rgba(255,255,255,.24)'; c.lineWidth = 3; c.beginPath(); c.roundRect(x, y, w, h, 26); c.stroke()
+  if (s.kicker) { c.save(); c.font = font(700, 38); c.textAlign = 'left'; c.textBaseline = 'middle'; const tw = c.measureText(s.kicker).width; c.fillStyle = 'rgba(14,16,19,.86)'; c.beginPath(); c.roundRect(x + 24, y + 24, tw + 52, 72, 24); c.fill(); c.fillStyle = '#fff'; c.fillText(s.kicker, x + 50, y + 62); c.restore() }
+  corner(c)
+}
 function inside(c, img, p) {
   c.fillStyle = INK; c.fillRect(0, 0, W, H); if (!img) return room(c, { x: 0, z: 1, h: 2.1 }, ON)
   const flat = img.width / img.height; const z = 1.02 + 0.09 * p; const k = Math.max(W / img.width, H / img.height) * z; const w = img.width * k; const h = img.height * k; const swing = flat > 1 ? 0.22 : 0.12
@@ -602,6 +625,7 @@ function picture(c, slides, imgs, i, local, D) {
     return [540, 800]
   }
   const car = s.type === 'room' && OUTSIDE.includes(s.shot) ? roomCar(img, s.shot) : null
+  if (s.shot === 'photo') { framed(c, img && !Array.isArray(img) ? cleanPhoto(img) : img, s, clamp(p)); return null }
   if (!car) { inside(c, img && !Array.isArray(img) ? cleanPhoto(img) : img, p); if (s.shot === 'list') { c.fillStyle = 'rgba(8,9,11,.55)'; c.fillRect(0, 0, W, H) } return null }
   let m; let L = ON; const o = { z: 8.4, w: fitWidth(car), sheen: 0.1 + p * 0.3, glow: 0.45 }
   if (s.shot === 'dark' || s.shot === 'front') {
@@ -614,6 +638,7 @@ function picture(c, slides, imgs, i, local, D) {
   } else { m = { h: 2.1, x: mix(-0.5, 0.35, soft(clamp(p))), z: mix(1.5, 1.05, soft(clamp(p))) }; o.red = true; o.glow = 0.3 + 0.7 * (part(local, 1, 0.1) - part(local, 1.6, 0.2) * 0.6) }
   // headlights that were off in the photo are switched on in the room, where the check found them
   if (!car.lights && s.lamps && car.at && (s.shot === 'dark' || s.shot === 'front')) { o.lamps = { spots: s.lamps.map((b) => [(b.x - car.at.x) / car.at.w, (b.y - car.at.y) / car.at.h, 0.035]).filter(([u, v]) => u > 0 && u < 1 && v > 0 && v < 1) }; if (!o.lamps.spots.length) delete o.lamps; else if (s.shot === 'front') o.glow = 0.28 }
+  if (s.whole) { m = { h: 2, x: mix(0.1, -0.1, soft(clamp(p))), z: 1.2 + 0.15 * p }; o.w = Math.min(fitWidth(car) * 1.12, 965 * (o.z - 1.35) / FOCAL) }
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H); room(c, m, L); const at = park(c, car, o, m, L); shade(c)
   const wx = s.shot === 'side' ? (car.right ? 0.66 : 0.34) : 0.5
   PLACE = at; return [clamp(at.x + at.w * wx, 200, 880), at.y + at.h * 0.23]

@@ -76,10 +76,12 @@ test('the ring is only for what a buyer could miss', () => {
   for (const f of ['Panoramic sunroof.', 'Panoramic roof.', 'Leather seats.', 'Alloy wheels.', 'Touchscreen.', 'LED headlights.', 'Power tailgate.']) assert.ok(!ring(f), f)
   assert.ok(ring('Leather seats.', { ring: true })); assert.ok(!ring('Push start.', { ring: false })); assert.ok(!wantsRing({ line: 'Push start.' }))
 })
-test('the showroom tour is pictures: no table, no lists, few words', () => {
-  const s = roomScenes({ v, title: '2017 Land Rover', price: 'K550,000', images, match, listed: ['Sunroof', 'Airbags', 'Tow bar'], tour: true, id })
-  assert.deepEqual(s.map((x) => x.shot), ['dark', 'side', 'inside', 'inside', 'inside', 'rear']); assert.ok(!s.some((x) => x.rows || x.shot === 'list' || /also|Inside:/i.test(x.say)))
-  assert.equal(s[0].say, '2017 Land Rover. 109,800 kilometres.'); assert.equal(s[2].line, 'Navigation.'); assert.equal(s[3].line, ''); assert.equal(s.at(-1).say, '550,000 kwacha.')
+test('the showroom tour shows every photo, whole, in walking order, with everything a buyer asks', () => {
+  const spot = { x: 0.5, y: 0.5, w: 0.05, h: 0.05 }; const m = { ...match, features: [{ feature: 'Navigation', photo: 3, sure: 'yes' }, { feature: 'Push start', photo: 3, sure: 'yes', spot }] }
+  const s = roomScenes({ v, title: '2017 Land Rover', price: 'K550,000', images, match: m, listed: ['Navigation', 'Sunroof', 'Airbags', 'Tow bar'], tour: true, id })
+  assert.deepEqual(s.map((x) => x.shot), ['dark', 'front', 'side', 'photo', 'inside', 'photo', 'photo', 'list', 'rear']); assert.deepEqual([...new Set(s.map((x) => x.photo))].sort(), [...images].sort(), 'no photo is left out')
+  assert.equal(s[0].say, '2017 Land Rover. 109,800 kilometres.'); assert.equal(s[1].rows[0][1], '109,800 km'); assert.equal(s[3].line, 'Navigation.'); assert.equal(s[3].kicker, 'Dashboard'); assert.deepEqual(s[4].spot, spot)
+  assert.equal(s[7].line, 'Sunroof.\nAirbags.\nTow bar.'); assert.equal(s.at(-1).say, 'Zambian registered. 550,000 kwacha.'); assert.equal(roomCut(s, 6).length, 6)
 })
 test('the photo check says where the headlights are, and only the opening uses them', async () => {
   const { safePhotoMatch } = await import('../netlify/functions/ai-assist.js'); const box = { left: 100, top: 400, right: 250, bottom: 480 }
