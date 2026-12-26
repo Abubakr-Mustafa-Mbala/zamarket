@@ -82,9 +82,9 @@ function Car({ p, onBack, onChanged }) {
       <h2>{title(p)}</h2>
       {rest.length > 0 && scan !== 'done' && (
         <div><button type="button" className="vx-btn primary big" disabled={!!working || !!busy} onClick={check}>{working ? `Checking photo ${scan.n} of ${scan.of}…` : `Check ${rest.length} photo${rest.length === 1 ? '' : 's'}`}</button>
-          <small className="vx-muted">It takes a few seconds for each photo. Keep this page open.</small></div>
+          <small className="vx-muted">A photo with a dealer’s plate takes a few seconds. Keep this page open.</small></div>
       )}
-      {scan === 'done' && !found.length && <p>Nothing more was found. Look through the photos below, and tap one to cover something yourself.</p>}
+      {scan === 'done' && !found.length && <p>No dealer’s plate was found. Look through the photos below, and tap one to cover something yourself.</p>}
       {missed > 0 && <p role="alert">{missed} photo{missed === 1 ? '' : 's'} did not load. <button type="button" className="vx-btn outline" onClick={() => setScan(null)}>Check again</button></p>}
 
       {found.map((src) => (

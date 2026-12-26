@@ -121,11 +121,15 @@ function platePaint(x, cx, cy, pw, ph) {
 }
 // A dealer's yellow plate sends buyers past ZaMarket: it is covered, as car
 // yards do, with a plain ZaMarket plate at the same angle.
-function coverPlate(c) {
-  const k = Math.min(1, 420 / c.width); const w = Math.round(c.width * k); const h = Math.round(c.height * k)
+function findPlate(c, wide = 420, least = 0.0012) {
+  const k = Math.min(1, wide / c.width); const w = Math.round(c.width * k); const h = Math.round(c.height * k)
   const s = canvas(w, h); pen(s).drawImage(c, 0, 0, w, h); const d = pen(s).getImageData(0, 0, w, h).data
   const on = new Uint8Array(w * h); for (let p = 0; p < on.length; p += 1) { const r = d[p * 4]; const g = d[p * 4 + 1]; const b = d[p * 4 + 2]; on[p] = d[p * 4 + 3] > 200 && r > 118 && g > 84 && b < g * 0.5 && r - g < 84 && r > g ? 1 : 0 }
-  const best = blobs(on, w, h, w * h * 0.0012).filter((b) => { const bw = b.x1 - b.x0 + 1; const bh = b.y1 - b.y0 + 1; return bw / bh > 0.75 && bw / bh < 5.5 && b.n / (bw * bh) > 0.32 && bw < w * 0.45 }).sort((a, b) => b.n - a.n)[0]
+  const best = blobs(on, w, h, Math.max(12, w * h * least)).filter((b) => { const bw = b.x1 - b.x0 + 1; const bh = b.y1 - b.y0 + 1; return bw / bh > 0.7 && bw / bh < 5.8 && b.n / (bw * bh) > 0.3 && bw < w * 0.45 }).sort((a, b) => b.n - a.n)[0]
+  return { best, k, w }
+}
+function coverPlate(c) {
+  const { best, k, w } = findPlate(c)
   if (!best) return false
   let mx = 0; let my = 0; for (const p of best.px) { mx += p % w; my += Math.floor(p / w) } mx /= best.n; my /= best.n
   // its slope: how the middle of each column of the plate climbs, left to right
@@ -222,10 +226,13 @@ function dress(c, shot) {
 
 // Another dealer's plate or phone number, covered on a car lifted out of its
 // photo. True when something was covered.
-export function coverDealer(c, rear = true) { const plate = coverPlate(c); const sign = rear && wipeSign(c); return plate || sign }
+// The writing on the glass is only wiped on a car that also wears a dealer's
+// plate: without one, bright spots inside a car could be taken for letters.
+export function coverDealer(c) { if (!coverPlate(c)) return false; wipeSign(c); return true }
 // The same on a whole photo. Only the covered spots are painted: every other
 // part of the photo stays exactly as it was taken.
 export async function coverPhoto(photo, onStage) {
+  if (!findPlate(photo, 640, 0.0002).best) return null // no yellow plate anywhere: nothing to look for
   const cut = await liftProduct(photo, { dark: true, onStage }); if (!cut.at) return null
   const c = cut.canvas; const w = c.width; const h = c.height; const was = pen(c).getImageData(0, 0, w, h).data
   if (!coverDealer(c)) return null
