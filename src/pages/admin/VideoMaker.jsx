@@ -18,6 +18,7 @@ import { loadDealDishes } from '../../lib/lunchData'
 import { fromPrice, upcomingMenu } from '../../lib/lunch'
 import { startVideo, keepVideo, subscribeVideos, removeVideo, retryVideo, cancelVideo, markSeen } from '../../lib/videoJobs'
 import { fastEncoder } from '../../lib/fastEncoder'
+import { wantsRing } from '../../lib/showroom'
 import { matchPhotos, cachedMatch } from '../../lib/photoMatch'
 import { readyShowroom } from '../../lib/showroom'
 import { askAssist } from '../../lib/aiAssist'
@@ -224,8 +225,10 @@ export default function VideoMaker({ affiliate = false }) {
   // "Photo tour" (cars): every photo, whole, with short labels; no explaining.
   const touring = style === 'tour' && kind === 'vehicle'
   // "Showroom" (cars): the car in a drawn showroom; you walk round it and get in.
-  const roomy = style === 'room' && kind === 'vehicle'
-  const shownStyle = (style === 'tour' || style === 'room') && kind !== 'vehicle' ? 'ad' : style
+  // The showroom, and its tour: mostly pictures, only the key features named.
+  const roomTour = style === 'roomtour' && kind === 'vehicle'
+  const roomy = (style === 'room' || roomTour) && kind === 'vehicle'
+  const shownStyle = (style === 'tour' || style === 'room' || style === 'roomtour') && kind !== 'vehicle' ? 'ad' : style
   // The walk reads best at 3 seconds a scene; its pace is kept on its own.
   const paceKey = roomy ? 'zm-video-pace-room' : 'zm-video-pace'
   useEffect(() => { try { setSecs(Number(localStorage.getItem(paceKey)) || (roomy ? 3 : 4)) } catch { setSecs(roomy ? 3 : 4) } }, [paceKey, roomy])
@@ -272,7 +275,7 @@ export default function VideoMaker({ affiliate = false }) {
     let h = 0; for (let i = 0; i < t.length; i += 1) h = (h * 31 + t.charCodeAt(i)) | 0
     return `-s${(h >>> 0).toString(36)}`
   }, [kind, parts])
-  const draftKey = pick ? `zm-video-v10-${kind}-${pick.id}${scriptMark}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}${cookPhoto ? '-p' : ''}${praise ? '-a' : ''}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : touring ? '-tour' : roomy ? '-room' : ''}` : ''
+  const draftKey = pick ? `zm-video-v10-${kind}-${pick.id}${scriptMark}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}${cookPhoto ? '-p' : ''}${praise ? '-a' : ''}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : touring ? '-tour' : roomTour ? '-roomtour' : roomy ? '-room' : ''}` : ''
   const [editing, setEditing] = useState(false)
   const [motion, setMotionState] = useState(() => defaultMotion(kind))
   // The full video, or the ~30-second ad cut of it.
@@ -354,7 +357,7 @@ export default function VideoMaker({ affiliate = false }) {
   // Spotted features the AI was sure of are in unless you take them out;
   // "maybe" ones are out unless you put them in.
   const kept = (m, off) => (m.spotted || []).filter((f) => (f.sure === 'yes' ? !off.has(f.feature) : off.has(`+${f.feature}`)))
-  const build = (m, off) => roomy ? carLines(showroomScenes(m, pick.images || [], { extra: kept(m, off), item: pick })) : touring ? tourScenes(parts.starter[0], m, pick.images || [], { extra: kept(m, off), specs: parts.starter.find((x) => x.type === 'specs'), item: pick }) : carLines(applyPhotoMatch(parts.starter, m, pick.images || [], { extra: kept(m, off), keepUnseen: kind !== 'vehicle' }))
+  const build = (m, off) => roomTour ? showroomScenes(m, pick.images || [], { extra: kept(m, off), item: pick, tour: true }) : roomy ? carLines(showroomScenes(m, pick.images || [], { extra: kept(m, off), item: pick })) : touring ? tourScenes(parts.starter[0], m, pick.images || [], { extra: kept(m, off), specs: parts.starter.find((x) => x.type === 'specs'), item: pick }) : carLines(applyPhotoMatch(parts.starter, m, pick.images || [], { extra: kept(m, off), keepUnseen: kind !== 'vehicle' }))
   // A car video's spoken lines, written by the AI with excitement, one per
   // photo scene, naming exactly what that photo shows (kept for this car on
   // this phone). Until they arrive, the video's own lines are used.
@@ -448,14 +451,14 @@ export default function VideoMaker({ affiliate = false }) {
     let saved = null
     try { saved = JSON.parse(localStorage.getItem(draftKey) || 'null') } catch { saved = null }
     const hasDraft = Array.isArray(saved) && saved.length
-    setScenes(hasDraft ? saved : explaining ? explainScenes(subject, kind) : roomy ? showroomScenes(null, pick.images || [], { item: pick }) : touring ? tourScenes(parts.starter[0], null, pick.images || [], { specs: parts.starter.find((x) => x.type === 'specs'), item: pick }) : parts.starter)
+    setScenes(hasDraft ? saved : explaining ? explainScenes(subject, kind) : roomy ? showroomScenes(null, pick.images || [], { item: pick, tour: roomTour }) : touring ? tourScenes(parts.starter[0], null, pick.images || [], { specs: parts.starter.find((x) => x.type === 'specs'), item: pick }) : parts.starter)
     touched.current = !!hasDraft
     setAi({ state: 'idle' }); setAiCaption('')
     if (!hasDraft && aiKind) runAi(false)
     setOpen(null); setEditing(false)
     endCard(roomy ? { ...parts, end: { ...parts.end, cta: 'Ask about this car' } } : parts, link).then(setEnd)
     loadPhotos(parts.photos, cache.current).then(() => setLoaded((n) => n + 1))
-  }, [parts, explaining, pitching, touring, roomy])
+  }, [parts, explaining, pitching, touring, roomy, roomTour])
   // Kept only once you have changed something: an untouched video is simply
   // rebuilt (and photo-checked) next time.
   useEffect(() => { if (draftKey && scenes.length && touched.current) { try { localStorage.setItem(draftKey, JSON.stringify(scenes)) } catch { /* full */ } } }, [scenes, draftKey])
@@ -801,10 +804,10 @@ export default function VideoMaker({ affiliate = false }) {
             {(kind === 'product' || kind === 'vehicle') && (
               <div className="vx-pace">
                 <span>Kind of video</span>
-                <div className="vx-tabs">{[['pitch', 'Sell it (AI)'], ['ad', kind === 'vehicle' ? 'Features explained' : 'Listing words'], ...(kind === 'vehicle' ? [['room', 'Showroom'], ['tour', 'Photo tour']] : []), ['explain', 'Explain it']].map(([v, l]) => <button key={v} type="button" disabled={!!busy} className={shownStyle === v ? 'on' : ''} onClick={() => chooseStyle(v)}>{l}</button>)}</div>
+                <div className="vx-tabs">{[['pitch', 'Sell it (AI)'], ['ad', kind === 'vehicle' ? 'Features explained' : 'Listing words'], ...(kind === 'vehicle' ? [['room', 'Showroom'], ['roomtour', 'Showroom tour'], ['tour', 'Photo tour']] : []), ['explain', 'Explain it']].map(([v, l]) => <button key={v} type="button" disabled={!!busy} className={shownStyle === v ? 'on' : ''} onClick={() => chooseStyle(v)}>{l}</button>)}</div>
                 {roomy && roomStage && <p className="vx-ai-note" role="status">{roomStage}</p>}
                 {lacking.length > 0 && <p className="vx-ai-note">No photo of the {lacking.join(' or the ')} was found for this car. The showroom works best with the front, the side and the back; without them, choose Photo tour.</p>}
-                <small className="vx-muted">{roomy ? 'A visit to a showroom: the car waits in the dark, the lights come on, you walk round it, get in, and come out at the back. Then the price and the link. The room is drawn and the last screen says so; the car is always the real photos, with other dealers’ yellow plates covered.' : touring ? 'Shows the car: every photo, whole and uncropped, walking round it (front, side, back, wheels, then inside), with a short label of what to notice. No explaining, just showing. Then the price.' : pitching ? 'The AI writes a persuasive advert from the real facts: the hook, what each feature means for the buyer, the numbers that matter, then the real price and how to see it. Nothing invented: no fake discounts, deadlines or claims about its condition.' : explaining ? (kind === 'vehicle' ? 'Teaches first: is this kind of car right for you, what it suits, what to check before buying any used car. Then where to see this one.' : 'Teaches first: what it is, who it’s for, how to use it, what to check. Then where to get it. People save and share these, and that brings followers.') : kind === 'vehicle' ? 'Each feature on the photo that shows it, with a line about what it means for the driver. Then the price.' : 'Shows the item and its best points, with the price. For selling.'}</small>
+                <small className="vx-muted">{roomTour ? 'The showroom with little talk: the lights come on, then the pictures, with only the key features named, and the price. No details table and no long lists.' : roomy ? 'A visit to a showroom: the car waits in the dark, the lights come on, you walk round it, get in, and come out at the back. Then the price and the link. The room is drawn and the last screen says so; the car is always the real photos, with other dealers’ yellow plates covered.' : touring ? 'Shows the car: every photo, whole and uncropped, walking round it (front, side, back, wheels, then inside), with a short label of what to notice. No explaining, just showing. Then the price.' : pitching ? 'The AI writes a persuasive advert from the real facts: the hook, what each feature means for the buyer, the numbers that matter, then the real price and how to see it. Nothing invented: no fake discounts, deadlines or claims about its condition.' : explaining ? (kind === 'vehicle' ? 'Teaches first: is this kind of car right for you, what it suits, what to check before buying any used car. Then where to see this one.' : 'Teaches first: what it is, who it’s for, how to use it, what to check. Then where to get it. People save and share these, and that brings followers.') : kind === 'vehicle' ? 'Each feature on the photo that shows it, with a line about what it means for the driver. Then the price.' : 'Shows the item and its best points, with the price. For selling.'}</small>
               </div>
             )}
             {kind === 'lunch' && (
@@ -1241,7 +1244,7 @@ function SceneEditor({ parts, scenes, left = [], open, setOpen, update, move, re
                       <label className="vx-field"><span className="vx-field-label">Second line (price, place…)</span><input value={sc.sub || ''} maxLength={50} onChange={(e) => update(sc.id, { sub: e.target.value })} /></label>
                     </div>
                   ) : null}
-                  {sc.type === 'room' && sc.spot !== undefined && sc.photo && <SpotPick photo={sc.photo} spot={sc.spot} name={sc.line} disabled={busy} onChange={(spot) => update(sc.id, { spot })} />}
+                  {sc.type === 'room' && sc.spot !== undefined && sc.photo && <SpotPick photo={sc.photo} spot={sc.spot} name={sc.line} ring={wantsRing(sc)} disabled={busy} onChange={(spot) => update(sc.id, { spot, ring: true })} onRing={(ring) => update(sc.id, { ring })} />}
                   <label className="vx-field"><span className="vx-field-label">What you will say (shown while you record)</span><textarea rows={2} value={sc.say || ''} maxLength={300} onChange={(e) => update(sc.id, { say: e.target.value })} placeholder="Optional" /></label>
                   <button type="button" className="vx-btn outline" onClick={() => setOpen(null)}>Done</button>
                 </div>
@@ -1280,7 +1283,7 @@ function SceneEditor({ parts, scenes, left = [], open, setOpen, update, move, re
 
 // Where the feature is in its photo: the camera moves in there and draws the
 // ring. Tap the right place to move it.
-function SpotPick({ photo, spot, name, disabled, onChange }) {
+function SpotPick({ photo, spot, name, ring, disabled, onChange, onRing }) {
   const tap = (e) => {
     const r = e.currentTarget.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width; const y = (e.clientY - r.top) / r.height
     onChange({ x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, w: spot?.w || 0.24, h: spot?.h || 0.16 })
@@ -1289,8 +1292,9 @@ function SpotPick({ photo, spot, name, disabled, onChange }) {
   return (
     <div className="vx-spot">
       <span className="vx-field-label">Where is “{String(name || '').replace(/\.$/, '')}”? Tap it on the photo</span>
-      <button type="button" className="vx-spot-photo" disabled={disabled} onClick={tap} aria-label="Tap where the feature is"><img src={photo} alt="" draggable="false" />{spot && <i style={{ left: `${(spot.x - spot.w / 2) * 100}%`, top: `${(spot.y - spot.h / 2) * 100}%`, width: `${spot.w * 100}%`, height: `${spot.h * 100}%` }} />}</button>
-      {spot && <div className="btn-row"><button type="button" className="vx-btn outline" disabled={disabled} onClick={() => size(0.8)}>Smaller ring</button><button type="button" className="vx-btn outline" disabled={disabled} onClick={() => size(1.25)}>Bigger ring</button><button type="button" className="vx-btn ghost" disabled={disabled} onClick={() => onChange(null)}>No ring</button></div>}
+      <button type="button" className="vx-spot-photo" disabled={disabled} onClick={tap} aria-label="Tap where the feature is"><img src={photo} alt="" draggable="false" />{spot && ring && <i style={{ left: `${(spot.x - spot.w / 2) * 100}%`, top: `${(spot.y - spot.h / 2) * 100}%`, width: `${spot.w * 100}%`, height: `${spot.h * 100}%` }} />}</button>
+      {spot && !ring && <div className="btn-row"><button type="button" className="vx-btn outline" disabled={disabled} onClick={() => onRing(true)}>Put a ring on it</button></div>}
+      {spot && ring && <div className="btn-row"><button type="button" className="vx-btn outline" disabled={disabled} onClick={() => size(0.8)}>Smaller ring</button><button type="button" className="vx-btn outline" disabled={disabled} onClick={() => size(1.25)}>Bigger ring</button><button type="button" className="vx-btn ghost" disabled={disabled} onClick={() => onRing(false)}>No ring</button></div>}
     </div>
   )
 }

@@ -47,8 +47,13 @@ const NAMED = /^(Apple|Android|Bluetooth|Meridian|Bose|Harman|ISOFIX|Isofix|Merc
 const listOf = (xs) => { const l = xs.map((x) => (NAMED.test(x) ? x : x.replace(/\b[A-Z][a-z]+\b/g, (w) => w.toLowerCase()))); return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` }
 
 // match: the photo check (which photo shows the front, the side, the seats…).
+// Some things nobody misses: a glass roof, the seats, the wheels, the big
+// screen. They are shown whole, with their name. The ring is only for what a
+// buyer could look past: a start button, the controls on the steering wheel.
+const PLAIN_TO_SEE = /panoramic|sun ?roof|glass roof|\broof\b|seats?\b|leather|wheels?$|\brims?\b|touch ?screen|\bscreen\b|display|infotainment|headlight|\blights?\b|\blamps?\b|tailgate|\bboot\b|canopy|bull bar|nudge|side steps|tow bar|spoiler|trim|interior|dashboard|spare (wheel|tyre)/i
+export const wantsRing = (s) => !!s?.spot && (typeof s.ring === 'boolean' ? s.ring : /steering|heated|button|control|memory|switch/i.test(s.line || '') || !PLAIN_TO_SEE.test(String(s.line || '').replace(/[.]$/, '')))
 const SEEN_AT = { exterior_front: 'front', exterior_side: 'side', exterior_rear: 'rear' }
-export function roomScenes({ v, title, price, images, match, extra = [], listed = [], weight = () => 2.5, id, most = 7 }) {
+export function roomScenes({ v, title, price, images, match, extra = [], listed = [], weight = () => 2.5, tour = false, id, most = tour ? 6 : 7 }) {
   const pics = (images || []).filter(Boolean)
   const kinds = new Map((match?.photos || []).map((x) => [x.index, x.kind]))
   const of = (k) => pics.map((_, i) => i).filter((i) => kinds.get(i) === k)
@@ -57,6 +62,7 @@ export function roomScenes({ v, title, price, images, match, extra = [], listed 
   const facts = roomFacts(v); const short = [v?.year, v?.model].filter(Boolean).join(' '); const long = [v?.year, v?.make, v?.model].filter(Boolean).join(' '); const name = stop((long.length <= 22 ? long : short) || title)
   const where = v?.location ? `Virtual showroom. The car is in ${v.location}.` : 'Virtual showroom.'
   const scene = (shot, photo, lines, say = '', more = {}) => ({ id: id(), type: 'room', shot, kicker: '', line: (Array.isArray(lines) ? lines : [lines]).filter(Boolean).join('\n'), sub: '', say, photo: pics[photo] || null, ...more })
+  const lamps = match?.lamps?.length && match.cover === cover ? { lamps: match.lamps } : {}
   const same = (a, b) => { const [x, y] = [a.toLowerCase(), b.toLowerCase()]; return x.includes(y) || y.includes(x) }
 
   // Every feature a photo really shows, once, the ones buyers care about most first.
@@ -68,10 +74,24 @@ export function roomScenes({ v, title, price, images, match, extra = [], listed 
   const outside = walk(best.filter((f) => SEEN_AT[kinds.get(f.photo)])); const within = walk(best.filter((f) => !SEEN_AT[kinds.get(f.photo)]))
   let first = true; const close = (f) => { const shot = SEEN_AT[kinds.get(f.photo)] || 'inside'; const inside = shot === 'inside' && /interior|dashboard|seats/.test(kinds.get(f.photo) || ''); const say = `${inside && first ? 'Inside: ' : ''}${inside && first ? listOf([f.feature]) : f.feature}`; if (inside) first = false; return scene(shot, f.photo, stop(f.feature), stop(say), { ticks: true, spot: f.spot || null, feature: true, checked: true, feats: [f.feature] }) }
 
+  // The tour: the pictures do the talking. The car and its mileage, the key
+  // features by name only, other views without a word, then the price.
+  if (tour) {
+    const usedPics = new Set(best.map((f) => f.photo)); const quiet = INSIDE.map((k) => of(k).find((i) => !usedPics.has(i))).filter((i) => i !== undefined).slice(0, Math.max(2, 8 - usedPics.size))
+    const named = (f) => ({ ...close(f), say: stop(f.feature), feature: false })
+    const view = (shot, i) => scene(shot, i, '', '')
+    return [
+      scene('dark', cover, [name, facts.km && stop(facts.km)], stop([stop(title).slice(0, -1), facts.km.replace(' km', ' kilometres')].filter(Boolean).join('. ')), { note: where, ...lamps }),
+      ...(side !== undefined && !outside.some((f) => f.photo === side) ? [view('side', side)] : []), ...outside.filter((f) => f.photo !== rear).map(named),
+      ...within.map(named).flatMap((x, n) => (quiet[n] !== undefined ? [x, view('inside', quiet[n])] : [x])), ...quiet.slice(within.length).map((i) => view('inside', i)),
+      ...outside.filter((f) => f.photo === rear).map(named), ...(rear !== undefined ? [scene('rear', rear, price ? stop(price) : '', price ? `${price.replace(/^K\s?/, '')} kwacha.` : '', { ticks: true })] : []),
+    ]
+  }
+
   const list = [
     // It opens on the car itself: what it is and how far it has gone, then the details, then what it has.
-    scene('dark', cover, [name, facts.km && stop(facts.km)], stop(`This is the ${stop(title).slice(0, -1)}${facts.km ? `, with ${facts.km.replace(' km', ' kilometres')} on the clock` : ''}`), { note: where }),
-    scene('front', cover, facts.rows.length ? DETAILS : stop(title), facts.say, facts.rows.length ? { rows: facts.rows } : {}),
+    scene('dark', cover, [name, facts.km && stop(facts.km)], stop(`This is the ${stop(title).slice(0, -1)}${facts.km ? `, with ${facts.km.replace(' km', ' kilometres')} on the clock` : ''}`), { note: where, ...lamps }),
+    scene('front', cover, facts.rows.length ? DETAILS : stop(title), facts.say, { ...(facts.rows.length ? { rows: facts.rows } : {}), ...lamps }),
   ]
   const sideOn = outside.some((f) => f.photo === side)
   if (side !== undefined && !sideOn) list.push(scene('side', side, 'Have a look\naround it.', 'Have a look around it.'))
@@ -435,8 +455,9 @@ function room(c, m, L) {
 }
 // The car at (x, z) in the room. Returns where it stands on screen.
 function park(c, car, o, m, L) {
+  const lamps = o.lamps || car.lights
   const d = o.z - m.z; const w = o.w * FOCAL / d; const k = w / car.w; const h = car.h * k; const x = 540 - m.x * FOCAL / d - w / 2; const y = EYE + m.h * FOCAL / d - h
-  const lit = L.reduce((a, b) => a + b, 0) / 5; const dim = (car.lights ? 0.88 : 0.78) * (1 - lit)
+  const lit = L.reduce((a, b) => a + b, 0) / 5; const dim = (lamps ? 0.88 : 0.78) * (1 - lit)
   c.save(); c.imageSmoothingQuality = 'high'; c.globalAlpha = 0.62 * lit ** 1.4; c.drawImage(car.reflection, x, y, w, car.rh * k); c.globalAlpha = 0.95; c.drawImage(car.shadow, x - car.pad * k, y - car.pad * k, w + car.pad * 2 * k, h + car.pad * 2 * k); c.globalAlpha = 1
   c.drawImage(car.car, x, y, w, h); if (dim > 0.01) { c.globalAlpha = dim; c.drawImage(car.night, x, y, w, h) } c.restore()
   // the ceiling lights sliding over the paint as you walk; in the dark, one
@@ -444,11 +465,11 @@ function park(c, car, o, m, L) {
   const s = car.sheen; const q = s.getContext('2d'); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, s.width, s.height); const step = s.width * 0.5; const wide = s.width * 0.11
   for (let i = -1; i < 4; i += 1) { const cx = i * step + ((o.sheen * s.width * 1.4) % step); const g = q.createLinearGradient(cx - wide, 0, cx + wide, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); q.save(); q.transform(1, 0, -0.55, 1, s.width * 0.17, 0); q.fillStyle = g; q.fillRect(cx - wide, 0, wide * 2, s.height); q.restore() }
   q.globalCompositeOperation = 'destination-in'; q.drawImage(car.car, 0, 0, s.width, s.height)
-  c.save(); if (lit > 0.05) { c.globalCompositeOperation = 'soft-light'; c.globalAlpha = 0.55 * lit; c.drawImage(s, x, y, w, h) } if (!car.lights && dim > 0.3) { c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.42 * dim; c.drawImage(s, x, y, w, h) } c.restore()
-  if (car.lights && o.glow > 0) {
-    c.save(); c.globalAlpha = o.glow; c.globalCompositeOperation = 'lighten'; c.drawImage(car.lights.canvas, x, y, w, h); c.globalCompositeOperation = 'screen'; const base = EYE + m.h * FOCAL / d; const col = o.red ? '255,60,40' : '255,246,228'
+  c.save(); if (lit > 0.05) { c.globalCompositeOperation = 'soft-light'; c.globalAlpha = 0.55 * lit; c.drawImage(s, x, y, w, h) } if (!lamps && dim > 0.3) { c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.42 * dim; c.drawImage(s, x, y, w, h) } c.restore()
+  if (lamps && o.glow > 0) {
+    c.save(); c.globalAlpha = o.glow; c.globalCompositeOperation = 'lighten'; if (lamps.canvas) c.drawImage(lamps.canvas, x, y, w, h); c.globalCompositeOperation = 'screen'; const base = EYE + m.h * FOCAL / d; const col = o.red ? '255,60,40' : '255,246,228'
     const spot = (X, Y, R, a, flat = 1) => { c.save(); c.translate(X, Y); c.scale(1, flat); const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.3, `rgba(${col},${a * 0.3})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore() }
-    for (const [lx, ly, size] of car.lights.spots) {
+    for (const [lx, ly, size] of lamps.spots) {
       const X = x + lx * w; const Y = y + ly * h; spot(X, Y, w * (0.1 + size * 2.4), 0.5); spot(X, base + (base - Y) * 0.5, w * 0.24, 0.1)
       // the moment they come on in the dark: a wide bloom, a streak, and light on the floor
       if (o.flare > 0) { const f = Math.min(1, o.flare); spot(X, Y, w * 0.34, 0.5 * f); spot(X, Y, w * 0.5, 0.85 * f, 0.035); spot(X, Y, w * 0.05, 1 * f); spot(X, base + h * 0.12, w * 0.4, 0.28 * f, 0.3) }
@@ -498,7 +519,7 @@ function marked(c, s, t, fade) {
   c.restore(); return true
 }
 function words(c, s, t, fade = 1) {
-  if (fade <= 0 || s.spot) return // a feature with a ring has its name beside it
+  if (fade <= 0 || wantsRing(s)) return // a feature with a ring has its name beside it
   if (s.rows?.length && s.line === DETAILS) return table(c, s.rows, t, fade) // other words typed over it are shown instead
   if (marked(c, s, t, fade)) return
   const text = s.line || (s.rows || []).slice(0, 3).map((r) => `${r[1]}`).join('\n'); if (!text && !s.sub) return
@@ -526,19 +547,19 @@ const lightsAt = (p) => [0, 1, 2, 3, 4].map((i) => { const a = 0.33 + (4 - i) * 
 // the same photo) until it fills a good part of the screen.
 const AIM = [540, 850]
 const move = (p) => soft(part(p, 0.04, 0.3))
-const reach = (b) => clamp(Math.min(W * 0.52 / b.w, H * 0.3 / b.h), 1.1, 2.7)
-function photoView(img, spot) {
+const reach = (b, ring = true) => (ring ? clamp(Math.min(W * 0.52 / b.w, H * 0.3 / b.h), 1.1, 2.7) : clamp(Math.min(W * 0.8 / b.w, H * 0.44 / b.h), 1.04, 1.5))
+function photoView(img, spot, ring) {
   const base = Math.max(W / img.width, H / img.height); const w = img.width * base; const h = img.height * base
   if (!spot) return { k: base * 1.02, x: 0.5, y: 0.5 }
-  return { k: base * reach({ w: spot.w * w, h: spot.h * h }), x: spot.x, y: spot.y }
+  return { k: base * reach({ w: spot.w * w, h: spot.h * h }, ring), x: spot.x, y: spot.y }
 }
 function featureShot(c, img, s, from, p) {
-  const a = photoView(img, from); const b = photoView(img, s.spot); const q = move(p); const k = mix(a.k, b.k, q) * (1 + 0.03 * p); const w = img.width * k; const h = img.height * k
+  const ring = wantsRing(s); const a = photoView(img, from, from?.ring); const b = photoView(img, s.spot, ring); const q = move(p); const k = mix(a.k, b.k, q) * (1 + 0.03 * p); const w = img.width * k; const h = img.height * k
   const put = (v, size, view, aim) => clamp(aim - v * size, view - size, 0); const aimY = mix(from ? AIM[1] : H * 0.48, s.spot ? AIM[1] : H * 0.48, q)
   const x = put(mix(a.x, b.x, q), w, W, AIM[0]); const y = put(mix(a.y, b.y, q), h, H, aimY)
   c.fillStyle = INK; c.fillRect(0, 0, W, H); c.drawImage(img, x, y, w, h)
   const g = c.createLinearGradient(0, 0, 0, 380); g.addColorStop(0, 'rgba(10,11,13,.85)'); g.addColorStop(1, 'rgba(10,11,13,0)'); c.fillStyle = g; c.fillRect(0, 0, W, 380); corner(c)
-  if (s.spot) ringAt(c, s, x + s.spot.x * w, y + s.spot.y * h, s.spot.w * w, s.spot.h * h, p); else shade(c)
+  if (ring) ringAt(c, s, x + s.spot.x * w, y + s.spot.y * h, s.spot.w * w, s.spot.h * h, p); else if (s.line) shade(c)
 }
 // The violet ring draws itself round the feature, then its name comes up beside it.
 function ringAt(c, s, x, y, w, h, p) {
@@ -566,7 +587,7 @@ const fitWidth = (car) => Math.min(4.75, 3.35 * car.w / car.h)
 function picture(c, slides, imgs, i, local, D) {
   const s = slides[i]; const img = Array.isArray(imgs[i]) ? imgs[i][0] : imgs[i]; const p = local / D
   if (s.type === 'room' && s.spot !== undefined && img) {
-    const b4 = slides[i - 1]; const from = b4 && b4.photo === s.photo && b4.spot ? b4.spot : null; const at = OUTSIDE.includes(s.shot) ? roomCar(img, s.shot) : null
+    const b4 = slides[i - 1]; const from = b4 && b4.photo === s.photo && b4.spot ? { ...b4.spot, ring: wantsRing(b4) } : null; const ring = wantsRing(s); const at = OUTSIDE.includes(s.shot) ? roomCar(img, s.shot) : null
     if (!at) { featureShot(c, cleanPhoto(img), s, from, p); return null }
     // on the car in the room: the camera walks to where that part is in view, and up to it
     const still = { ...s, spot: undefined }; const draw = (w) => picture(c, [still], [img], 0, w * D, D)
@@ -575,9 +596,10 @@ function picture(c, slides, imgs, i, local, D) {
     if (!s.spot) { draw(p); return [540, 800] }
     const q = move(p); const to = placeFor(s.spot); const w0 = from ? placeFor(from) : b4 && b4.photo === s.photo && b4.shot === s.shot ? 1 : to; const wide = mix(w0, to, q)
     draw(wide); const b = spotOnCar(at, s.spot); if (!b) return [540, 800]
-    const a = from ? spotOnCar(at, from) : null; const k = mix(a ? reach(a) : 1, reach(b), q) * (1 + 0.03 * p); const X = mix(a ? a.x : 540, b.x, q); const Y = mix(a ? a.y : 850, b.y, q); const ay = AIM[1]
+    const a = from ? spotOnCar(at, from) : null; const k = mix(a ? reach(a, from.ring) : 1, reach(b, ring), q) * (1 + 0.03 * p); const X = mix(a ? a.x : 540, b.x, q); const Y = mix(a ? a.y : 850, b.y, q); const ay = AIM[1]
     c.save(); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); const tx = clamp(AIM[0] - X * k, W - W * k, 0); const ty = clamp(ay - Y * k, H - H * k, 0); c.translate(tx, ty); c.scale(k, k); draw(wide); c.restore()
-    ringAt(c, s, tx + b.x * k, ty + b.y * k, b.w * k, b.h * k, p); return [540, 800]
+    if (ring) ringAt(c, s, tx + b.x * k, ty + b.y * k, b.w * k, b.h * k, p); else shade(c)
+    return [540, 800]
   }
   const car = s.type === 'room' && OUTSIDE.includes(s.shot) ? roomCar(img, s.shot) : null
   if (!car) { inside(c, img && !Array.isArray(img) ? cleanPhoto(img) : img, p); if (s.shot === 'list') { c.fillStyle = 'rgba(8,9,11,.55)'; c.fillRect(0, 0, W, H) } return null }
@@ -590,6 +612,8 @@ function picture(c, slides, imgs, i, local, D) {
     const q = clamp(p, 0, 1.2); if (car.w / car.h > 1.85) { const way = car.right ? 1 : -1; m = { h: 1.5, x: way * mix(1.5, -0.75, soft(clamp(q))), z: mix(2.5, 2.8, q) }; o.w = 4.95; o.z = 8.6 } else m = { h: 2.1, x: mix(0.7, -0.4, soft(clamp(q))), z: mix(0.8, 1.3, q) }
     o.sheen = 0.3 + p * 0.5; o.glow = 0
   } else { m = { h: 2.1, x: mix(-0.5, 0.35, soft(clamp(p))), z: mix(1.5, 1.05, soft(clamp(p))) }; o.red = true; o.glow = 0.3 + 0.7 * (part(local, 1, 0.1) - part(local, 1.6, 0.2) * 0.6) }
+  // headlights that were off in the photo are switched on in the room, where the check found them
+  if (!car.lights && s.lamps && car.at && (s.shot === 'dark' || s.shot === 'front')) { o.lamps = { spots: s.lamps.map((b) => [(b.x - car.at.x) / car.at.w, (b.y - car.at.y) / car.at.h, 0.035]).filter(([u, v]) => u > 0 && u < 1 && v > 0 && v < 1) }; if (!o.lamps.spots.length) delete o.lamps; else if (s.shot === 'front') o.glow = 0.28 }
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H); room(c, m, L); const at = park(c, car, o, m, L); shade(c)
   const wx = s.shot === 'side' ? (car.right ? 0.66 : 0.34) : 0.5
   PLACE = at; return [clamp(at.x + at.w * wx, 200, 880), at.y + at.h * 0.23]

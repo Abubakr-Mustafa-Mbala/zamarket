@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { ICONS, iconFor } from '../src/lib/carIcons.js'
-import { blobs, groundLine, isRoom, letterRow, plateSized, platesIn, roomCut, roomFacts, roomScenes } from '../src/lib/showroom.js'
+import { blobs, groundLine, isRoom, letterRow, plateSized, platesIn, roomCut, roomFacts, roomScenes, wantsRing } from '../src/lib/showroom.js'
 
 let n = 0; const id = () => `s${n += 1}`
 const v = { seats: '7 seats', drive: '4x4', transmission: 'Automatic', engine: '2.0L Petrol', fuel: 'Petrol', mileage_km: '109800', papers: 'Zambian registered', location: 'Lusaka' }
@@ -69,4 +69,20 @@ test('each feature stands over its own photo, best first, and every other one is
 test('the photo check gives a sensible place for each feature, or none', async () => {
   const { safeSpot } = await import('../netlify/functions/ai-assist.js')
   assert.deepEqual(safeSpot({ left: 100, top: 200, right: 300, bottom: 400 }), { x: 0.2, y: 0.3, w: 0.2, h: 0.2 }); for (const b of [null, {}, { left: 0, top: 0, right: 0, bottom: 0 }, { left: 500, top: 0, right: 100, bottom: 900 }, { left: 0, top: 0, right: 5000, bottom: 90 }]) assert.equal(safeSpot(b), null)
+})
+test('the ring is only for what a buyer could miss', () => {
+  const spot = { x: 0.5, y: 0.5, w: 0.1, h: 0.1 }; const ring = (line, more = {}) => wantsRing({ line, spot, ...more })
+  for (const f of ['Push start.', 'Multifunction steering wheel.', 'Paddle shifters.', 'Cruise control.', 'Heated seats.', 'USB ports.', 'Parking sensors.']) assert.ok(ring(f), f)
+  for (const f of ['Panoramic sunroof.', 'Panoramic roof.', 'Leather seats.', 'Alloy wheels.', 'Touchscreen.', 'LED headlights.', 'Power tailgate.']) assert.ok(!ring(f), f)
+  assert.ok(ring('Leather seats.', { ring: true })); assert.ok(!ring('Push start.', { ring: false })); assert.ok(!wantsRing({ line: 'Push start.' }))
+})
+test('the showroom tour is pictures: no table, no lists, few words', () => {
+  const s = roomScenes({ v, title: '2017 Land Rover', price: 'K550,000', images, match, listed: ['Sunroof', 'Airbags', 'Tow bar'], tour: true, id })
+  assert.deepEqual(s.map((x) => x.shot), ['dark', 'side', 'inside', 'inside', 'inside', 'rear']); assert.ok(!s.some((x) => x.rows || x.shot === 'list' || /also|Inside:/i.test(x.say)))
+  assert.equal(s[0].say, '2017 Land Rover. 109,800 kilometres.'); assert.equal(s[2].line, 'Navigation.'); assert.equal(s[3].line, ''); assert.equal(s.at(-1).say, '550,000 kwacha.')
+})
+test('the photo check says where the headlights are, and only the opening uses them', async () => {
+  const { safePhotoMatch } = await import('../netlify/functions/ai-assist.js'); const box = { left: 100, top: 400, right: 250, bottom: 480 }
+  assert.deepEqual(safePhotoMatch({ cover: 0, photos: [], features: [], headlights: [box, { left: 0, top: 0, right: 1000, bottom: 1000 }] }, [], 1).lamps, [{ x: 0.175, y: 0.44, w: 0.15, h: 0.08 }]); assert.equal(safePhotoMatch({ cover: 0, photos: [], features: [] }, [], 1).lamps, undefined)
+  const s = roomScenes({ v, title: 'x', price: 'K1', images, match: { ...match, lamps: [{ x: 0.2, y: 0.4, w: 0.1, h: 0.1 }] }, id }); assert.deepEqual(s.filter((x) => x.lamps).map((x) => x.shot), ['dark', 'front'])
 })
