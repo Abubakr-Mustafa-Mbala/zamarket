@@ -20,11 +20,17 @@ export default function Training() {
 
   // Only an external https address is ever linked from here. Anything else is
   // treated as not set, so a bad or unsafe value can never become a link.
-  let href = ''
+  let origin = ''
   try {
     const url = new URL(raw)
-    if (url.protocol === 'https:' && !url.username && !url.password) href = url.href
-  } catch { href = '' }
+    if (url.protocol === 'https:' && !url.username && !url.password) origin = url.origin
+  } catch { origin = '' }
+
+  // The academy code is the affiliate's own Al-Halaqa student link code (32
+  // letters and numbers). Al-Halaqa's "Have a code" box only takes a class
+  // join code (6 characters), so this code is never typed there: it opens the
+  // affiliate's own place through Al-Halaqa's personal link, /s/<code>.
+  const personal = origin && /^[A-Za-z0-9]{24,64}$/.test(code) ? `${origin}/s/${code}` : ''
 
   return (
     <div className="stack">
@@ -41,37 +47,37 @@ export default function Training() {
           Al-Halaqa is our academy, where the affiliate course runs. Keep using
           ZaMarket for the selling itself: your link, the products and your earnings.
         </p>
-        <ol className="academy-steps small">
-          <li>Open the Academy{href ? ' with the button below' : ''}.</li>
-          <li>It asks for a code from your teacher. Enter your code{code ? ' shown here' : ''}.</li>
-          <li>Start with the first lesson and work through in order.</li>
-        </ol>
-        {code
-          ? <AcademyCode code={code} />
-          : (
-            <p className="small muted">
-              Your academy code is not ready yet. The team creates your Academy account after
-              approval and your code appears here. If you have been approved and see no code, ask
-              on the support number in the footer.
-            </p>
-          )}
-        {href
+        {personal
           ? (
             <>
+              <ol className="academy-steps small">
+                <li>Tap <strong>Open my Academy</strong> below. It opens your own place in the course, with no code to type.</li>
+                <li>Start with the first lesson and work through in order.</li>
+                <li>Using another phone, or the Al-Halaqa app? Copy your Academy link and open it there, or paste it into the app's "Have a code" box and tap Join.</li>
+              </ol>
               <div className="btn-row">
-                <a className="btn primary" href={href} target="_blank" rel="noopener noreferrer">Open the Academy</a>
+                <a className="btn primary" href={personal} target="_blank" rel="noopener noreferrer">Open my Academy</a>
+                <CopyLink link={personal} />
               </div>
               <p className="small muted">
-                Opens in a new tab. The Academy uses your code, not your ZaMarket
-                password, and your ZaMarket password is never shared with it.
+                This link is yours alone, so keep it to yourself. Your ZaMarket
+                password is never shared with the Academy.
               </p>
             </>
           )
-          : (
-            <p className="small muted">
-              The Academy link has not been added yet. The team will send it to you.
-            </p>
-          )}
+          : code
+            ? (
+              <p className="small muted">
+                The Academy link has not been added yet. The team will send it to you.
+              </p>
+            )
+            : (
+              <p className="small muted">
+                Your Academy place is not ready yet. The team creates it after approval and your
+                button appears here. If you have been approved and see no button, ask on the
+                support number in the footer.
+              </p>
+            )}
       </div>
 
       <div className="card stack-sm">
@@ -83,18 +89,13 @@ export default function Training() {
   )
 }
 
-// The code, large enough to read off a phone and type into the Academy, with
-// a copy button.
-function AcademyCode({ code }) {
+// Copies the affiliate's own Academy link, to open it on another phone.
+function CopyLink({ link }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
-    try { await navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { setCopied(false) }
+    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { setCopied(false) }
   }
   return (
-    <div className="academy-code">
-      <span className="tiny muted">Your academy code</span>
-      <strong>{code}</strong>
-      <button type="button" className="btn sm" onClick={copy}>{copied ? 'Copied' : 'Copy code'}</button>
-    </div>
+    <button type="button" className="btn" onClick={copy}>{copied ? 'Copied' : 'Copy my Academy link'}</button>
   )
 }

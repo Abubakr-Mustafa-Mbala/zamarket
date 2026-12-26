@@ -118,7 +118,7 @@ export async function givePoster(blob, { title, caption, cta, slug, car, price, 
 }
 
 export async function givenVideos(kind = 'video') {
-  const { data, error } = await supabase.from('share_kit').select('id,title,active,created_at,thumb,seconds').eq('kind', kind).order('created_at', { ascending: false }).limit(100)
+  const { data, error } = await supabase.from('share_kit').select('id,title,active,created_at,thumb,seconds,cta,slug,item_kind,end_info').eq('kind', kind).order('created_at', { ascending: false }).limit(100)
   if (error) throw error
   return (data || []).map((x) => ({ ...x, pic: x.thumb ? supabase.storage.from(BUCKET).getPublicUrl(x.thumb).data.publicUrl : null }))
 }

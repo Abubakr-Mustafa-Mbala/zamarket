@@ -193,14 +193,15 @@ test('the cover photo is the banner, and categories are a slim row', () => {
 })
 
 // ---------------------------------------------------------------- update 44
-test('affiliates see their Al-Halaqa code; only staff can set it', () => {
+test('affiliates open their own Al-Halaqa place from their code; only staff can set it', () => {
   const sql = read('supabase/migrations/20261112_academy_code_REVIEW.sql')
   assert.match(sql, /add column if not exists academy_code text/)
   assert.match(sql, /if not is_staff\(\) then/)
   assert.match(sql, /new\.academy_code := null/)
   const page = read('src/pages/reseller/Training.jsx')
   assert.match(page, /profile\?\.partner\?\.academy_code/)
-  assert.match(page, /Your academy code/)
+  assert.match(page, /Open my Academy/)
+  assert.match(page, /\/s\/\$\{code\}/)
   assert.match(read('src/pages/admin/Partners.jsx'), /update\(\{ academy_code: code \|\| null \}\)/)
 })
 

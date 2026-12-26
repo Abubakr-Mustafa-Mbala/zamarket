@@ -93,7 +93,9 @@ async function byModel(c, onStage) {
   const m = await see(near, onStage); const main = mainPieces(Uint8Array.from(m, (v) => (v > 0.5 ? 1 : 0)), N, N); const zone = grow(main, N, N, 2)
   const mask = canvas(N, N); const mx = read(mask); const md = mx.createImageData(N, N); for (let p = 0; p < m.length; p += 1) md.data[p * 4 + 3] = zone[p] ? Math.max(0, Math.min(1, (m[p] - 0.3) / 0.55)) * 255 : 0; mx.putImageData(md, 0, 0)
   const o = canvas(near.width, near.height); const ox = read(o); ox.imageSmoothingQuality = 'high'; ox.drawImage(mask, 0, 0, o.width, o.height); ox.globalCompositeOperation = 'source-in'; ox.drawImage(near, 0, 0)
-  const t = cropTo(o, boxOf(main, N, N)); return { canvas: t, w: t.width, h: t.height, mode: 'cut' }
+  // `at`: where it stood in the photo, so it can be put back in its place.
+  const e = boxOf(main, N, N); const nw = Math.min(1, b.x + b.w + pad) - x; const nh = Math.min(1, b.y + b.h + pad) - y
+  const t = cropTo(o, e); return { canvas: t, w: t.width, h: t.height, mode: 'cut', at: { x: x + e.x * nw, y: y + e.y * nh, w: e.w * nw, h: e.h * nh } }
 }
 
 // A photo on white, going onto black: the model gives the solid product, and

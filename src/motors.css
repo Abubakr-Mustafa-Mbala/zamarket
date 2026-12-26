@@ -851,6 +851,8 @@ button.vx-sound-add { background: transparent; font: inherit; font-weight: 800; 
 .vx-given li img { width: 44px; height: 64px; object-fit: cover; border-radius: 8px; }
 .vx-given li b, .vx-given li small { display: block; }
 .vx-given li.is-off { opacity: .6; }
+.vx-given-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+@media (max-width: 640px) { .vx-given-btns { grid-column: 1 / -1; justify-content: stretch; } .vx-given-btns .vx-btn { flex: 1 1 auto; } }
 
 /* ---- poster maker ---- */
 .vx-poster-stage { position: relative; width: min(100%, 420px); margin: 0 auto; align-self: start; }

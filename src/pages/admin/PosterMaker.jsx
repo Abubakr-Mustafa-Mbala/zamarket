@@ -5,8 +5,9 @@ import { money } from '../../lib/format'
 import { Loading, useToast } from '../../components/ui'
 import { GivenList } from '../../components/GiveToAffiliates'
 import { vehicleOf, vehicleTitle, factLine } from '../../lib/vehicle'
-import { STYLES, W, H, TOP, drawPoster, drawStrip, headIdeas, loadPosterFont, priceWords } from '../../lib/brandPoster'
+import { STYLES, W, H, TOP, drawPoster, drawStrip, handOver, headIdeas, loadPosterFont, ownLink, ownPoster, priceWords } from '../../lib/brandPoster'
 import { liftProduct, loadPhoto, wholePhoto } from '../../lib/cutOut'
+import { coverDealer, coverPhoto } from '../../lib/showroom'
 import { givePoster, LINK_MARK } from '../../lib/shareKit'
 
 // Posters for affiliates: pick a listing, choose the words, and put it in the
@@ -78,13 +79,17 @@ function Maker({ p, name, toast, onBack, onDone }) {
   useEffect(() => {
     if (!photo) { setSubject(null); return undefined }
     let on = true; setBad('')
-    if (full) { setSubject(wholePhoto(photo, crop)); return undefined }
+    // On a car, another dealer's plate or phone number is always covered.
+    if (full && !car) { setSubject(wholePhoto(photo, crop)); return undefined }
     setSubject(null); setStage('Preparing the photo…')
     const t = setTimeout(() => {
-      liftProduct(photo, { crop, dark: onBlack, onStage: (s) => on && setStage(s) }).then((s) => { if (on) setSubject(s) }, (e) => { if (on) setBad(e.message) }).finally(() => { if (on) setStage('') })
+      const say = (s) => on && setStage(s)
+      const job = full ? coverPhoto(photo, say).catch(() => null).then((c) => wholePhoto(c || photo, crop))
+        : liftProduct(photo, { crop, dark: onBlack, onStage: say }).then((s) => { if (car) coverDealer(s.canvas); return s })
+      job.then((s) => { if (on) setSubject(s) }, (e) => { if (on) setBad(e.message) }).finally(() => { if (on) setStage('') })
     }, 60)
     return () => { on = false; clearTimeout(t); setStage('') }
-  }, [photo, crop, full, onBlack])
+  }, [photo, crop, full, onBlack, car])
   const d = useMemo(() => ({ style, night, head, sub, facts, ...words }), [style, night, head, sub, facts, words])
   useEffect(() => {
     if (!canvas.current || !fontOk) return
@@ -103,6 +108,19 @@ function Maker({ p, name, toast, onBack, onDone }) {
     } catch (e) { toast(e.message || 'It could not be sent. Try again.', true) }
     setSending('')
   }
+  // Our own copy, with ZaMarket's link: nothing goes to the academy.
+  const keep = async () => {
+    if (head.trim().length < 2) return toast('Write the big words first', true)
+    if (!cta.trim()) return toast('Write the call to action first', true)
+    setSending('Making our copy…')
+    try {
+      const o = document.createElement('canvas'); o.width = W; o.height = TOP; drawPoster(o.getContext('2d'), d, subject)
+      const how = await handOver(await ownPoster(o, { cta: cta.trim(), link: ownLink(p.slug || p.id, car), light: lightStrip, night }), name)
+      if (how === 'saved') toast('Saved, with our own link and QR code')
+    } catch (e) { toast(e.message || 'It could not be saved. Try again.', true) }
+    setSending('')
+  }
+  const copyWords = async () => { try { await navigator.clipboard.writeText(caption.split(LINK_MARK).join(ownLink(p.slug || p.id, car))); toast('Caption copied, with our link') } catch { toast('It could not be copied', true) } }
   const lines = full || !car
   return (
     <div className="vx-video-work vx-poster-work">
@@ -126,6 +144,9 @@ function Maker({ p, name, toast, onBack, onDone }) {
         </div>
         <label className="vx-give"><b>Caption</b><textarea rows={6} maxLength={2800} value={caption} onChange={(e) => setCaption(e.target.value)} /><small className="vx-muted">{LINK_MARK} becomes each affiliate’s own link.</small></label>
         <button type="button" className="vx-btn primary big" disabled={!subject || !!stage || !!sending || !fontOk} onClick={send}>{sending || 'Put it in the academy'}</button>
+        <button type="button" className="vx-btn outline" disabled={!subject || !!stage || !!sending || !fontOk} onClick={keep}>Download with our link</button>
+        <button type="button" className="vx-btn outline" onClick={copyWords}>Copy the caption with our link</button>
+        <small className="vx-muted">Our copy opens {ownLink(p.slug || p.id, car).replace('https://', '')}. It is for ZaMarket’s own pages and does not go to the academy.</small>
         <small className="vx-muted">If the price changes later, the poster leaves the academy by itself, so nobody shares an old price.</small>
       </div>
     </div>

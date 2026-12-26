@@ -36,11 +36,21 @@ export function GiveForm({ v, toast, onDone }) {
 }
 
 export function GivenList({ toast, tick, kind = 'video' }) {
-  const [list, setList] = useState(null)
+  const [list, setList] = useState(null); const [saving, setSaving] = useState('')
   useEffect(() => { givenVideos(kind).then(setList, () => setList([])) }, [tick, kind])
   if (!list?.length) return null
   const flip = async (x) => {
     try { await showVideo(x.id, !x.active); setList((l) => l.map((y) => (y.id === x.id ? { ...y, active: !x.active } : y))); toast(x.active ? 'Hidden from the academy. You can show it again.' : 'Back in the academy') } catch (e) { toast(e.message, true) }
+  }
+  // The same poster for our own pages, with ZaMarket's link and QR code.
+  const ours = async (x) => {
+    setSaving(x.id)
+    try {
+      const P = await import('../lib/brandPoster'); const { loadPhoto } = await import('../lib/cutOut'); const e = x.end_info || {}
+      const how = await P.handOver(await P.ownPoster(await loadPhoto(x.pic), { cta: x.cta || 'Order on ZaMarket', link: P.ownLink(x.slug, x.item_kind === 'vehicle'), light: !!e.light, night: !!e.night }), x.title)
+      if (how === 'saved') toast('Saved, with our own link and QR code')
+    } catch (e) { toast(e.message, true) }
+    setSaving('')
   }
   return (
     <details className="vx-given">
@@ -49,7 +59,10 @@ export function GivenList({ toast, tick, kind = 'video' }) {
         <li key={x.id} className={x.active ? '' : 'is-off'}>
           {x.pic ? <img src={x.pic} alt="" loading="lazy" /> : <span />}
           <span><b>{x.title}</b><small className="vx-muted">{x.active ? 'Affiliates can download it' : 'Hidden'}</small></span>
+          <span className="vx-given-btns">
+          {kind === 'poster' && x.active && <button type="button" className="vx-btn outline" disabled={!!saving} onClick={() => ours(x)}>{saving === x.id ? 'Making it…' : 'Download with our link'}</button>}
           <button type="button" className="vx-btn outline" onClick={() => flip(x)}>{x.active ? 'Hide' : 'Show again'}</button>
+          </span>
         </li>
       ))}</ul>
     </details>

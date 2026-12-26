@@ -8,7 +8,6 @@ import { liftProduct } from './cutOut.js'
 const W = 1080
 const H = 1920
 const INK = '#0E1013'
-const PAPER = '#FAF9F6'
 const VIOLET = '#7C5CFF'
 const FAMILY = '"ZaMarket Poster", "Plus Jakarta Sans", "Segoe UI", sans-serif'
 const font = (w, s) => `${w} ${s}px ${FAMILY}`
@@ -124,8 +123,10 @@ function coverPlate(c) {
   const best = blobs(on, w, h, w * h * 0.0012).filter((b) => { const bw = b.x1 - b.x0 + 1; const bh = b.y1 - b.y0 + 1; return bw / bh > 0.75 && bw / bh < 5.5 && b.n / (bw * bh) > 0.32 && bw < w * 0.45 }).sort((a, b) => b.n - a.n)[0]
   if (!best) return false
   let mx = 0; let my = 0; for (const p of best.px) { mx += p % w; my += Math.floor(p / w) } mx /= best.n; my /= best.n
-  let xx = 0; let xy = 0; let yy = 0; for (const p of best.px) { const x = p % w - mx; const y = Math.floor(p / w) - my; xx += x * x; xy += x * y; yy += y * y }
-  const a = clamp(0.5 * Math.atan2(2 * xy, xx - yy), -0.35, 0.35); const cos = Math.cos(a); const sin = Math.sin(a)
+  // its slope: how the middle of each column of the plate climbs, left to right
+  const lo = new Map(); const hi = new Map(); for (const p of best.px) { const x = p % w; const y = Math.floor(p / w); if (!(lo.get(x) <= y)) lo.set(x, y); if (!(hi.get(x) >= y)) hi.set(x, y) }
+  let xx = 0; let xy = 0; for (const [x, y] of lo) { if (x < best.x0 + 2 || x > best.x1 - 2) continue; const v = (y + hi.get(x)) / 2 - (best.y0 + best.y1) / 2; const u = x - (best.x0 + best.x1) / 2; xx += u * u; xy += u * v }
+  const a = clamp(Math.atan2(xy, xx || 1), -0.3, 0.3); const cos = Math.cos(a); const sin = Math.sin(a)
   let u0 = 1e9; let u1 = -1e9; let v0 = 1e9; let v1 = -1e9; for (const p of best.px) { const x = p % w - mx; const y = Math.floor(p / w) - my; const u = x * cos + y * sin; const v = y * cos - x * sin; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v }
   const x = pen(c); x.save(); x.translate(mx / k, my / k); x.rotate(a); const pw = (u1 - u0 + 5) / k; const ph = (v1 - v0 + 5) / k; const cx = (u0 + u1) / 2 / k; const cy = (v0 + v1) / 2 / k
   x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#15181D'; x.beginPath(); x.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, ph * 0.1); x.fill(); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = Math.max(1, ph * 0.03); x.stroke()
@@ -153,17 +154,26 @@ function wipeSign(c) {
     if (dark >= 1) on[p] = 1
   }
   const small = blobs(on, w, h, 5).filter((b) => b.y1 - b.y0 >= h * 0.02 && b.y1 - b.y0 < h * 0.12 && b.x1 - b.x0 < w * 0.17); const row = letterRow(small, h); if (!row.length) return false
-  // only the letters go: each is filled from the glass just left and right of it
-  let off = new Uint8Array(w * h); for (const b of row) for (const p of b.px) off[p] = 1
+  // Inside the box round the sign, everything brighter than the glass goes,
+  // filled from the darker clean glass nearest to it on either side.
+  const x0 = Math.max(2, Math.min(...row.map((b) => b.x0)) - Math.round(w * 0.05)); const x1 = Math.min(w - 3, Math.max(...row.map((b) => b.x1)) + Math.round(w * 0.05)); const y0 = Math.max(2, Math.min(...row.map((b) => b.y0)) - 5); const y1 = Math.min(h - 3, Math.max(...row.map((b) => b.y1)) + 5)
+  const glass = []; for (let y = y0; y <= y1; y += 2) for (let x = x0; x <= x1; x += 2) glass.push(lum(y * w + x)); glass.sort((a, b) => a - b); const limit = glass[Math.floor(glass.length * 0.4)] + 26
+  let off = new Uint8Array(w * h); for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x += 1) if (d[(y * w + x) * 4 + 3] > 250 && lum(y * w + x) > limit) off[y * w + x] = 1
+  // the body and the edge of the glass are bright too: only what stands inside the glass counts
+  const signs = blobs(off, w, h, 1).filter((b) => b.x0 > x0 && b.x1 < x1 && b.y0 > y0 && b.y1 < y1); off = new Uint8Array(w * h); for (const b of signs) for (const p of b.px) off[p] = 1
   for (let n = 0; n < 3; n += 1) { const g = Uint8Array.from(off); for (let p = w; p < off.length - w; p += 1) if (off[p]) { g[p - 1] = 1; g[p + 1] = 1; g[p - w] = 1; g[p + w] = 1 } off = g }
-  const m = canvas(w, h); const md = pen(m).createImageData(w, h)
-  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
-    if (!off[y * w + x]) continue
-    let e = x; while (e < w - 1 && off[y * w + e]) e += 1
-    const a = Math.max(0, x - 1) + y * w; const b = e + y * w
-    for (let q = x; q < e; q += 1) { const f = (q - x + 1) / (e - x + 1); const o = (y * w + q) * 4; for (let n = 0; n < 3; n += 1) md.data[o + n] = d[a * 4 + n] * (1 - f) + d[b * 4 + n] * f; md.data[o + 3] = 255 }
-    x = e
+  const m = canvas(w, h); const md = pen(m).createImageData(w, h); const reach = (p, step, most) => { let n = 0; while (n < most && off[p]) { p += step; n += 1 } return [p, n || 1] }
+  for (let y = y0 - 1; y <= y1 + 1; y += 1) for (let x = x0 - 1; x <= x1 + 1; x += 1) {
+    const p = y * w + x; if (!off[p]) continue
+    let sum = 0; const col = [0, 0, 0]
+    for (const [step, most] of [[-1, x], [1, w - 1 - x], [-w, y], [w, h - 1 - y]]) { const [q, n] = reach(p, step, most); if (off[q] || lum(q) > limit + 12) continue; const k = 1 / (n * n); sum += k; for (let t = 0; t < 3; t += 1) col[t] += d[q * 4 + t] * k }
+    for (let t = 0; t < 3; t += 1) md.data[p * 4 + t] = sum ? col[t] / sum : limit - 26; md.data[p * 4 + 3] = 255
   }
+  // then the fill is evened out against the clean glass round it, so no streaks show
+  const spots = []; for (let y = y0 - 1; y <= y1 + 1; y += 1) for (let x = x0 - 1; x <= x1 + 1; x += 1) if (off[y * w + x]) spots.push(y * w + x)
+  const at = (p, t) => (off[p] ? soft[p * 3 + t] : d[p * 4 + t]); const soft = new Float32Array(w * h * 3); for (const p of spots) for (let t = 0; t < 3; t += 1) soft[p * 3 + t] = md.data[p * 4 + t]
+  for (let n = 0; n < 160; n += 1) for (const p of spots) for (let t = 0; t < 3; t += 1) { let sum = 0; let k = 0; for (const q of [p - 1, p + 1, p - w, p + w]) { if (!off[q] && lum(q) > limit + 12) continue; sum += at(q, t); k += 1 } if (k) soft[p * 3 + t] = sum / k }
+  for (const p of spots) for (let t = 0; t < 3; t += 1) md.data[p * 4 + t] = soft[p * 3 + t]
   pen(m).putImageData(md, 0, 0); const x = pen(c); x.save(); x.imageSmoothingQuality = 'high'; x.globalCompositeOperation = 'source-atop'; x.drawImage(m, 0, 0, c.width, c.height); x.restore(); return true
 }
 // Head and tail lights that are really on in the photo: small, very bright
@@ -205,6 +215,15 @@ function dress(c, shot) {
   for (let x = 0; x < w; x += 6) sx.lineTo(x + pad, g[x] + pad); for (let x = w - 1; x > 0; x -= 6) sx.lineTo(x + pad, g[x] - h * 0.09 + pad); sx.closePath(); sx.fill()
   const night = canvas(w / 2, h / 2); const nx = pen(night); nx.drawImage(c, 0, 0, night.width, night.height); nx.globalCompositeOperation = 'source-in'; nx.fillStyle = '#050608'; nx.fillRect(0, 0, night.width, night.height)
   return { car: c, w, h, reflection: blur, rh: h + extra, shadow: sh, pad, night, lights: lightsOf(c, shot), right: tops(0.1) <= tops(0.9), sheen: canvas(w / 2, h / 2) }
+}
+
+// Another dealer's plate or phone number, covered on a car lifted out of its
+// photo. True when something was covered.
+export function coverDealer(c, rear = true) { const plate = coverPlate(c); const sign = rear && wipeSign(c); return plate || sign }
+// The same on a whole photo: the cleaned car is put back exactly in its place.
+export async function coverPhoto(photo, onStage) {
+  const cut = await liftProduct(photo, { dark: true, onStage }); if (!cut.at || !coverDealer(cut.canvas)) return null
+  const o = canvas(photo.width, photo.height); const x = pen(o); x.drawImage(photo, 0, 0); x.drawImage(cut.canvas, cut.at.x * o.width, cut.at.y * o.height, cut.at.w * o.width, cut.at.h * o.height); return o
 }
 
 const ready = new Map()
@@ -360,11 +379,11 @@ function whip(c, k, a, b) { const e = io(k) * W * 1.02; c.save(); c.translate(-e
 // ---- the closing scene, with the link ---------------------------------------
 export const STRIP = 1500
 function strip(c, t, end, note) {
-  const y = mix(H + 10, STRIP, out(part(t, 0, 0.6))); c.save(); c.fillStyle = PAPER; c.fillRect(0, y, W, H - y + 10); c.textAlign = 'left'; const b = back(part(t, 0.35, 0.45))
+  const y = mix(H + 10, STRIP, out(part(t, 0, 0.6))); c.save(); c.fillStyle = INK; c.fillRect(0, y, W, H - y + 10); c.fillStyle = VIOLET; c.fillRect(0, y, W, 8); c.textAlign = 'left'; const b = back(part(t, 0.35, 0.45))
   c.save(); c.translate(64, y + 84); c.scale(b, b); let size = 54; c.font = font(800, size); while (c.measureText(end.cta).width > 640 && size > 28) { size -= 2; c.font = font(800, size) } const w = c.measureText(end.cta).width; c.fillStyle = VIOLET; c.beginPath(); c.roundRect(0, -54, w + 100, 108, 54); c.fill(); c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(end.cta, 50, 4); c.restore()
   c.textBaseline = 'alphabetic'; const line = (text, dy, s0, weight, col) => { let s = s0; c.font = font(weight, s); while (c.measureText(text).width > 690 && s > 18) { s -= 1; c.font = font(weight, s) } c.fillStyle = col; c.fillText(text, 66, y + dy) }
-  if (end.link) { line(end.link, 216, 42, 800, INK); line('Scan the code or type the link', 268, 30, 600, INK) } if (note) line(note, 340, 27, 600, '#5B616B')
-  if (end.qr) { const q = back(part(t, 0.5, 0.45)); c.translate(900, y + 178); c.scale(q, q); c.fillStyle = '#fff'; c.fillRect(-118, -118, 236, 236); c.imageSmoothingEnabled = false; c.drawImage(end.qr, -108, -108, 216, 216) } c.restore()
+  if (end.link) { line(end.link, 216, 42, 800, '#fff'); line('Scan the code or type the link', 268, 30, 600, '#fff') } if (note) line(note, 340, 27, 600, '#A4ABB6')
+  if (end.qr) { const q = back(part(t, 0.5, 0.45)); c.translate(900, y + 178); c.scale(q, q); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-122, -122, 244, 244, 22); c.fill(); c.imageSmoothingEnabled = false; c.drawImage(end.qr, -108, -108, 216, 216) } c.restore()
 }
 function closing(c, slides, imgs, t, end) {
   const i = slides.findIndex((s, n) => (s.shot === 'dark' || s.shot === 'front') && roomCar(imgs[n], s.shot)); const car = i >= 0 ? roomCar(imgs[i], 'front') : null

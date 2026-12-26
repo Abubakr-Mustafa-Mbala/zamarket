@@ -1,4 +1,4 @@
-import { MARK_CREAM, MARK_VIOLET, MARK_BOX } from './posterKit.js'
+import { MARK_CREAM, MARK_VIOLET, MARK_BOX, qrImage } from './posterKit.js'
 
 // Posters for affiliates, in ZaMarket's own three colours only: ink, paper
 // and the logo's violet. The picture ends at TOP; the strip under it (link,
@@ -123,15 +123,34 @@ export function drawPoster(ctx, d, subject) {
   ctx.restore()
 }
 
-// The strip, as it will look on an affiliate's own copy. Only for the preview:
-// the real one is drawn in the academy (zakit.js), with their link.
-export function drawStrip(ctx, { cta, light, night }) {
+// The strip under the picture. Without a link it is the preview of an
+// affiliate's copy (theirs is drawn in the academy, zakit.js); with a link and
+// its code it is ZaMarket's own copy, to post on our pages.
+export function drawStrip(ctx, { cta, light, night, link, qr }) {
   ctx.save(); ctx.fillStyle = light ? PAPER : INK; ctx.fillRect(0, TOP, W, H - TOP); if (night) { ctx.fillStyle = '#2B3038'; ctx.fillRect(50, TOP, W - 100, 2) }
   ctx.font = posterFont(800, 38); ctx.letterSpacing = '-0.8px'; const w = Math.min(780, ctx.measureText(cta).width + 68); ctx.fillStyle = VIOLET; ctx.beginPath(); ctx.roundRect(50, TOP + 40, w, 78, 39); ctx.fill()
   ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(cta, 84, TOP + 80); ctx.letterSpacing = '0px'
-  ctx.fillStyle = light ? INK : '#fff'; ctx.font = posterFont(700, 26); ctx.fillText('Each affiliate’s own link goes here', 52, TOP + 154)
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(890, TOP + 24, 158, 158, 16); ctx.fill(); ctx.strokeStyle = '#C9C4BA'; ctx.lineWidth = 3; ctx.setLineDash([9, 8]); ctx.strokeRect(906, TOP + 40, 126, 126); ctx.setLineDash([])
+  ctx.fillStyle = light ? INK : '#fff'; let ls = 26; if (link) { ls = 31; do { ls -= 1; ctx.font = posterFont(700, ls) } while (ls > 16 && ctx.measureText(link).width > 800) } else ctx.font = posterFont(700, ls)
+  ctx.fillText(link || 'Each affiliate’s own link goes here', 52, TOP + 154)
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(890, TOP + 24, 158, 158, 16); ctx.fill()
+  if (qr) { ctx.imageSmoothingEnabled = false; ctx.drawImage(qr, 898, TOP + 32, 142, 142); ctx.restore(); return }
+  ctx.strokeStyle = '#C9C4BA'; ctx.lineWidth = 3; ctx.setLineDash([9, 8]); ctx.strokeRect(906, TOP + 40, 126, 126); ctx.setLineDash([])
   ctx.fillStyle = INK; ctx.font = posterFont(800, 25); ctx.textAlign = 'center'; ctx.fillText('Their', 969, TOP + 88); ctx.fillText('QR code', 969, TOP + 118); ctx.restore()
+}
+
+// Our own finished copy of a poster: `top` is the picture (a canvas or image).
+export async function ownPoster(top, { cta, link, light, night }) {
+  await loadPosterFont(); const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(top, 0, 0, W, TOP)
+  const qr = await qrImage(link, INK, '#ffffff'); if (!qr) throw new Error('The QR code could not be made. Try again.')
+  drawStrip(x, { cta, light, night, link: link.replace(/^https?:\/\//, ''), qr })
+  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('The picture could not be made. Try again.'))), 'image/jpeg', 0.94))
+}
+export const ownLink = (slug, car) => `https://zamarket.shop/${car ? 'car' : 'p'}/${encodeURIComponent(slug)}`
+// Opens the phone's share sheet where there is one; saves the file otherwise.
+export async function handOver(blob, title) {
+  const name = `${String(title).replace(/[^\p{L}\d ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'ZaMarket poster'}.jpg`; const file = new File([blob], name, { type: 'image/jpeg' })
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return 'shared' } catch (e) { if (e?.name === 'AbortError') return 'stopped' } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return 'saved'
 }
 
 // Headlines to start from. Written by hand; they promise nothing the listing
