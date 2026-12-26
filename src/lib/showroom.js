@@ -121,54 +121,97 @@ function platePaint(x, cx, cy, pw, ph) {
 }
 // A dealer's yellow plate sends buyers past ZaMarket: it is covered, as car
 // yards do, with a plain ZaMarket plate at the same angle.
-function findPlate(c, wide = 420, least = 0.0012) {
-  const k = Math.min(1, wide / c.width); const w = Math.round(c.width * k); const h = Math.round(c.height * k)
-  const s = canvas(w, h); pen(s).drawImage(c, 0, 0, w, h); const d = pen(s).getImageData(0, 0, w, h).data
-  const on = new Uint8Array(w * h); for (let p = 0; p < on.length; p += 1) { const r = d[p * 4]; const g = d[p * 4 + 1]; const b = d[p * 4 + 2]; on[p] = d[p * 4 + 3] > 200 && r > 118 && g > 84 && b < g * 0.5 && r - g < 84 && r > g ? 1 : 0 }
-  const best = blobs(on, w, h, Math.max(12, w * h * least)).filter((b) => { const bw = b.x1 - b.x0 + 1; const bh = b.y1 - b.y0 + 1; return bw / bh > 0.7 && bw / bh < 5.8 && b.n / (bw * bh) > 0.3 && bw < w * 0.45 }).sort((a, b) => b.n - a.n)[0]
-  return { best, k, w }
+// A plate is yellow AND has dark writing on it, so a yellow light or a strip
+// of reflective tape is never taken for one. Every plate in the photo is found.
+export function platesIn(d, w, h) {
+  // bright plates first, then dull ones in shade or evening light, which must look more like a plate
+  const found = platesOf(d, w, h, false)
+  for (const b of platesOf(d, w, h, true)) {
+    const i = found.findIndex((a) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2)
+    if (i < 0) found.push(b); else { const k = (b.w * b.h) / (found[i].w * found[i].h); if (k > 1.15 && k < 4) found[i] = b }
+  }
+  return found.sort((a, z) => z.w * z.h - a.w * a.h)
 }
-function coverPlate(c) {
-  const { best, k, w } = findPlate(c)
-  if (!best) return false
-  let mx = 0; let my = 0; for (const p of best.px) { mx += p % w; my += Math.floor(p / w) } mx /= best.n; my /= best.n
-  // its slope: how the middle of each column of the plate climbs, left to right
-  const lo = new Map(); const hi = new Map(); for (const p of best.px) { const x = p % w; const y = Math.floor(p / w); if (!(lo.get(x) <= y)) lo.set(x, y); if (!(hi.get(x) >= y)) hi.set(x, y) }
-  let xx = 0; let xy = 0; for (const [x, y] of lo) { if (x < best.x0 + 2 || x > best.x1 - 2) continue; const v = (y + hi.get(x)) / 2 - (best.y0 + best.y1) / 2; const u = x - (best.x0 + best.x1) / 2; xx += u * u; xy += u * v }
-  const a = clamp(Math.atan2(xy, xx || 1), -0.3, 0.3); const cos = Math.cos(a); const sin = Math.sin(a)
-  let u0 = 1e9; let u1 = -1e9; let v0 = 1e9; let v1 = -1e9; for (const p of best.px) { const x = p % w - mx; const y = Math.floor(p / w) - my; const u = x * cos + y * sin; const v = y * cos - x * sin; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v }
-  const x = pen(c); x.save(); x.translate(mx / k, my / k); x.rotate(a); const pw = (u1 - u0 + 5) / k; const ph = (v1 - v0 + 5) / k; const cx = (u0 + u1) / 2 / k; const cy = (v0 + v1) / 2 / k
-  x.globalCompositeOperation = 'source-atop'; platePaint(x, cx, cy, pw, ph); x.restore(); return true
+function platesOf(d, w, h, dull) {
+  const lum = (p) => (d[p * 4] + d[p * 4 + 1] + d[p * 4 + 2]) / 3; const found = []
+  const on = new Uint8Array(w * h); for (let p = 0; p < on.length; p += 1) {
+    const r = d[p * 4]; const g = d[p * 4 + 1]; const b = d[p * 4 + 2]; if (d[p * 4 + 3] <= 200 || r <= g) continue
+    on[p] = (dull ? r > 72 && r < 215 && b < g * 0.77 && r - b > 28 && r - g < g * 0.42 : r > 105 && g > 74 && b < g * 0.55 && r - g < 84) ? 1 : 0
+  }
+  for (const b of blobs(on, w, h, Math.max(60, w * h * 0.00022))) {
+    const bw = b.x1 - b.x0 + 1; const bh = b.y1 - b.y0 + 1
+    if (bw < 12 || bh < 10 || bw / bh < 0.36 || bw > w * 0.45 || (b.y0 + b.y1) / 2 < h * 0.2) continue
+    const lo = new Int32Array(bw).fill(h); const hi = new Int32Array(bw).fill(-1); for (const p of b.px) { const x = p % w - b.x0; const y = (p - (p % w)) / w; if (y < lo[x]) lo[x] = y; if (y > hi[x]) hi[x] = y }
+    const tall = Array.from(lo, (v, x) => hi[x] - v + 1).filter((v) => v > 0).sort((a, z) => a - z); const ph = tall[Math.floor(tall.length * 0.7)]
+    if (ph < 9 || bw / ph > (ph < 20 || dull ? 3.2 : 5.6)) continue
+    // its slope, from the columns that show the full height of the plate
+    let n = 0; let mx = 0; let my = 0; const mid = []; for (let x = 0; x < bw; x += 1) if (hi[x] - lo[x] + 1 > ph * 0.8) { const y = (hi[x] + lo[x]) / 2; mid.push([x, y]); n += 1; mx += x; my += y }
+    if (n < bw * (dull ? 0.55 : 0.4)) continue
+    mx /= n; my /= n; let xx = 0; let xy = 0; for (const [x, y] of mid) { xx += (x - mx) ** 2; xy += (x - mx) * (y - my) }
+    const slope = clamp(xy / (xx || 1), -1, 1); if (dull && Math.abs(slope) > 0.95) continue
+    if (bw < ph * 0.9 && Math.abs(slope) < 0.15) continue // upright and narrow: a sign on a post
+    const cx = (bw - 1) / 2; const cy = my + slope * (cx - mx)
+    const inside = []; let yellow = 0; for (let x = Math.ceil(bw * 0.1); x < bw * 0.9; x += 1) for (let y = Math.ceil(cy + slope * (x - cx) - ph * 0.36); y <= cy + slope * (x - cx) + ph * 0.36; y += 1) { if (y < 0 || y >= h) continue; const p = y * w + x + b.x0; inside.push(lum(p)); yellow += on[p] }
+    if (!inside.length) continue
+    const sorted = [...inside].sort((a, z) => a - z); const paper = sorted[Math.floor(sorted.length * 0.75)]; const ink = inside.filter((v) => v < paper * 0.72).length / inside.length; const full = yellow / inside.length
+    if (ink < (dull ? 0.1 : 0.085) || ink > 0.55 || full < (dull ? (bw * ph < 500 ? 0.88 : 0.74) : 0.35)) continue
+    // a light inside a red tail lamp is not a plate
+    let red = 0; let ring = 0; const m = Math.max(3, Math.round(ph * 0.25)); for (let y = Math.max(0, b.y0 - m); y <= Math.min(h - 1, b.y1 + m); y += 1) for (let x = Math.max(0, b.x0 - m); x <= Math.min(w - 1, b.x1 + m); x += 1) { const p = y * w + x; if (on[p]) continue; ring += 1; if (d[p * 4] > 90 && d[p * 4] > d[p * 4 + 1] * 1.75) red += 1 }
+    if (red > ring * 0.18) continue
+    found.push({ x: b.x0 + cx, y: cy, w: bw, h: ph, slope, ink, full, dull })
+  }
+  return found
+}
+function findPlates(c) {
+  const k = Math.min(1, 1000 / c.width); const w = Math.round(c.width * k); const h = Math.round(c.height * k)
+  const s = canvas(w, h); pen(s).imageSmoothingQuality = 'high'; pen(s).drawImage(c, 0, 0, w, h)
+  return platesIn(pen(s).getImageData(0, 0, w, h).data, w, h).map((b) => ({ ...b, x: b.x / k, y: b.y / k, w: b.w / k, h: b.h / k }))
+}
+// Leaned, not turned: the sides of a plate stay upright when a car is seen from an angle.
+function paintPlate(c, b) {
+  const x = pen(c); x.save(); x.transform(1, b.slope, 0, 1, b.x, b.y); x.globalCompositeOperation = 'source-atop'; const m = Math.max(2, b.h * 0.07); platePaint(x, 0, 0, b.w + m * 1.6, b.h + m * 2.4); x.restore()
 }
 // "SALE" and another seller's phone number written on the back window: a row
-// of small white letters on dark glass is wiped, so it leads nobody away.
-export function letterRow(list, h) {
-  let best = []
+// of white digits packed close together. A badge (RANGE ROVER) has its letters
+// spread out, and stays.
+export function letterRow(list) {
+  const tall = (b) => b.y1 - b.y0 + 1; let best = []; let ink = 0
   for (const a of list) {
-    const row = list.filter((b) => Math.abs((a.y0 + a.y1) - (b.y0 + b.y1)) < (a.y1 - a.y0) * 0.9 + 2 && Math.abs((a.y1 - a.y0) - (b.y1 - b.y0)) < (a.y1 - a.y0) * 0.5 + 2)
-    if (row.length > best.length) best = row
+    const same = list.filter((b) => Math.abs((a.y0 + a.y1) - (b.y0 + b.y1)) < tall(a) * 0.7 && tall(b) > tall(a) * 0.7 && tall(b) < tall(a) * 1.4).sort((p, q) => p.x0 - q.x0)
+    let run = []
+    for (const b of [...same, null]) {
+      if (b && run.length && b.x0 - run.at(-1).x1 <= tall(a) * 0.42 + 1) { run.push(b); continue }
+      // at least seven digits (touching ones counted by their width); of several such rows, the boldest
+      const digits = run.reduce((n, q) => n + Math.max(1, Math.round((q.x1 - q.x0 + 1) / (tall(a) * 0.62))), 0); const n = run.reduce((t, q) => t + q.n, 0)
+      if (run.length >= 3 && digits >= 7 && digits <= 15 && n > ink) { best = run; ink = n }
+      run = b ? [b] : []
+    }
   }
-  if (best.length < 6) return []
-  const x0 = Math.min(...best.map((b) => b.x0)); const x1 = Math.max(...best.map((b) => b.x1)); const y = best.reduce((n, b) => n + (b.y0 + b.y1) / 2, 0) / best.length
-  return list.filter((b) => Math.abs((b.y0 + b.y1) / 2 - y) < h * 0.14 && b.x1 > x0 - 12 && b.x0 < x1 + 12)
+  if (!best.length) return []
+  const x0 = Math.min(...best.map((b) => b.x0)); const x1 = Math.max(...best.map((b) => b.x1)); const y0 = Math.min(...best.map((b) => b.y0)); const y1 = Math.max(...best.map((b) => b.y1)); const t = y1 - y0 + 1
+  return list.filter((b) => best.includes(b) || (tall(b) > t * 0.55 && tall(b) < t * 1.9 && b.x1 > x0 - t && b.x0 < x1 + t && b.y1 > y0 - t * 0.9 && b.y0 < y1 + t * 0.9))
 }
-function wipeSign(c) {
-  const k = Math.min(1, 560 / c.width); const w = Math.round(c.width * k); const h = Math.round(c.height * k); const s = canvas(w, h); pen(s).drawImage(c, 0, 0, w, h); const im = pen(s).getImageData(0, 0, w, h); const d = im.data
-  const on = new Uint8Array(w * h); const lum = (p) => (d[p * 4] + d[p * 4 + 1] + d[p * 4 + 2]) / 3
-  for (let y = Math.round(h * 0.06); y < h * 0.315; y += 1) for (let x = Math.round(w * 0.1); x < w * 0.9; x += 1) {
-    const p = y * w + x; if (d[p * 4 + 3] < 250 || lum(p) < 125) continue
-    const r = Math.round(w * 0.045); let dark = 0; for (const q of [p - r, p + r, p - r * w, p + r * w]) if (q >= 0 && q < on.length && lum(q) < 95) dark += 1
-    if (dark >= 1) on[p] = 1
+// Looks in the part of the photo above a plate, where a back window is.
+function wipeSign(c, plate) {
+  const X0 = Math.max(0, Math.round(plate.x - plate.w * 2)); const X1 = Math.min(c.width, Math.round(plate.x + plate.w * 2)); const Y0 = Math.max(0, Math.round(plate.y - plate.w * 2.1)); const Y1 = Math.round(plate.y - plate.h * 0.8)
+  const W0 = X1 - X0; const H0 = Y1 - Y0; if (W0 < 60 || H0 < 40) return false
+  const k = Math.min(1, 900 / W0); const w = Math.round(W0 * k); const h = Math.round(H0 * k); const s = canvas(w, h); pen(s).imageSmoothingQuality = 'high'; pen(s).drawImage(c, X0, Y0, W0, H0, 0, 0, w, h); const d = pen(s).getImageData(0, 0, w, h).data
+  const lum = (p) => (d[p * 4] + d[p * 4 + 1] + d[p * 4 + 2]) / 3; const on = new Uint8Array(w * h); const pw = plate.w * k
+  // brighter than what stands round it: white paint on glass, light or dark
+  const sum = new Float64Array((w + 1) * (h + 1)); for (let y = 0; y < h; y += 1) for (let x = 0, n = 0; x < w; x += 1) { n += lum(y * w + x); sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + n }
+  const r = Math.max(6, Math.round(pw * 0.16)); const sat = (p) => Math.max(d[p * 4], d[p * 4 + 1], d[p * 4 + 2]) - Math.min(d[p * 4], d[p * 4 + 1], d[p * 4 + 2])
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    const p = y * w + x; if (d[p * 4 + 3] < 250 || lum(p) < 112 || sat(p) > 70) continue
+    const a = Math.max(0, x - r); const b = Math.min(w, x + r + 1); const e = Math.max(0, y - r); const f = Math.min(h, y + r + 1); const mean = (sum[f * (w + 1) + b] - sum[e * (w + 1) + b] - sum[f * (w + 1) + a] + sum[e * (w + 1) + a]) / ((b - a) * (f - e))
+    if (lum(p) > mean + 30) on[p] = 1
   }
-  const small = blobs(on, w, h, 5).filter((b) => b.y1 - b.y0 >= h * 0.02 && b.y1 - b.y0 < h * 0.12 && b.x1 - b.x0 < w * 0.17); const row = letterRow(small, h); if (!row.length) return false
-  // Inside the box round the sign, everything brighter than the glass goes,
-  // filled from the darker clean glass nearest to it on either side.
-  const x0 = Math.max(2, Math.min(...row.map((b) => b.x0)) - Math.round(w * 0.05)); const x1 = Math.min(w - 3, Math.max(...row.map((b) => b.x1)) + Math.round(w * 0.05)); const y0 = Math.max(2, Math.min(...row.map((b) => b.y0)) - 5); const y1 = Math.min(h - 3, Math.max(...row.map((b) => b.y1)) + 5)
+  const small = blobs(on, w, h, 6).filter((b) => b.y1 - b.y0 + 1 >= pw * 0.05 && b.y1 - b.y0 + 1 < pw * 0.42 && b.x1 - b.x0 + 1 < pw * 0.9 && b.n > (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1) * 0.2); const row = letterRow(small); if (!row.length) return false
+  // Only the letters go, filled from the clean glass nearest to them.
+  const edge = Math.max(3, Math.round(pw * 0.03)); const x0 = Math.max(2, Math.min(...row.map((b) => b.x0)) - edge * 2); const x1 = Math.min(w - 3, Math.max(...row.map((b) => b.x1)) + edge * 2); const y0 = Math.max(2, Math.min(...row.map((b) => b.y0)) - edge * 2); const y1 = Math.min(h - 3, Math.max(...row.map((b) => b.y1)) + edge * 2)
   const glass = []; for (let y = y0; y <= y1; y += 2) for (let x = x0; x <= x1; x += 2) glass.push(lum(y * w + x)); glass.sort((a, b) => a - b); const limit = glass[Math.floor(glass.length * 0.4)] + 26
-  let off = new Uint8Array(w * h); for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x += 1) if (d[(y * w + x) * 4 + 3] > 250 && lum(y * w + x) > limit) off[y * w + x] = 1
-  // the body and the edge of the glass are bright too: only what stands inside the glass counts
-  const signs = blobs(off, w, h, 1).filter((b) => b.x0 > x0 && b.x1 < x1 && b.y0 > y0 && b.y1 < y1); off = new Uint8Array(w * h); for (const b of signs) for (const p of b.px) off[p] = 1
-  for (let n = 0; n < 3; n += 1) { const g = Uint8Array.from(off); for (let p = w; p < off.length - w; p += 1) if (off[p]) { g[p - 1] = 1; g[p + 1] = 1; g[p - w] = 1; g[p + w] = 1 } off = g }
+  // the letters themselves, a little wider so no pale edge is left behind
+  let off = new Uint8Array(w * h); for (const b of row) for (const p of b.px) off[p] = 1
+  for (let n = 0; n < edge; n += 1) { const g = Uint8Array.from(off); for (let y = 1; y < h - 1; y += 1) for (let x = 1; x < w - 1; x += 1) { const p = y * w + x; if (off[p]) { g[p - 1] = 1; g[p + 1] = 1; g[p - w] = 1; g[p + w] = 1 } } off = g }
   const m = canvas(w, h); const md = pen(m).createImageData(w, h); const reach = (p, step, most) => { let n = 0; while (n < most && off[p]) { p += step; n += 1 } return [p, n || 1] }
   for (let y = y0 - 1; y <= y1 + 1; y += 1) for (let x = x0 - 1; x <= x1 + 1; x += 1) {
     const p = y * w + x; if (!off[p]) continue
@@ -181,7 +224,7 @@ function wipeSign(c) {
   const at = (p, t) => (off[p] ? soft[p * 3 + t] : d[p * 4 + t]); const soft = new Float32Array(w * h * 3); for (const p of spots) for (let t = 0; t < 3; t += 1) soft[p * 3 + t] = md.data[p * 4 + t]
   for (let n = 0; n < 160; n += 1) for (const p of spots) for (let t = 0; t < 3; t += 1) { let sum = 0; let k = 0; for (const q of [p - 1, p + 1, p - w, p + w]) { if (!off[q] && lum(q) > limit + 12) continue; sum += at(q, t); k += 1 } if (k) soft[p * 3 + t] = sum / k }
   for (const p of spots) for (let t = 0; t < 3; t += 1) md.data[p * 4 + t] = soft[p * 3 + t]
-  pen(m).putImageData(md, 0, 0); const x = pen(c); x.save(); x.imageSmoothingQuality = 'high'; x.globalCompositeOperation = 'source-atop'; x.drawImage(m, 0, 0, c.width, c.height); x.restore(); return true
+  pen(m).putImageData(md, 0, 0); const x = pen(c); x.save(); x.imageSmoothingQuality = 'high'; x.globalCompositeOperation = 'source-atop'; x.drawImage(m, X0, Y0, W0, H0); x.restore(); return true
 }
 // Head and tail lights that are really on in the photo: small, very bright
 // spots. A pale car, where everything is bright, simply gets none.
@@ -203,7 +246,7 @@ function lightsOf(c, shot) {
 }
 
 function dress(c, shot) {
-  coverPlate(c); if (shot === 'rear') wipeSign(c)
+  coverDealer(c)
   const w = c.width; const h = c.height; const img = pen(c).getImageData(0, 0, w, h); const d = img.data
   const bottoms = Array.from({ length: w }, (_, x) => { for (let y = h - 1; y >= 0; y -= 1) if (d[(y * w + x) * 4 + 3] > 120) return y; return -1 })
   const tops = (at) => { const x = Math.round(w * at); for (let y = 0; y < h; y += 1) if (d[(y * w + x) * 4 + 3] > 120) return y; return h }
@@ -228,18 +271,21 @@ function dress(c, shot) {
 // photo. True when something was covered.
 // The writing on the glass is only wiped on a car that also wears a dealer's
 // plate: without one, bright spots inside a car could be taken for letters.
-export function coverDealer(c) { if (!coverPlate(c)) return false; wipeSign(c); return true }
-// The same on a whole photo. Only the covered spots are painted: every other
-// part of the photo stays exactly as it was taken.
+const cover = (c, plates) => { for (const b of plates) wipeSign(c, b); for (const b of plates) paintPlate(c, b); return plates.length > 0 }
+// A plate is never less than a sixteenth of its car's height: smaller yellow spots are lamps and stickers.
+export const plateSized = (plateHeight, carHeight) => plateHeight >= carHeight * 0.06
+export function coverDealer(c) { return cover(c, findPlates(c).filter((b) => plateSized(b.h, c.height))) }
+// The same on a whole photo. Buildings and hedges can look like a plate too, so
+// only what stands on the car counts. Only the covered spots are painted: every
+// other part of the photo stays exactly as it was taken.
 export async function coverPhoto(photo, onStage) {
-  if (!findPlate(photo, 640, 0.0002).best) return null // no yellow plate anywhere: nothing to look for
+  const maybe = findPlates(photo); if (!maybe.length) return null
   const cut = await liftProduct(photo, { dark: true, onStage }); if (!cut.at) return null
-  const c = cut.canvas; const w = c.width; const h = c.height; const was = pen(c).getImageData(0, 0, w, h).data
-  if (!coverDealer(c)) return null
-  const now = pen(c).getImageData(0, 0, w, h); const d = now.data
-  for (let p = 0; p < d.length; p += 4) if (d[p] === was[p] && d[p + 1] === was[p + 1] && d[p + 2] === was[p + 2]) d[p + 3] = 0
-  const patch = canvas(w, h); pen(patch).putImageData(now, 0, 0)
-  const o = canvas(photo.width, photo.height); const x = pen(o); x.drawImage(photo, 0, 0); x.drawImage(patch, cut.at.x * o.width, cut.at.y * o.height, cut.at.w * o.width, cut.at.h * o.height); return o
+  const X = cut.at.x * photo.width; const Y = cut.at.y * photo.height; const W = cut.at.w * photo.width; const H = cut.at.h * photo.height
+  const s = canvas(200, 200); pen(s).drawImage(cut.canvas, 0, 0, 200, 200); const a = pen(s).getImageData(0, 0, 200, 200).data
+  const onCar = (b) => { let hit = 0; let all = 0; for (let i = -4; i <= 4; i += 1) for (let k = -4; k <= 4; k += 1) { const u = Math.floor((b.x + b.w * i / 9 - X) / W * 200); const v = Math.floor((b.y + b.slope * b.w * i / 9 + b.h * k / 9 - Y) / H * 200); all += 1; if (u >= 0 && v >= 0 && u < 200 && v < 200 && a[(v * 200 + u) * 4 + 3] > 120) hit += 1 } return hit > all * 0.5 }
+  const plates = maybe.filter((b) => plateSized(b.h, H) && onCar(b)); if (!plates.length) return null
+  const o = canvas(photo.width, photo.height); pen(o).drawImage(photo, 0, 0); cover(o, plates); return o
 }
 // Covering by hand, in a box (0 to 1) drawn on the photo. 'plate' puts a
 // ZaMarket plate there; 'smooth' fills it from the colours round its edge.

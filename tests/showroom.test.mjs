@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { blobs, groundLine, isRoom, letterRow, roomCut, roomFacts, roomScenes } from '../src/lib/showroom.js'
+import { blobs, groundLine, isRoom, letterRow, plateSized, platesIn, roomCut, roomFacts, roomScenes } from '../src/lib/showroom.js'
 
 let n = 0; const id = () => `s${n += 1}`
 const v = { seats: '7 seats', drive: '4x4', transmission: 'Automatic', engine: '2.0L Petrol', fuel: 'Petrol', mileage_km: '109800', papers: 'Zambian registered', location: 'Lusaka' }
@@ -31,12 +31,20 @@ test('the floor line runs from tyre to tyre, under the body', () => {
   const b = Array.from({ length: 200 }, (_, x) => (x > 20 && x < 50) || (x > 150 && x < 180) ? 100 : 70); const g = groundLine(b)
   assert.ok(Math.abs(g[100] - 100) < 1); assert.ok(g[0] < 90)
 })
-test('a phone number on the glass is found; a few stickers are not', () => {
+test('a phone number on the glass is found; a badge and a few stickers are not', () => {
   const w = 200; const h = 100; const on = new Uint8Array(w * h); const box = (x, y) => { for (let j = 0; j < 8; j += 1) for (let i = 0; i < 4; i += 1) on[(y + j) * w + x + i] = 1 }
-  for (let k = 0; k < 9; k += 1) box(20 + k * 8, 20); assert.equal(letterRow(blobs(on, w, h, 5), h).length, 9)
-  const few = new Uint8Array(w * h); for (let j = 0; j < 8; j += 1) for (let i = 0; i < 4; i += 1) few[(20 + j) * w + 20 + i] = 1; assert.equal(letterRow(blobs(few, w, h, 5), h).length, 0)
+  for (let k = 0; k < 9; k += 1) box(20 + k * 6, 20); assert.equal(letterRow(blobs(on, w, h, 5)).length, 9)
+  on.fill(0); for (let k = 0; k < 9; k += 1) box(20 + k * 12, 20); assert.equal(letterRow(blobs(on, w, h, 5)).length, 0, 'a badge with spread letters stays')
+  const few = new Uint8Array(w * h); for (let j = 0; j < 8; j += 1) for (let i = 0; i < 4; i += 1) few[(20 + j) * w + 20 + i] = 1; assert.equal(letterRow(blobs(few, w, h, 5)).length, 0)
 })
 test('an affiliate’s copy keeps the showroom ending and its note', async () => {
   const kit = await readFile(new URL('../src/lib/shareKit.js', import.meta.url), 'utf8'); const page = await readFile(new URL('../src/pages/admin/VideoMaker.jsx', import.meta.url), 'utf8')
   assert.match(kit, /room \? \{ room \}/); assert.match(page, /room: true, foot: cut\.find/)
 })
+
+test('a yellow plate with writing is found; plain yellow tape and a lamp in red are not', () => {
+  const w = 400; const h = 300; const make = (writing, round = [120, 120, 125]) => { const d = new Uint8ClampedArray(w * h * 4); for (let p = 0; p < w * h; p += 1) { const x = p % w; const y = Math.floor(p / w); const on = x >= 150 && x < 230 && y >= 150 && y < 192; const ink = writing && on && x > 160 && x < 220 && x % 12 < 4 && ((y > 156 && y < 168) || (y > 174 && y < 186)); d.set([...(ink ? [30, 28, 20] : on ? [235, 190, 45] : round), 255], p * 4) } return d }
+  const [one, ...more] = platesIn(make(true), w, h); assert.equal(more.length, 0); assert.ok(Math.abs(one.x - 189.5) < 2 && Math.abs(one.w - 80) < 2 && Math.abs(one.slope) < 0.02)
+  assert.equal(platesIn(make(false), w, h).length, 0); assert.equal(platesIn(make(true, [190, 30, 25]), w, h).length, 0)
+})
+test('a lamp or a sticker is too small to be the plate of its car', () => { assert.ok(plateSized(38, 430)); assert.ok(plateSized(53, 470)); assert.ok(!plateSized(13, 600)) })
