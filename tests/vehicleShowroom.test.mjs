@@ -142,7 +142,8 @@ test('the founder can see photos large, put a live product on hold, or send it b
   assert.match(ed, /save\(status, \{ rejection_reason: reason \}\)/)
   assert.match(ed, /<ProductPreview draft=\{p\}/)
   const v = read('src/pages/vendor/Vendor.jsx')
-  assert.match(v, /'On hold: '/)
+  assert.match(v, /suspended: \['On hold', 'bad'\]/)
+  assert.match(v, /What to change:/)
   assert.match(read('src/pages/shared/VehicleEditor.jsx'), /holdOrReturn\(live \? 'suspended' : 'rejected'\)/)
 })
 

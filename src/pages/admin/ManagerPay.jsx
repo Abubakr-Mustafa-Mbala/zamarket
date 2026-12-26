@@ -12,6 +12,7 @@ import { Loading, Modal, Field, Input, Select, useToast } from '../../components
 const METHODS = ['Airtel Money', 'MTN Mobile Money', 'Zamtel Money', 'Bank transfer', 'Cash']
 const VIA = { direct: 'Our marketing', affiliate: 'Via affiliate', car_direct: 'Car, our marketing', car_affiliate: 'Car, via affiliate', refund: 'Refunded sale' }
 const monthName = (d) => new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+const dayName = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
 const monthStart = (offset = 0) => { const t = new Date(); return new Date(Date.UTC(t.getFullYear(), t.getMonth() + offset, 1)).toISOString().slice(0, 10) }
 
 export default function ManagerPay() {
@@ -21,7 +22,10 @@ export default function ManagerPay() {
   const { data, loading, error, reload } = useData(async () => {
     const { data: d, error: e } = await supabase.rpc('manager_payroll', { p_month: month })
     if (e) throw new Error(/manager_payroll|schema cache/i.test(e.message) ? 'Run SQL 84 in Supabase to switch this on.' : e.message)
-    return d
+    // What is due this week, and when the next part falls due.
+    const { data: due } = await supabase.rpc('manager_allowance_due')
+    const state = Object.fromEntries((due || []).map((x) => [x.user_id, x]))
+    return { ...d, managers: (d?.managers || []).map((m) => ({ ...m, allowance: state[m.user_id] || null })) }
   }, [month])
   if (!isFounder) return <p className="muted">Only Abubakr can see the manager's pay.</p>
   if (loading && !data) return <Loading />
@@ -47,7 +51,11 @@ function ManagerCard({ m, month, setMonth, reload }) {
   const [ending, setEnding] = useState(false)
   const get = async (type, id) => { try { await downloadDoc(type, { id }) } catch (e) { toast(e.message, true) } }
   const allowanceDue = Number(m.data_allowance) > 0
-  const weeks = m.allowance_weekly ? [1, 2, 3, 4].filter((w) => !(m.allowance_paid || []).includes(w)) : (m.allowance_paid || []).includes(0) ? [] : [0]
+  // Only what has fallen due. Once it is paid there is nothing to press until
+  // the next week starts.
+  const parts = m.allowance?.due || []
+  const part = parts[0] || null
+  const partText = part ? `Data allowance for ${monthName(part.month)}${part.week ? `, week ${part.week}` : ''}` : ''
   const status = { invited: 'Waiting for their signature', active: 'Signed', ended: 'Ended' }[m.status]
   return (
     <section className="card stack">
@@ -69,12 +77,14 @@ function ManagerCard({ m, month, setMonth, reload }) {
               <span>{m.salary_paid ? `Paid, ${m.salary_paid}` : Number(m.salary_due) < Number(m.salary) && Number(m.salary_due) > 0 ? 'For the days worked' : 'Due on the 5th of the next month'}</span>
               <button type="button" className="btn sm primary" disabled={!!m.salary_paid || !(Number(m.salary_due) > 0)} onClick={() => setPay({ kind: 'salary', text: `Salary for ${monthName(month)}: ${money(m.salary_due)}` })}>{m.salary_paid ? 'Paid' : 'Pay salary'}</button>
             </div>
-            <div className="mp-box">
-              <small>Data allowance, {monthName(m.allowance_month)}</small>
-              <b>{money(m.allowance_weekly ? Number(m.data_allowance) / 4 : m.data_allowance)}{m.allowance_weekly ? ' a week' : ''}</b>
-              <span>{!allowanceDue ? 'No allowance set' : weeks.length ? (m.allowance_weekly ? `Weeks left: ${weeks.join(', ')}` : 'Not yet paid') : 'Paid'}</span>
-              <button type="button" className="btn sm" disabled={!allowanceDue || !weeks.length} onClick={() => setPay({ kind: 'allowance', week: m.allowance_weekly ? weeks[0] : null, text: `Data allowance, ${monthName(m.allowance_month)}${m.allowance_weekly ? `, week ${weeks[0]}` : ''}` })}>{weeks.length ? 'Pay allowance' : 'Paid'}</button>
-            </div>
+            {part && (
+              <div className="mp-box">
+                <small>Data allowance</small>
+                <b>{money(m.allowance.amount)}</b>
+                <span>{parts.length > 1 ? `${parts.length} ${m.allowance_weekly ? 'weeks' : 'months'} to pay` : m.allowance_weekly ? 'To pay this week' : 'To pay this month'}</span>
+                <button type="button" className="btn sm primary" onClick={() => setPay({ kind: 'allowance', part, text: partText })}>Pay {money(m.allowance.amount)}</button>
+              </div>
+            )}
             <div className="mp-box">
               <small>Shares of sales</small>
               <b>{money(m.shares_ready)}</b>
@@ -82,8 +92,9 @@ function ManagerCard({ m, month, setMonth, reload }) {
               <button type="button" className="btn sm" disabled={!(Number(m.shares_ready) > 0)} onClick={() => setPay({ kind: 'shares', text: `Ready shares of sales: ${money(m.shares_ready)}` })}>Pay shares</button>
             </div>
           </div>
-          {(Number(m.shares_ready) > 0 || weeks.length > 0) && !m.salary_paid && Number(m.salary_due) > 0 && (
-            <button type="button" className="btn primary mp-all" onClick={() => setPay({ kind: 'all', week: m.allowance_weekly ? weeks[0] : null, text: `Everything due: salary for ${monthName(month)}${allowanceDue && weeks.length ? ', the data allowance' : ''}${Number(m.shares_ready) > 0 ? ' and the ready shares' : ''}, on one statement.` })}>Pay everything due together</button>
+          {allowanceDue && !part && <p className="small muted">{m.allowance ? `Data allowance is paid.${m.allowance.next ? ` The next one is on ${dayName(m.allowance.next)}.` : ''}` : 'The data allowance could not be checked. Open this page again.'}</p>}
+          {(Number(m.shares_ready) > 0 || part) && !m.salary_paid && Number(m.salary_due) > 0 && (
+            <button type="button" className="btn primary mp-all" onClick={() => setPay({ kind: 'all', part, text: `Everything due: salary for ${monthName(month)}${part ? ', the data allowance' : ''}${Number(m.shares_ready) > 0 ? ' and the ready shares' : ''}, on one statement.` })}>Pay everything due together</button>
           )}
           {m.shares.length > 0 && (
             <details className="mp-details"><summary>Every share ({m.shares.length})</summary>
@@ -118,14 +129,14 @@ function PayManager({ m, month, ask, onClose, onPaid }) {
   const [busy, setBusy] = useState(false)
   const cash = method === 'Cash'
   const all = ask.kind === 'all'
-  const allowance = (all && Number(m.data_allowance) > 0 && (m.allowance_weekly ? ask.week : !(m.allowance_paid || []).includes(0))) || ask.kind === 'allowance'
+  const allowance = (all || ask.kind === 'allowance') && ask.part
   const go = async () => {
     setBusy(true)
     const { data, error } = await supabase.rpc('pay_manager', {
       p_user: m.user_id,
       p_salary_month: all || ask.kind === 'salary' ? month : null,
-      p_allowance_month: allowance ? m.allowance_month : null,
-      p_allowance_week: allowance ? ask.week ?? null : null,
+      p_allowance_month: allowance ? ask.part.month : null,
+      p_allowance_week: allowance ? ask.part.week ?? null : null,
       p_shares: (all && Number(m.shares_ready) > 0) || ask.kind === 'shares',
       p_method: method, p_reference: cash ? null : reference.trim() || null,
     })

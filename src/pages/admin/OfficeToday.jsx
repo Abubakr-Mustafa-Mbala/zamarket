@@ -107,6 +107,10 @@ export default function OfficeToday() {
     if (e) throw new Error(/office_today|schema cache/i.test(e.message) ? 'Run SQL 83 in Supabase to switch this page on.' : e.message)
     return data
   }, [days])
+  // The manager's data allowance shows here only while a part is due.
+  const { data: managers } = useData(async () => (await supabase.rpc('manager_allowance_due')).data || [], [])
+  const dataDue = (Array.isArray(managers) ? managers : []).filter((m) => m.due?.length)
+  const dataOwed = dataDue.reduce((t, m) => t + n(m.amount) * m.due.length, 0)
 
   if (loading && !o) return <Loading shape="page" />
   if (error) return <div className="card stack-sm" role="alert"><strong>The overview could not load.</strong><p className="small muted">{error}</p><button type="button" className="btn sm" onClick={reload}>Try again</button></div>
@@ -121,6 +125,7 @@ export default function OfficeToday() {
   const f = o.funnel || {}
   const steps = [['Visited the site', n(f.visits)], ['Opened a product', n(f.products)], ['Added to cart', n(f.carts)], ['Placed an order', n(f.orders)]]
   const apps = o.applications || []
+  const open = apps.length + n(o.to_confirm) + n(o.questions) + dataDue.length
   const firstName = (profile?.full_name || '').split(' ')[0]
   const dateLine = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const period = PERIODS.find(([v]) => v === days)[1]
@@ -149,8 +154,8 @@ export default function OfficeToday() {
         <div className="of-kpi"><div><small>Sales this month</small><b>{money(o.sales_month)}</b>
           <span className="of-d">{n(o.orders_month)} order{n(o.orders_month) === 1 ? '' : 's'}, last month {money(o.sales_last_month)}</span></div>
           <Spark values={(o.sales_series || []).map(n)} /></div>
-        <div className="of-kpi"><div><small>To pay now</small><b>{money(n(o.aff_ready) + n(o.sellers_due))}</b>
-          <span className={n(o.aff_waiting) > 0 ? 'of-d wait' : 'of-d up'}>{n(o.aff_waiting) > 0 ? `${money(o.aff_waiting)} more once orders are delivered` : 'Everyone is paid'}</span></div></div>
+        <div className="of-kpi"><div><small>To pay now</small><b>{money(n(o.aff_ready) + n(o.sellers_due) + dataOwed)}</b>
+          <span className={n(o.aff_waiting) > 0 || dataOwed > 0 ? 'of-d wait' : 'of-d up'}>{n(o.aff_waiting) > 0 ? `${money(o.aff_waiting)} more once orders are delivered` : dataOwed > 0 ? `${money(dataOwed)} of it is data for the manager` : 'Everyone is paid'}</span></div></div>
       </div>
 
       <div className="of-g21">
@@ -197,7 +202,7 @@ export default function OfficeToday() {
           </div>
         </section>
         <section className="of-card">
-          <header><h3>Needs your attention</h3><span>{apps.length + n(o.to_confirm) + n(o.questions) ? `${apps.length + n(o.to_confirm) + n(o.questions)} open` : 'All clear'}</span></header>
+          <header><h3>Needs your attention</h3><span>{open ? `${open} open` : 'All clear'}</span></header>
           <div className="of-body">
             {apps.map((a) => (
               <div className="of-task" key={a.id}>
@@ -207,6 +212,9 @@ export default function OfficeToday() {
                   ? <a className="btn sm primary" href={`https://wa.me/${waNumber(a.phone)}?text=${encodeURIComponent(`Hi ${String(a.name || '').split(' ')[0]}, this is ZaMarket.`)}`} target="_blank" rel="noreferrer">WhatsApp</a>
                   : <Link className="btn sm" to={`/admin/marketing/partners?tab=${a.kind === 'seller' ? 'sellers' : 'affiliates'}`}>Open</Link>}
               </div>
+            ))}
+            {dataDue.map((m) => (
+              <Link className="of-task" key={m.user_id} to="/admin/finance?tab=manager"><span className="of-ti">D</span><div><b>Data for {String(m.name || 'your manager').split(' ')[0]}</b><small>{money(n(m.amount) * m.due.length)} {m.weekly ? (m.due.length > 1 ? `for ${m.due.length} weeks` : 'for this week') : 'for this month'}</small></div><span className="of-chip wait">To pay</span></Link>
             ))}
             <Link className="of-task" to="/admin/orders?status=pending"><span className="of-ti">O</span><div><b>Orders to confirm</b><small>{n(o.to_confirm) ? `${n(o.to_confirm)} waiting for your call` : 'Nothing waiting'}</small></div><span className={n(o.to_confirm) ? 'of-chip wait' : 'of-chip ok'}>{n(o.to_confirm) || 'Clear'}</span></Link>
             <Link className="of-task" to="/admin/marketing/questions"><span className="of-ti">Q</span><div><b>Questions from shoppers</b><small>{n(o.questions) ? `${n(o.questions)} without an answer` : 'Every question answered'}</small></div><span className={n(o.questions) ? 'of-chip wait' : 'of-chip ok'}>{n(o.questions) || 'Clear'}</span></Link>

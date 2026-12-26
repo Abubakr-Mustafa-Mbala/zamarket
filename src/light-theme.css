@@ -1291,6 +1291,18 @@ html[data-theme="light"] .bell-x:hover, html[data-theme="light"] .bell-x:focus-v
 html[data-theme="light"] .focus-flash {
     outline: 2px solid var(--accent, #141416)
 }
+html[data-theme="light"] .ap-photos figcaption, html[data-theme="light"] .ap-main {
+    background: #f9f8f7;
+    color: #121417
+}
+html[data-theme="light"] .ap-x {
+    background: #fbfbfb;
+    color: #171612
+}
+html[data-theme="light"] .ap-new > span {
+    background: #f9f8f7;
+    color: #121417
+}
 html[data-theme="light"] {
     --black: #fdfdfd;
     --coal: #f2f3f4;

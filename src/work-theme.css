@@ -1467,6 +1467,9 @@ html[data-work="light"] .shell .bell-note-row.unread .bell-dot { background: var
 html[data-work="light"] .shell .bell-note-row.unread.urgent .bell-dot { background: var(--marigold, #b68e20) !important; }
 html[data-work="light"] .shell .bell-x:hover, html[data-work="light"] .shell .bell-x:focus-visible { background: rgba(20,20,30,0.060) !important; }
 html[data-work="light"] .shell .focus-flash { outline: 2px solid var(--accent, #141416) !important; }
+html[data-work="light"] .shell .ap-photos figcaption, html[data-work="light"] .shell .ap-main { background: #f9f8f7 !important; color: #121417 !important; }
+html[data-work="light"] .shell .ap-x { background: #fbfbfb !important; color: #171612 !important; }
+html[data-work="light"] .shell .ap-new > span { background: #f9f8f7 !important; color: #121417 !important; }
 /* Light work areas, by hand: a soft tinted grey page, white boxes with a
    light grey border, dark text, black main buttons. */
 html[data-work="light"] body:has(.shell), html[data-work="light"] .shell {

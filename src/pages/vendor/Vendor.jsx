@@ -1,5 +1,5 @@
 import { PRODUCT_WORD } from '../../lib/statuses'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Statements from '../../components/Statements'
 import { useState, useEffect, useMemo } from 'react'
 import { supabase, q } from '../../lib/supabase'
@@ -7,9 +7,11 @@ import { useData } from '../../lib/useData'
 import { useAuth } from '../../lib/auth'
 import { useActingVendor, useActingSaved } from '../../lib/actingVendor'
 import { money, date, n, title } from '../../lib/format'
-import { Badge, Table, Loading, Stat, Empty, useToast, Stars, Tabs, CopyLine, Field, Input, Select, Textarea, Segmented } from '../../components/ui'
+import { Badge, Table, Loading, Modal, Stat, Empty, useToast, Stars, Tabs, CopyLine, Field, Input, Select, Textarea, Segmented } from '../../components/ui'
 import { niceDate } from '../../lib/madeToOrder'
 import { ProductEditor } from '../admin/Products'
+import AddProduct, { Count } from './AddProduct'
+import { fromProduct, isEasy } from '../../lib/sellerListing'
 import { PHOTO_TIPS } from '../../lib/photos'
 import PhotoUpload from '../../components/PhotoUpload'
 import BigActions from '../../components/BigActions'
@@ -63,7 +65,7 @@ export function VendorHome() {
   const couponsWaiting = (data.coupons || []).filter((c) => c.needs_my_answer).length
   return (
     <div className="stack">
-      <div className="page-head workspace-page-head vendor-home-head"><div><span className="eyebrow"><span className="status-dot" /> YOUR BUSINESS, AT A GLANCE</span><h1>Welcome back, {v.business_name}.</h1><p>Stay on top of orders, keep your catalogue fresh and grow your storefront.</p></div><div className="btn-row"><Link className="btn" to="/vendor/shopfront">Edit shopfront</Link><Link className="btn primary" to="/vendor/products">Manage products <Icon.arrow /></Link></div></div>
+      <div className="page-head workspace-page-head vendor-home-head"><div><span className="eyebrow"><span className="status-dot" /> YOUR BUSINESS, AT A GLANCE</span><h1>Welcome back, {v.business_name}.</h1><p>Stay on top of orders, keep your catalogue fresh and grow your storefront.</p></div><div className="btn-row"><Link className="btn" to="/vendor/shopfront">Edit shopfront</Link><Link className="btn primary" to="/vendor/products?add=new">Add a product</Link></div></div>
 
       <BigActions items={[
         {
@@ -78,8 +80,8 @@ export function VendorHome() {
           value: open > 0 ? money(open) : null,
         },
         {
-          to: '/vendor/products', icon: <Icon.box />,
-          label: 'Add something to sell', note: 'More on your shelf means more chances to sell',
+          to: '/vendor/products?add=new', icon: <Icon.box />,
+          label: 'Add a product', note: 'Photo, name, price. We do the rest.',
         },
         {
           to: '/vendor/marketing', icon: <Icon.message />,
@@ -138,112 +140,125 @@ export function VendorHome() {
   )
 }
 
+const wa = (text) => `https://wa.me/260961890260?text=${encodeURIComponent(text)}`
+const PRODUCT_LINE = {
+  draft: ['Not sent yet', 'wait'], submitted: ['ZaMarket is checking it', 'wait'], published: ['In the shop', 'ok'],
+  out_of_stock: ['Sold out', 'off'], rejected: ['Needs a change', 'bad'], suspended: ['On hold', 'bad'],
+}
 export function VendorProducts() {
   const nav = useNavigate()
   const v = useVendor()
   const toast = useToast()
+  const [params, setParams] = useSearchParams()
+  const add = params.get('add')
+  // Opening a step page is a place of its own, so the phone's back button closes it.
+  const open = (id) => { const p = new URLSearchParams(params); p.set('add', id); setParams(p) }
+  const close = () => { const p = new URLSearchParams(params); p.delete('add'); setParams(p, { replace: true }) }
   const [edit, setEdit] = useState(null)
-  const { data, loading, reload } = useData(() => v ? q(supabase.from('products').select('*').eq('vendor_id', v.id).order('created_at', { ascending: false })).then((rows) => (rows || []).filter((p) => !p.lunch_only)) : Promise.resolve([]), [v?.id])
-  // How many are there? A seller who counts gets the listing taken down by
-  // itself when the last one goes, instead of having to remember.
-  const setStock = async (p) => {
-    const current = p.tracks_stock ? String(p.stock_available ?? 0) : ''
-    const answer = window.prompt(
-      `How many ${p.name} do you have?\n\nLeave it empty if you make them to order and never run out.`,
-      current,
-    )
-    if (answer === null) return
-    const text = answer.trim()
-    if (text === '') {
-      const { error } = await supabase.rpc('vendor_set_stock', { p_product: p.id, p_count: 0, p_track: false })
-      if (error) return toast(error.message, true)
-      toast('No longer counting this one. Use "Mark sold out" when you run out.')
-      return reload()
-    }
-    const count = Number(text)
-    if (!Number.isInteger(count) || count < 0) return toast('Give a whole number, like 5', true)
-    const { error } = await supabase.rpc('vendor_set_stock', { p_product: p.id, p_count: count, p_track: true })
-    if (error) return toast(error.message, true)
-    toast(count === 0 ? 'Set to zero — it now shows as sold out' : `${count} in stock. It will come off sale by itself at zero.`)
+  const [counting, setCounting] = useState(null)
+  const { data, loading, error, reload } = useData(() => v ? q(supabase.from('products').select('*').eq('vendor_id', v.id).order('created_at', { ascending: false })).then((rows) => (rows || []).filter((p) => !p.lunch_only)) : Promise.resolve([]), [v?.id])
+  const setAvailability = async (p) => {
+    const { error: e } = await supabase.rpc('vendor_set_availability', { p_product: p.id, p_available: p.status !== 'published' })
+    if (e) return toast(e.message, true)
+    toast(p.status === 'published' ? 'Marked sold out. Customers cannot order it.' : 'Back in the shop')
     reload()
   }
-
-  const setAvailability = async (p) => {
-    const { error } = await supabase.rpc('vendor_set_availability', { p_product: p.id, p_available: p.status !== 'published' })
-    if (error) return toast(error.message, true)
-    toast(p.status === 'published' ? 'Marked sold out — customers cannot order it' : 'Back on sale')
+  const feature = async (p) => {
+    const { error: e } = await supabase.rpc('vendor_set_featured', { p_product: p.id, p_on: !p.featured_in_store })
+    if (e) return toast(e.message, true)
+    toast(p.featured_in_store ? 'No longer first in your shop' : 'Shows first in your shop, and can appear on the ZaMarket front page')
     reload()
   }
   if (!v) return <Empty title="No vendor profile" />
+  if (add && (add === 'new' || data)) {
+    const like = add.startsWith('like-')
+    const p = add === 'new' ? null : (data || []).find((x) => x.id === (like ? add.slice(5) : add))
+    if (add === 'new' || p) {
+      return <AddProduct key={add} vendorId={v.id} start={p ? fromProduct(p, { copy: like }) : null} sent={!like && p?.status === 'submitted'}
+        reason={!like && ['rejected', 'suspended'].includes(p?.status) ? p.rejection_reason : null} onClose={close} onSaved={reload}
+        onFullForm={(id) => { const full = (data || []).find((x) => x.id === id); close(); if (full) setEdit(full) }} />
+    }
+  }
+  const openItem = (p) => (p.offering_type === 'vehicle' ? nav(`/vendor/vehicles/${p.id}`) : isEasy(p) ? open(p.id) : setEdit(p))
+  const canEdit = (p) => ['draft', 'submitted', 'rejected', 'suspended'].includes(p.status)
+  const rows = [...(data || [])].sort((x, y) => (y.status === 'rejected') - (x.status === 'rejected'))
   return (
     <div className="stack">
       <div className="page-head">
-        <div><h1>My products</h1><p>Add products and send them for review. We publish them once approved.</p></div>
-        <div className="btn-row">
-          <Link className="btn" to="/vendor/vehicles/new">List a vehicle</Link>
-          <button className="btn primary" onClick={() => setEdit({ status: 'draft', owner_type: 'vendor', benefits: [], images: [], faqs: [] })}>Add product</button>
+        <div><h1>My products</h1><p>{rows.length ? `${rows.length} product${rows.length === 1 ? '' : 's'}, ${rows.filter((p) => p.status === 'published').length} in the shop.` : 'Add your first one. It takes about two minutes.'}</p></div>
+      </div>
+      <button type="button" className="ap-new" onClick={() => open('new')}><span aria-hidden>+</span><div><b>Add a product</b><small>Photo, name, price. We do the rest.</small></div></button>
+      {error && <div className="card" role="alert">Your products did not load. <button type="button" className="btn sm" onClick={reload}>Try again</button></div>}
+      {loading && !data ? <Loading /> : (
+        <div className="ap-list">
+          {rows.map((p) => {
+            const [word, tone] = PRODUCT_LINE[p.status] || [PRODUCT_WORD[p.status] || p.status, 'off']
+            const live = ['published', 'out_of_stock'].includes(p.status)
+            const car = p.offering_type === 'vehicle'
+            return (
+              <article key={p.id} className="ap-item">
+                <button type="button" className="ap-item-top" onClick={() => (canEdit(p) || car ? openItem(p) : window.open(`/p/${p.slug}`, '_blank'))}>
+                  {p.images?.[0] ? <img src={p.images[0]} alt="" loading="lazy" /> : <span className="ap-noimg">No photo</span>}
+                  <span className="ap-item-text">
+                    <b>{p.name}</b>
+                    <span className={`ap-state ${tone}`}>{word}</span>
+                    <small>{Number(p.vendor_price) > 0 ? `You receive ${money(p.vendor_price)}. ` : ''}{Number(p.price) > 0 ? `Customers pay ${money(p.price)}.` : ''}</small>
+                    {live && !car && <small>{p.fulfilment !== 'in_stock' ? 'Made when ordered' : p.tracks_stock ? `${p.stock_available} left` : 'Not counted'}</small>}
+                  </span>
+                </button>
+                {['rejected', 'suspended'].includes(p.status) && p.rejection_reason && <p className="ap-reason"><b>What to change:</b> {p.rejection_reason}</p>}
+                <div className="ap-item-do">
+                  {canEdit(p) && <button type="button" className="btn sm primary" onClick={() => openItem(p)}>{p.status === 'draft' ? 'Finish and send' : p.status === 'rejected' ? 'Fix and send again' : 'Open'}</button>}
+                  {live && !car && p.fulfilment === 'in_stock' && <button type="button" className="btn sm" onClick={() => setCounting(p)}>Change how many</button>}
+                  {live && <button type="button" className="btn sm" onClick={() => setAvailability(p)}>{p.status === 'published' ? 'Mark sold out' : 'Back in stock'}</button>}
+                  {(live || p.status === 'submitted') && !car && isEasy(p) && <button type="button" className="btn sm" onClick={() => open(`like-${p.id}`)}>Add one like this</button>}
+                  {live && <details className="ap-item-more"><summary>More</summary><div>
+                    <button type="button" className="btn sm" onClick={() => feature(p)}>{p.featured_in_store ? 'Stop showing first' : 'Show first in my shop'}</button>
+                    <a className="btn sm" href={wa(`Hello ZaMarket, please change this product for me: ${p.name}. What to change: `)} target="_blank" rel="noreferrer">Ask to change price or details</a>
+                  </div></details>}
+                  {canEdit(p) && !car && <details className="ap-item-more"><summary>More</summary><div>
+                    <button type="button" className="btn sm" onClick={() => setEdit(p)}>Full form</button>
+                    <a className="btn sm" href={`/vendor/products/${p.id}/page`}>Design the page</a>
+                  </div></details>}
+                </div>
+              </article>
+            )
+          })}
         </div>
-      </div>
-      <section className="card stack-sm" aria-label="Getting started with selling">
-        <h2>Start selling in four steps</h2>
-        <p className="small muted">You can begin with one product. Your draft is private until you send it for review.</p>
-        <ol className="vendor-start-steps">
-          <li><strong>Add your product</strong><span>Give it a clear name and choose the right department.</span></li>
-          <li><strong>Set the price</strong><span>Enter the amount you want to receive and describe the item accurately.</span></li>
-          <li><strong>Add real photos</strong><span>Show the actual product, including important details and condition.</span></li>
-          <li><strong>Review and submit</strong><span>Check the listing checklist, save your work, then send it for approval.</span></li>
-        </ol>
-      </section>
-      {loading ? <Loading /> : (
-        <Table rows={data} onRow={(p) => p.offering_type === 'vehicle' ? nav(`/vendor/vehicles/${p.id}`) : ['draft', 'submitted', 'rejected', 'suspended'].includes(p.status) ? setEdit(p) : null} empty="No products yet" cols={[
-          { key: 'name', label: 'Product', render: (p) => <div><div className="strong">{p.name}</div>{['rejected', 'suspended'].includes(p.status) && p.rejection_reason && <div className="tiny bad">{p.status === 'suspended' ? 'On hold: ' : 'To fix: '}{p.rejection_reason}</div>}</div> },
-          { key: 'status', label: 'Status', render: (p) => <Badge status={p.status}>{PRODUCT_WORD[p.status]}</Badge> },
-          { key: 'price', label: 'Price', num: true, render: (p) => money(p.price) },
-          { key: 'stock', label: 'In stock', num: true, render: (p) => (
-            p.fulfilment !== 'in_stock'
-              ? <span className="muted tiny">Made to order</span>
-              : p.tracks_stock
-                ? <button className={`btn sm ghost ${p.stock_available <= 2 ? 'warn' : ''}`}
-                    onClick={(e) => { e.stopPropagation(); setStock(p) }}>
-                    {p.stock_available}{p.stock_available <= 2 ? ' — low' : ''}
-                  </button>
-                : <button className="btn sm ghost" onClick={(e) => { e.stopPropagation(); setStock(p) }}>Count it</button>
-          ) },
-          { key: 'page', label: '', render: (p) => ['draft', 'submitted', 'rejected'].includes(p.status)
-            ? <a className="btn sm" href={`/vendor/products/${p.id}/page`} onClick={(e) => e.stopPropagation()}>Design the page</a>
-            : ['published', 'out_of_stock'].includes(p.status)
-              ? <>
-                  <button className={`btn sm ${p.featured_in_store ? 'primary' : ''}`}
-                    title="Show this first in my store, and offer it for the ZaMarket front page"
-                    onClick={async (e) => {
-                      e.stopPropagation()
-                      const { error } = await supabase.rpc('vendor_set_featured', { p_product: p.id, p_on: !p.featured_in_store })
-                      if (error) return toast(error.message, true)
-                      toast(p.featured_in_store
-                        ? 'Taken off the front of your store'
-                        : 'Shows first in your store and as the big photo on your store card, and can appear on the ZaMarket front page')
-                      reload()
-                    }}>{p.featured_in_store ? '★ Featured' : '☆ Feature'}</button>
-                  <button className="btn sm" onClick={(e) => { e.stopPropagation(); setAvailability(p) }}>{p.status === 'published' ? 'Mark sold out' : 'Back in stock'}</button>
-                </>
-              : null },
-        ]} />
       )}
-      <div className="card flat small stack-sm">
-        <strong>What the words mean</strong>
-        <ul className="fc-rules">
-          <li><strong>In stock</strong> — tap the number to say how many you have. The listing comes off sale by itself when the last one goes, and back on when you add more. Leave it empty if you make to order and never run out.</li>
-          <li><strong>Draft</strong> — only you can see it. Keep editing until you are happy.</li>
-          <li><strong>Sent for review</strong> — with the ZaMarket team. We check it and publish it, usually the same day.</li>
-          <li><strong>Feature</strong> — up to six products show first when someone opens your store, and they are the ones ZaMarket puts on the front page. The homepage rotates through featured products from every shop, so choose the ones you most want to sell.</li>
-          <li><strong>Published</strong> — live in the shop. Tap <strong>Mark sold out</strong> any time and it disappears from the shop until you put it back.</li>
-          <li><strong>Rejected</strong> — something needed changing. Open it to see why, fix it, and send it again.</li>
-        </ul>
-        <p className="tiny muted">To change a published item, ask us — prices and details are locked once it is live so a customer never sees a price change mid-order.</p>
+      <div className="ap-help">
+        <a className="btn" href={wa(`Hello ZaMarket, I need help adding a product. My shop: ${v.business_name}`)} target="_blank" rel="noreferrer">Get help on WhatsApp</a>
+        <Link className="btn" to="/vendor/vehicles/new">Sell a car</Link>
       </div>
-      <p className="tiny muted">Use "Design the page" to add packages, photos, schedule and everything customers see. Published products can only be changed by the marketplace team, so prices customers see stay consistent. Message us to update one.</p>
+      {counting && <CountModal p={counting} onClose={() => setCounting(null)} onDone={() => { setCounting(null); reload() }} />}
       {edit && <ProductEditor product={edit} vendorMode={v.id} onClose={() => setEdit(null)} onDone={() => { setEdit(null); reload() }} />}
     </div>
+  )
+}
+
+// How many are there? A seller who counts gets the listing taken down by
+// itself when the last one goes, instead of having to remember.
+function CountModal({ p, onClose, onDone }) {
+  const toast = useToast()
+  const [count, setCount] = useState(String(p.tracks_stock ? p.stock_available ?? 0 : 1))
+  const [busy, setBusy] = useState(false)
+  const save = async (track) => {
+    setBusy(true)
+    const { error } = await supabase.rpc('vendor_set_stock', { p_product: p.id, p_count: track ? Number(count) || 0 : 0, p_track: track })
+    setBusy(false)
+    if (error) return toast(error.message, true)
+    toast(!track ? 'Saved. Tap "Mark sold out" if you run out.' : Number(count) > 0 ? `${count} in stock. It shows as sold out by itself when they finish.` : 'Set to none')
+    onDone()
+  }
+  return (
+    <Modal title="How many do you have?" onClose={onClose}>
+      <div className="stack">
+        <p>{p.name}</p>
+        <Count value={count} onChange={setCount} label="How many" min={0} />
+        <button type="button" className="btn big primary" disabled={busy || count === ''} onClick={() => save(true)}>Save</button>
+        <button type="button" className="btn big" disabled={busy} onClick={() => save(false)}>I always have it</button>
+      </div>
+    </Modal>
   )
 }
 
