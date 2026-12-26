@@ -1,5 +1,6 @@
 import { MARK_CREAM, MARK_VIOLET, MARK_BOX } from './posterKit.js'
 import { liftProduct } from './cutOut.js'
+import { ROW_ICONS, drawIcon, iconFor } from './carIcons.js'
 
 // "Showroom", for cars: the car waits in the dark, the lights come on, you
 // walk round it, get in, and come out at the back. The room is drawn; the car
@@ -30,18 +31,20 @@ const LABEL = { dashboard: 'The dashboard.', interior_front: 'Take a seat.', sea
 const INSIDE = ['dashboard', 'interior_front', 'seats', 'interior_rear', 'boot', 'wheel', 'engine']
 const stop = (x) => `${String(x).trim().replace(/[.!]+$/, '')}.`.replace(/^./, (c) => c.toUpperCase())
 
+// The details as a small table: [name, value], the ones buyers ask first.
 export function roomFacts(v = {}) {
-  const seats = Number(String(v.seats ?? '').replace(/\D/g, ''))
-  const engine = [v.engine, v.fuel && !new RegExp(v.fuel, 'i').test(v.engine || '') ? String(v.fuel).toLowerCase() : ''].filter(Boolean).join(' ')
-  const km = Number(String(v.mileage_km ?? '').replace(/\D/g, ''))
-  return {
-    km: km ? `${km.toLocaleString('en-US')} km.` : '',
-    drive: [[v.transmission ? stop(v.transmission) : '', v.drive ? stop(v.drive) : ''].filter(Boolean).join(' '), seats ? `${NUMBERS[seats] || seats} seats.` : '', engine ? stop(engine.replace(/\b(Turbo|Petrol|Diesel|Hybrid)\b/g, (x) => x.toLowerCase())) : ''].filter(Boolean),
-    papers: v.papers ? stop(v.papers) : '',
-  }
+  const text = (x) => String(x ?? '').replace(/\s+/g, ' ').trim(); const seats = Number(text(v.seats).replace(/\D/g, '')); const km = Number(text(v.mileage_km).replace(/\D/g, ''))
+  const engine = text(v.engine).replace(/\b(Turbo|Petrol|Diesel|Hybrid)\b/g, (x) => x.toLowerCase()); const fuel = text(v.fuel); const inEngine = !!fuel && new RegExp(fuel, 'i').test(engine)
+  const rows = [['Mileage', km ? `${km.toLocaleString('en-US')} km` : ''], ['Gearbox', text(v.transmission)], ['Engine', engine], ['Drive', text(v.drive)], ['Fuel', inEngine ? '' : fuel], ['Seats', seats ? String(seats) : ''], ['Colour', text(v.colour)], ['Body', text(v.body)]].filter(([, x]) => x)
+  const many = Math.min(6, rows.length - (rows.length % 2))
+  const drive = { AWD: 'all-wheel drive', '4x4': 'four by four', '2WD': 'two-wheel drive' }[text(v.drive)] || text(v.drive)
+  const motor = [engine.replace(/(\d\.\d)L\b/g, '$1 litre'), inEngine ? '' : fuel.toLowerCase()].filter(Boolean).join(' ')
+  const say = [text(v.transmission), drive, motor ? `with a ${motor}${/engine/i.test(motor) ? '' : ' engine'}` : '', seats ? `and ${(NUMBERS[seats] || String(seats)).toLowerCase()} seats` : ''].filter(Boolean).join(', ')
+  return { km: rows[0]?.[0] === 'Mileage' ? rows[0][1] : '', rows: rows.length > 1 ? rows.slice(0, many) : [], say: say ? stop(say) : '', papers: v.papers ? stop(v.papers) : '' }
 }
-// The same words for the voice.
-const spoken = (x) => x.replace(/ km\./g, ' kilometres.').replace(/4x4/gi, 'four by four').replace(/\bAWD\b/g, 'All-wheel drive').replace(/\b2WD\b/g, 'Two-wheel drive').replace(/(\d\.\d)L\b/g, '$1 litre').replace(/(^|[.] )([a-z])/g, (m) => m.toUpperCase())
+const DETAILS = 'The details'
+const NAMED = /^(Apple|Android|Bluetooth|Meridian|Bose|Harman|ISOFIX|Isofix|Mercedes|AMG|COMAND|LED|USB)\b/
+const listOf = (xs) => { const l = xs.map((x) => (NAMED.test(x) ? x : x.replace(/\b[A-Z][a-z]+\b/g, (w) => w.toLowerCase()))); return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` }
 
 // match: the photo check (which photo shows the front, the side, the seats…).
 export function roomScenes({ v, title, price, images, match, extra = [], missing = [], id, most = 5 }) {
@@ -54,27 +57,29 @@ export function roomScenes({ v, title, price, images, match, extra = [], missing
   for (const f of extra) add(f.photo, f.feature)
   const cover = Number.isInteger(match?.cover) && /exterior_front/.test(kinds.get(match.cover) || '') ? match.cover : of('exterior_front')[0] ?? 0
   const side = of('exterior_side')[0]; const rear = of('exterior_rear')[0]
-  const facts = roomFacts(v); const name = stop([v?.year, v?.model].filter(Boolean).join(' ') || title)
+  const facts = roomFacts(v); const short = [v?.year, v?.model].filter(Boolean).join(' '); const long = [v?.year, v?.make, v?.model].filter(Boolean).join(' '); const name = stop((long.length <= 22 ? long : short) || title)
   // the seller's own list, without half-checked or very long lines
   const listed = missing.filter((f) => f.length <= 26 && !/[()]/.test(f)); const shown = side === undefined ? [] : listed.slice(0, 3); const more = missing.filter((f) => !shown.includes(f) && !/[()]/.test(f))
   const where = v?.location ? `Virtual showroom. The car is in ${v.location}.` : 'Virtual showroom.'
   const scene = (shot, photo, lines, say = '', more = {}) => ({ id: id(), type: 'room', shot, kicker: '', line: (Array.isArray(lines) ? lines : [lines]).filter(Boolean).join('\n'), sub: '', say, photo: pics[photo] || null, ...more })
   const list = [
-    // It opens on the car itself: what it is and how far it has gone, then how it drives, then what it has.
-    scene('dark', cover, [name, facts.km], spoken([stop(title), facts.km].filter(Boolean).join(' ')), { note: where }),
-    scene('front', cover, facts.drive.length ? facts.drive : stop(title), spoken(facts.drive.join(' '))),
+    // It opens on the car itself: what it is and how far it has gone, then the details, then what it has.
+    scene('dark', cover, [name, facts.km && stop(facts.km)], stop(`This is the ${stop(title).slice(0, -1)}${facts.km ? `, with ${facts.km.replace(' km', ' kilometres')} on the clock` : ''}`), { note: where }),
+    scene('front', cover, facts.rows.length ? DETAILS : stop(title), facts.say, facts.rows.length ? { rows: facts.rows } : {}),
   ]
-  if (side !== undefined) list.push(scene('side', side, shown.map(stop), shown.map(stop).join(' ')))
+  if (side !== undefined) list.push(scene('side', side, shown.map(stop), shown.length ? `It comes with ${listOf(shown)}.` : '', { ticks: true }))
   const seen = new Set()
   const inner = (match ? INSIDE.flatMap((k) => of(k).map((i) => ({ i, k }))) : pics.map((_, i) => ({ i, k: '' })).filter((x) => x.i !== cover))
     .map((x) => ({ ...x, feats: (feats.get(x.i) || []).slice(0, 2) }))
   const chosen = [...inner.filter((x) => { if (x.k && seen.has(x.k)) return false; seen.add(x.k || x.i); return true })]
   for (const x of inner) if (chosen.length < most && x.feats.length && !chosen.includes(x)) chosen.push(x)
   const kept = chosen.sort((a, b) => (b.feats.length ? 1 : 0) - (a.feats.length ? 1 : 0) || inner.indexOf(a) - inner.indexOf(b)).slice(0, most).sort((a, b) => inner.indexOf(a) - inner.indexOf(b))
-  for (const x of kept) list.push(scene('inside', x.i, x.feats.length ? x.feats.map(stop) : LABEL[x.k] || '', x.feats.map(stop).join(' ')))
-  if (more.length > 1) { const free = inner.find((x) => !kept.includes(x)); if (free) list.push(scene('inside', free.i, more.slice(0, 3).map(stop), `It also has ${more.slice(0, 3).join(', ')}.`.replace(/, ([^,]*)$/, ' and $1'))) }
-  const last = [facts.papers, price ? stop(price) : ''].filter(Boolean)
-  if (rear !== undefined) list.push(scene('rear', rear, last.slice(0, 3), last.join(' ')))
+  let said = false; for (const x of kept) { const has = x.feats.length > 0; list.push(scene('inside', x.i, has ? x.feats.map(stop) : LABEL[x.k] || '', has ? `${said ? 'And' : 'Inside:'} ${listOf(x.feats)}.` : '', has ? { ticks: true } : {})); said = said || has }
+  if (more.length > 1) { const free = inner.find((x) => !kept.includes(x)); if (free) list.push(scene('inside', free.i, more.slice(0, 3).map(stop), `It also has ${listOf(more.slice(0, 3))}.`, { ticks: true })) }
+  // the back: the papers, or two more of its features, and the price
+  const extras = facts.papers ? [] : more.filter((f) => !list.some((x) => x.line.includes(f))).slice(0, 2)
+  const last = [...(facts.papers ? [facts.papers] : extras.map(stop)), price ? stop(price) : ''].filter(Boolean)
+  if (rear !== undefined) list.push(scene('rear', rear, last, [facts.papers || (extras.length ? `It also has ${listOf(extras)}.` : ''), price ? `${price.replace(/^K\s?/, '')} kwacha.` : ''].filter(Boolean).join(' '), { ticks: true }))
   return list
 }
 // The short cut: the walk stays whole, with fewer stops inside.
@@ -233,6 +238,28 @@ function wipeSign(c, plate) {
 }
 // Head and tail lights that are really on in the photo: small, very bright
 // spots. A pale car, where everything is bright, simply gets none.
+const lampsFrom = (c, spots, w, h) => {
+  const m = canvas(w, h); const mx = pen(m); const md = mx.createImageData(w, h); for (const b of spots) for (const p of b.px) md.data[p * 4 + 3] = 255; mx.putImageData(md, 0, 0)
+  const g = canvas(c.width / 2, c.height / 2); const x = pen(g); x.imageSmoothingQuality = 'high'; x.drawImage(m, 0, 0, g.width, g.height); x.globalCompositeOperation = 'source-in'; x.drawImage(c, 0, 0, g.width, g.height)
+  return { canvas: g, spots: spots.slice(0, 4).map((b) => [(b.x0 + b.x1 + 1) / 2 / w, (b.y0 + b.y1 + 1) / 2 / h, Math.sqrt(b.n / (w * h))]) }
+}
+// On a white or shiny car the paint is as bright as the lamps. What gives a
+// lamp away there is the dark glass round it.
+function stripsOf(c) {
+  const w = 600; const h = Math.max(8, Math.round(600 * c.height / c.width)); const s = canvas(w, h); pen(s).imageSmoothingQuality = 'high'; pen(s).drawImage(c, 0, 0, w, h); const d = pen(s).getImageData(0, 0, w, h).data
+  const lum = (p) => (d[p * 4] + d[p * 4 + 1] + d[p * 4 + 2]) / 3; const sum = new Float64Array((w + 1) * (h + 1))
+  for (let y = 0; y < h; y += 1) for (let x = 0, n = 0; x < w; x += 1) { const p = y * w + x; n += d[p * 4 + 3] > 200 && lum(p) < 85 ? 1 : 0; sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + n }
+  const on = new Uint8Array(w * h); const r = 15
+  for (let y = Math.round(h * 0.28); y < h * 0.62; y += 1) for (let x = 0; x < w; x += 1) {
+    const p = y * w + x; if (d[p * 4 + 3] < 250 || lum(p) < 218 || Math.max(d[p * 4], d[p * 4 + 1], d[p * 4 + 2]) - Math.min(d[p * 4], d[p * 4 + 1], d[p * 4 + 2]) > 95) continue
+    const a = Math.max(0, x - r); const b = Math.min(w, x + r + 1); const e = Math.max(0, y - r); const f = Math.min(h, y + r + 1); if ((sum[f * (w + 1) + b] - sum[e * (w + 1) + b] - sum[f * (w + 1) + a] + sum[e * (w + 1) + a]) / ((b - a) * (f - e)) > 0.36) on[p] = 1
+  }
+  let spots = blobs(on, w, h, 5).filter((b) => b.x1 - b.x0 < w * 0.2 && b.y1 - b.y0 < h * 0.16)
+    // chrome is as bright, but only a lamp that is on has that cold, slightly green white
+    .filter((b) => b.px.reduce((q, p) => q + d[p * 4 + 1] - d[p * 4], 0) / b.n >= 2.5).sort((a, b) => b.n - a.n); if (!spots.length || spots[0].n < 14) return null
+  const top = spots[0]; const mid = (b) => (b.y0 + b.y1) / 2; spots = spots.filter((b) => b.n >= top.n * 0.12 && Math.abs(mid(b) - mid(top)) < h * 0.1).slice(0, 8)
+  return lampsFrom(c, spots, w, h)
+}
 function lightsOf(c, shot) {
   const w = 300; const h = Math.max(8, Math.round(300 * c.height / c.width)); const s = canvas(w, h); pen(s).drawImage(c, 0, 0, w, h); const d = pen(s).getImageData(0, 0, w, h).data
   const on = new Uint8Array(w * h); let car = 0; let pale = 0; const red = shot === 'rear'
@@ -242,16 +269,17 @@ function lightsOf(c, shot) {
     if (y > 0.36 && y < 0.88) on[p] = red ? (r > 222 && r - g > 75 && r - b > 95 && g > 40 ? 1 : 0) : (Math.min(r, g, b) > 208 ? 1 : 0)
   }
   let bright = 0; for (const v of on) bright += v
-  if (!bright || (!red && pale / car > 150) || bright > car * (red ? 0.05 : 0.02)) return null
-  const spots = blobs(on, w, h, 3).filter((b) => b.x1 - b.x0 < w * 0.26 && b.y1 - b.y0 < h * 0.2 && (red || (b.y0 + b.y1) / 2 < h * 0.6 || (b.x1 - b.x0 + 1) / (b.y1 - b.y0 + 1) > 1.5)).sort((a, b) => b.n - a.n).filter((b, _, all) => b.n >= all[0].n * 0.2).slice(0, 6)
+  if (!red && (pale / car > 118 || bright > car * 0.02)) return stripsOf(c)
+  if (!bright || bright > car * 0.05) return null
+  const spots = blobs(on, w, h, 3).filter((b) => b.x1 - b.x0 < w * 0.26 && b.y1 - b.y0 < h * 0.2 && (red || (b.y0 + b.y1) / 2 < h * 0.6 || ((b.x1 - b.x0 + 1) / (b.y1 - b.y0 + 1) > 1.5 && b.x1 - b.x0 < w * 0.12))).sort((a, b) => b.n - a.n).filter((b, _, all) => b.n >= all[0].n * 0.2).slice(0, 6)
   if (!spots.length) return null
-  const m = canvas(w, h); const mx = pen(m); const md = mx.createImageData(w, h); for (const b of spots) for (const p of b.px) md.data[p * 4 + 3] = 255; mx.putImageData(md, 0, 0)
-  const g = canvas(c.width / 2, c.height / 2); const x = pen(g); x.imageSmoothingQuality = 'high'; x.drawImage(m, 0, 0, g.width, g.height); x.globalCompositeOperation = 'source-in'; x.drawImage(c, 0, 0, g.width, g.height)
-  return { canvas: g, spots: spots.slice(0, 4).map((b) => [(b.x0 + b.x1 + 1) / 2 / w, (b.y0 + b.y1 + 1) / 2 / h, Math.sqrt(b.n / (w * h))]) }
+  // seen from the front, something bright right between two lamps is the badge
+  const at = (b) => (b.x0 + b.x1) / 2 / w; const pair = !red && spots.some((b) => at(b) < 0.35) && spots.some((b) => at(b) > 0.65)
+  if (pair) return lampsFrom(c, spots.filter((b) => at(b) < 0.38 || at(b) > 0.62), w, h)
+  return lampsFrom(c, spots, w, h)
 }
 
 function dress(c, shot) {
-  coverDealer(c)
   const w = c.width; const h = c.height; const img = pen(c).getImageData(0, 0, w, h); const d = img.data
   const bottoms = Array.from({ length: w }, (_, x) => { for (let y = h - 1; y >= 0; y -= 1) if (d[(y * w + x) * 4 + 3] > 120) return y; return -1 })
   const tops = (at) => { const x = Math.round(w * at); for (let y = 0; y < h; y += 1) if (d[(y * w + x) * 4 + 3] > 120) return y; return h }
@@ -284,13 +312,21 @@ export function coverDealer(c) { return cover(c, findPlates(c).filter((b) => pla
 // only what stands on the car counts. Only the covered spots are painted: every
 // other part of the photo stays exactly as it was taken.
 export async function coverPhoto(photo, onStage) {
-  const maybe = findPlates(photo); if (!maybe.length) return null
-  const cut = await liftProduct(photo, { dark: true, onStage }); if (!cut.at) return null
-  const X = cut.at.x * photo.width; const Y = cut.at.y * photo.height; const W = cut.at.w * photo.width; const H = cut.at.h * photo.height
+  if (!findPlates(photo).length) return null
+  return cleanOf(photo, await liftProduct(photo, { dark: true, onStage }))
+}
+function cleanOf(photo, cut) {
+  const maybe = cut.at ? findPlates(photo) : []; if (!maybe.length) return null
+  const X = cut.at.x * photo.width; const Y = cut.at.y * photo.height; const W0 = cut.at.w * photo.width; const H0 = cut.at.h * photo.height
   const s = canvas(200, 200); pen(s).drawImage(cut.canvas, 0, 0, 200, 200); const a = pen(s).getImageData(0, 0, 200, 200).data
-  const onCar = (b) => { let hit = 0; let all = 0; for (let i = -4; i <= 4; i += 1) for (let k = -4; k <= 4; k += 1) { const u = Math.floor((b.x + b.w * i / 9 - X) / W * 200); const v = Math.floor((b.y + b.slope * b.w * i / 9 + b.h * k / 9 - Y) / H * 200); all += 1; if (u >= 0 && v >= 0 && u < 200 && v < 200 && a[(v * 200 + u) * 4 + 3] > 120) hit += 1 } return hit > all * 0.5 }
-  const plates = maybe.filter((b) => plateSized(b.h, H) && onCar(b)); if (!plates.length) return null
+  const onCar = (b) => { let hit = 0; let all = 0; for (let i = -4; i <= 4; i += 1) for (let k = -4; k <= 4; k += 1) { const u = Math.floor((b.x + b.w * i / 9 - X) / W0 * 200); const v = Math.floor((b.y + b.slope * b.w * i / 9 + b.h * k / 9 - Y) / H0 * 200); all += 1; if (u >= 0 && v >= 0 && u < 200 && v < 200 && a[(v * 200 + u) * 4 + 3] > 120) hit += 1 } return hit > all * 0.5 }
+  const plates = maybe.filter((b) => plateSized(b.h, H0) && onCar(b)); if (!plates.length) return null
   const o = canvas(photo.width, photo.height); pen(o).drawImage(photo, 0, 0); cover(o, plates); return o
+}
+// For a car already lifted out of `photo`: the cleaned photo is laid over it.
+export function coverCut(photo, cut) {
+  const o = cleanOf(photo, cut); if (!o) return cut.at ? false : coverDealer(cut.canvas)
+  const c = cut.canvas; const x = pen(c); x.save(); x.globalCompositeOperation = 'source-atop'; x.drawImage(o, cut.at.x * o.width, cut.at.y * o.height, cut.at.w * o.width, cut.at.h * o.height, 0, 0, c.width, c.height); x.restore(); return true
 }
 // Covering by hand, in a box (0 to 1) drawn on the photo. 'plate' puts a
 // ZaMarket plate there; 'smooth' fills it from the colours round its edge.
@@ -328,7 +364,7 @@ export async function readyShowroom(slides, imgs, onStage) {
     try {
       const f = Math.min(1, 1400 / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height)); const c = canvas((img.naturalWidth || img.width) * f, (img.naturalHeight || img.height) * f); pen(c).drawImage(img, 0, 0, c.width, c.height)
       const cut = await liftProduct(c, { dark: true }); const shape = cut.w / cut.h; const big = cut.w * cut.h > c.width * c.height * 0.1 && shape > 1.02 && shape < 3.6
-      ready.set(k, big ? dress(cut.canvas, s.shot) : null)
+      if (big) coverCut(c, cut); ready.set(k, big ? dress(cut.canvas, s.shot) : null)
     } catch (e) { if (/did not load/.test(e?.message || '')) throw e; console.warn('[showroom]', e); ready.set(k, null) }
     await new Promise((ok) => setTimeout(ok, 0))
   }
@@ -396,7 +432,12 @@ function park(c, car, o, m, L) {
   c.save(); if (lit > 0.05) { c.globalCompositeOperation = 'soft-light'; c.globalAlpha = 0.55 * lit; c.drawImage(s, x, y, w, h) } if (!car.lights && dim > 0.3) { c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.42 * dim; c.drawImage(s, x, y, w, h) } c.restore()
   if (car.lights && o.glow > 0) {
     c.save(); c.globalAlpha = o.glow; c.globalCompositeOperation = 'lighten'; c.drawImage(car.lights.canvas, x, y, w, h); c.globalCompositeOperation = 'screen'; const base = EYE + m.h * FOCAL / d; const col = o.red ? '255,60,40' : '255,246,228'
-    for (const [lx, ly, size] of car.lights.spots) for (const [Y, R, a] of [[y + ly * h, w * (0.1 + size * 2.4), 0.5], [base + (base - y - ly * h) * 0.5, w * 0.24, 0.1]]) { const X = x + lx * w; const g = c.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.3, `rgba(${col},${a * 0.3})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(X - R, Y - R, R * 2, R * 2) }
+    const spot = (X, Y, R, a, flat = 1) => { c.save(); c.translate(X, Y); c.scale(1, flat); const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.3, `rgba(${col},${a * 0.3})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore() }
+    for (const [lx, ly, size] of car.lights.spots) {
+      const X = x + lx * w; const Y = y + ly * h; spot(X, Y, w * (0.1 + size * 2.4), 0.5); spot(X, base + (base - Y) * 0.5, w * 0.24, 0.1)
+      // the moment they come on in the dark: a wide bloom, a streak, and light on the floor
+      if (o.flare > 0) { const f = Math.min(1, o.flare); spot(X, Y, w * 0.34, 0.5 * f); spot(X, Y, w * 0.5, 0.85 * f, 0.035); spot(X, Y, w * 0.05, 1 * f); spot(X, base + h * 0.12, w * 0.4, 0.28 * f, 0.3) }
+    }
     c.restore()
   }
   return { x, y, w, h }
@@ -412,8 +453,38 @@ function rows(c, text, size, weight, width) {
   for (const l of String(text || '').split('\n')) { let cur = ''; for (const w of l.trim().split(/\s+/).filter(Boolean)) { const next = cur ? `${cur} ${w}` : w; if (cur && c.measureText(next).width > width) { list.push(cur); cur = w } else cur = next } if (cur) list.push(cur) }
   return list
 }
+// One violet tile with its icon, as beside every fact and feature.
+function tile(c, name, x, y, size, k) { c.save(); c.translate(x + size / 2, y + size / 2); c.scale(k, k); c.fillStyle = VIOLET; c.beginPath(); c.roundRect(-size / 2, -size / 2, size, size, size * 0.26); c.fill(); drawIcon(c, name, -size * 0.31, -size * 0.31, size * 0.62, '#fff', 2.1); c.restore() }
+// The details, two across: what a buyer asks first, each with its icon.
+function table(c, list, t, fade) {
+  const n = Math.min(6, list.length); const h = 136; const gap = 16; const w = 468; const top = 1752 - Math.ceil(n / 2) * (h + gap)
+  for (let i = 0; i < n; i += 1) {
+    const [label, value] = list[i]; const a = part(t, i * 0.13, 0.4); if (!a) continue
+    const x = i % 2 ? 556 : 56; const y = top + Math.floor(i / 2) * (h + gap) + (1 - out(a)) * 46
+    c.save(); c.globalAlpha *= fade * soft(a); c.fillStyle = 'rgba(16,18,22,.84)'; c.beginPath(); c.roundRect(x, y, w, h, 28); c.fill(); c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = 2; c.stroke()
+    tile(c, ROW_ICONS[label] || iconFor(`${label} ${value}`) || 'check', x + 24, y + 26, 84, back(part(t, i * 0.13 + 0.08, 0.4)))
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = font(600, 30); c.fillStyle = '#B4BAC4'; c.fillText(label, x + 132, y + 54)
+    let size = 46; c.font = font(800, size); while (c.measureText(value).width > w - 156 && size > 24) { size -= 1; c.font = font(800, size) } c.fillStyle = '#fff'; c.fillText(value, x + 132, y + 104); c.restore()
+  }
+}
+// Lines that name a fact or a feature get its icon; a plain line stays plain.
+function marked(c, s, t, fade) {
+  const list = String(s.line || '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 4).map((x) => { const name = iconFor(x) || (s.ticks ? 'check' : ''); return { name, text: name ? x.replace(/\.$/, '') : x } })
+  if (!list.some((x) => x.name)) return false
+  let big = 74; c.save(); c.textAlign = 'left'; c.textBaseline = 'middle'; const marks = list.filter((x) => x.name)
+  c.font = font(800, big); while (marks.some((x) => c.measureText(x.text).width > 800) && big > 40) { big -= 2; c.font = font(800, big) }
+  const heightOf = (x) => (x.name ? 124 : 128); let y = 1752 - list.reduce((a, x) => a + heightOf(x), 0)
+  list.forEach((x, i) => {
+    const at = i * 0.22; const a = part(t, at, 0.4); const h = heightOf(x); c.save(); c.globalAlpha *= fade * soft(a); const slide = (1 - out(a)) * 60
+    if (x.name) { tile(c, x.name, 60, y + 12, 100, back(part(t, at, 0.45))); c.font = font(800, big); c.fillStyle = '#fff'; c.fillText(x.text, 190 + slide, y + 64) } else { let size = 104; c.font = font(800, size); while (c.measureText(x.text).width > 950 && size > 48) { size -= 2; c.font = font(800, size) } if ('letterSpacing' in c) c.letterSpacing = `${-0.03 * size}px`; c.fillStyle = '#fff'; c.fillText(x.text, 60 + slide, y + 60) }
+    c.restore(); y += h
+  })
+  c.restore(); return true
+}
 function words(c, s, t, fade = 1) {
   if (fade <= 0) return
+  if (s.rows?.length && s.line === DETAILS) return table(c, s.rows, t, fade) // other words typed over it are shown instead
+  if (marked(c, s, t, fade)) return
   const text = s.line || (s.rows || []).slice(0, 3).map((r) => `${r[1]}`).join('\n'); if (!text && !s.sub) return
   c.save(); c.globalAlpha *= fade; c.textAlign = 'left'; c.textBaseline = 'alphabetic'
   let size = 128; let L = rows(c, text, size, 800, 1000)
@@ -434,7 +505,7 @@ function words(c, s, t, fade = 1) {
 function corner(c) { mark(c, 64, 92, 128, '#fff'); c.save(); c.font = font(800, 50); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff'; c.fillText('ZaMarket', 210, 140); c.restore() }
 
 // ---- one scene's picture ----------------------------------------------------
-const lightsAt = (p) => [0, 1, 2, 3, 4].map((i) => { const a = 0.17 + (4 - i) * 0.05; if (p < a) return 0; return p < a + 0.05 ? 0.5 : mix(0.55, 1, soft(part(p, a + 0.05, 0.12))) })
+const lightsAt = (p) => [0, 1, 2, 3, 4].map((i) => { const a = 0.33 + (4 - i) * 0.05; if (p < a) return 0; return p < a + 0.05 ? 0.5 : mix(0.55, 1, soft(part(p, a + 0.05, 0.12))) })
 function inside(c, img, p) {
   c.fillStyle = INK; c.fillRect(0, 0, W, H); if (!img) return room(c, { x: 0, z: 1, h: 2.1 }, ON)
   const flat = img.width / img.height; const z = 1.02 + 0.09 * p; const k = Math.max(W / img.width, H / img.height) * z; const w = img.width * k; const h = img.height * k; const swing = flat > 1 ? 0.22 : 0.12
@@ -452,7 +523,7 @@ function picture(c, slides, imgs, i, local, D) {
   if (s.shot === 'dark' || s.shot === 'front') {
     const second = s.shot === 'front' && i > 0 && slides[i - 1].shot === 'dark' && slides[i - 1].photo === s.photo; const g = s.shot === 'dark' ? p * 0.5 : second ? 0.5 + p * 0.5 : 0.3 + p * 0.6
     m = { h: 2.1, x: mix(0.55, -0.1, soft(clamp(g * 1.15))), z: mix(0.2, 1.35, soft(clamp(g))) + Math.max(0, g - 1) * 0.3 }; o.sheen = g * 0.8
-    if (s.shot === 'dark') { L = lightsAt(p); const lit = L.reduce((a, b) => a + b, 0) / 5; o.glow = ((local > 0.25 && local < 0.33) || local > 0.45 ? 1 : 0) * mix(1, 0.45, lit) }
+    if (s.shot === 'dark') { L = lightsAt(p); const lit = L.reduce((a, b) => a + b, 0) / 5; o.glow = ((local > 0.28 && local < 0.36) || local > 0.46 ? 1 : 0) * mix(1, 0.55, lit); o.flare = o.glow * (1 - lit * 0.75) * mix(1.25, 1, part(local, 0.46, 0.5)) }
   } else if (s.shot === 'side') {
     const q = clamp(p, 0, 1.2); if (car.w / car.h > 1.85) { const way = car.right ? 1 : -1; m = { h: 1.5, x: way * mix(1.5, -0.75, soft(clamp(q))), z: mix(2.5, 2.8, q) }; o.w = 4.95; o.z = 8.6 } else m = { h: 2.1, x: mix(0.7, -0.4, soft(clamp(q))), z: mix(0.8, 1.3, q) }
     o.sheen = 0.3 + p * 0.5; o.glow = 0

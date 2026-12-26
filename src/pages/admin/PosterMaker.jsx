@@ -6,8 +6,8 @@ import { Loading, useToast } from '../../components/ui'
 import { GivenList } from '../../components/GiveToAffiliates'
 import { vehicleOf, vehicleTitle, factLine } from '../../lib/vehicle'
 import { STYLES, W, H, TOP, drawPoster, drawStrip, handOver, headIdeas, loadPosterFont, ownLink, ownPoster, priceWords } from '../../lib/brandPoster'
-import { liftProduct, loadPhoto, wholePhoto } from '../../lib/cutOut'
-import { coverDealer, coverPhoto } from '../../lib/showroom'
+import { cropTo, liftProduct, loadPhoto, wholePhoto } from '../../lib/cutOut'
+import { coverCut, coverPhoto } from '../../lib/showroom'
 import { givePoster, LINK_MARK } from '../../lib/shareKit'
 
 // Posters for affiliates: pick a listing, choose the words, and put it in the
@@ -85,7 +85,7 @@ function Maker({ p, name, toast, onBack, onDone }) {
     const t = setTimeout(() => {
       const say = (s) => on && setStage(s)
       const job = full ? coverPhoto(photo, say).catch(() => null).then((c) => wholePhoto(c || photo, crop))
-        : liftProduct(photo, { crop, dark: onBlack, onStage: say }).then((s) => { if (car) coverDealer(s.canvas); return s })
+        : liftProduct(photo, { crop, dark: onBlack, onStage: say }).then((s) => { if (car) coverCut(cropTo(photo, crop), s); return s })
       job.then((s) => { if (on) setSubject(s) }, (e) => { if (on) setBad(e.message) }).finally(() => { if (on) setStage('') })
     }, 60)
     return () => { on = false; clearTimeout(t); setStage('') }

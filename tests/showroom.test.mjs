@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { ICONS, iconFor } from '../src/lib/carIcons.js'
 import { blobs, groundLine, isRoom, letterRow, plateSized, platesIn, roomCut, roomFacts, roomScenes } from '../src/lib/showroom.js'
 
 let n = 0; const id = () => `s${n += 1}`
@@ -12,14 +13,15 @@ const images = kinds.map((k) => `https://x/${k}.jpg`)
 test('the walk goes front, side, inside, back, with only what the listing says', () => {
   const s = roomScenes({ v, title: '2017 Land Rover', price: 'K550,000', images, match, id })
   assert.deepEqual(s.map((x) => x.shot), ['dark', 'front', 'side', 'inside', 'inside', 'inside', 'rear'])
-  assert.equal(s[0].line, '2017 Land Rover.\n109,800 km.'); assert.equal(s[0].say, '2017 Land Rover. 109,800 kilometres.'); assert.equal(s[1].line, 'Automatic. 4x4.\nSeven seats.\n2.0L petrol.'); assert.equal(s[1].say, 'Automatic. Four by four. Seven seats. 2.0 litre petrol.')
-  assert.match(s.at(-1).line, /Zambian registered\.\nK550,000\./)
+  assert.equal(s[0].line, '2017 Land Rover.\n109,800 km.'); assert.equal(s[0].say, 'This is the 2017 Land Rover, with 109,800 kilometres on the clock.')
+  assert.deepEqual(s[1].rows, [['Mileage', '109,800 km'], ['Gearbox', 'Automatic'], ['Engine', '2.0L petrol'], ['Drive', '4x4']]); assert.equal(s[1].say, 'Automatic, four by four, with a 2.0 litre petrol engine, and seven seats.')
+  assert.equal(s.at(-1).line, 'Zambian registered.\nK550,000.'); assert.equal(s.at(-1).say, 'Zambian registered. 550,000 kwacha.')
   const f = roomScenes({ v, title: '2017 Land Rover', price: 'K550,000', images, match, missing: ['Sunroof', 'Reverse camera', 'Climate control (to confirm)', 'Leather seats'], id }); assert.equal(f[2].line, 'Sunroof.\nReverse camera.\nLeather seats.'); assert.ok(!f.some((x) => /confirm/.test(x.line + x.say)))
   assert.equal(s[3].line, 'Navigation.'); assert.ok(!s.some((x) => /leather/i.test(x.line)), 'a feature the check was not sure of is not claimed')
   assert.match(s[0].note, /^Virtual showroom\. The car is in Lusaka\.$/); assert.ok(isRoom(s))
 })
 test('nothing is made up when the listing is silent', () => {
-  assert.deepEqual(roomFacts({}), { km: '', drive: [], papers: '' })
+  assert.deepEqual(roomFacts({}), { km: '', rows: [], say: '', papers: '' })
   const s = roomScenes({ v: {}, title: 'A car', price: '', images, match, id }); assert.ok(!s.some((x) => /K0|undefined|null|NaN/.test(x.line + x.say))); assert.equal(s[0].note, 'Virtual showroom.')
 })
 test('without a side or back photo those scenes are left out', () => {
@@ -50,3 +52,7 @@ test('a yellow plate with writing is found; plain yellow tape and a lamp in red 
   assert.equal(platesIn(make(false), w, h).length, 0); assert.equal(platesIn(make(true, [190, 30, 25]), w, h).length, 0)
 })
 test('a lamp or a sticker is too small to be the plate of its car', () => { assert.ok(plateSized(38, 430)); assert.ok(plateSized(53, 470)); assert.ok(!plateSized(13, 600)) })
+test('facts and features get the right little icon', () => {
+  for (const [text, icon] of [['93,039 km.', 'mileage'], ['Heated seats.', 'seat'], ['360° camera.', 'camera'], ['Alloy wheels.', 'wheel'], ['Sunroof.', 'sun'], ['Apple CarPlay', 'screen'], ['K299,000.', 'tag'], ['Zambian registered.', 'paper'], ['Climate control', 'air']]) assert.equal(iconFor(text), icon, text)
+  assert.equal(iconFor('Take a look.'), ''); assert.ok(Object.values(ICONS).every((d) => /^M[\d.\s,MLHVAaCcSsZzhvlm-]+$/.test(d)))
+})
