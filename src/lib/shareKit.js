@@ -102,12 +102,12 @@ export async function giveVideo(v, { title, caption, cta, endAt }, onStage) {
 
 // A poster without its bottom strip; the academy draws that with each
 // affiliate's link. The price is kept so an old price is never shared.
-export async function givePoster(blob, { title, caption, cta, slug, car, price, light }) {
+export async function givePoster(blob, { title, caption, cta, slug, car, price, light, night }) {
   const id = crypto.randomUUID()
   const file = await put(`posters/${id}.jpg`, blob, 'image/jpeg')
   const { error } = await supabase.from('share_kit').insert({
     id, kind: 'poster', title: title.trim().slice(0, 140), caption: openCaption(caption), cta: cta.trim(), slug, item_kind: car ? 'vehicle' : 'product',
-    file, thumb: file, end_info: { light: !!light, price_num: Number(price) || 0 }, has_sound: false,
+    file, thumb: file, end_info: { light: !!light, night: !!night, price_num: Number(price) || 0 }, has_sound: false,
   })
   if (error) throw error
   return id

@@ -9,7 +9,7 @@ export const H = 1350
 export const INK = '#0E1013'
 export const PAPER = '#FAF9F6'
 export const VIOLET = '#7C5CFF'
-export const STYLES = [['light', 'Light'], ['violet', 'Violet'], ['dark', 'Black'], ['photo', 'Full photo']]
+export const STYLES = [['light', 'Light'], ['violet', 'Violet'], ['dark', 'Showroom'], ['photo', 'Full photo']]
 const FAMILY = 'ZaMarket Poster'
 export const posterFont = (weight, size) => `${weight} ${size}px "${FAMILY}", "Plus Jakarta Sans", "Segoe UI", sans-serif`
 let fontJob
@@ -73,6 +73,14 @@ function stand(ctx, sub, box, dark) {
   return { x, y, w, h }
 }
 
+// On black, a dark product needs light behind it or it disappears: a plain
+// grey studio light, no colour.
+function lamp(ctx, box, from) {
+  const x = box.x + box.w * 0.5; const y = box.y + box.h * 0.56; const r = Math.max(box.w, box.h) * 0.74
+  ctx.save(); ctx.beginPath(); ctx.rect(0, from, W, TOP - from); ctx.clip(); ctx.globalCompositeOperation = 'lighten'; const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+  g.addColorStop(0, '#646A73'); g.addColorStop(0.45, '#363B43'); g.addColorStop(1, INK); ctx.fillStyle = g; ctx.fillRect(0, from, W, TOP); ctx.restore()
+}
+
 // d: { style, head, sub, price, was, save, facts }   sub: { canvas, w, h, mode } | photo canvas
 export function drawPoster(ctx, d, subject) {
   ctx.save(); ctx.clearRect(0, 0, W, TOP); ctx.beginPath(); ctx.rect(0, 0, W, TOP); ctx.clip(); ctx.imageSmoothingQuality = 'high'
@@ -92,23 +100,24 @@ export function drawPoster(ctx, d, subject) {
     if (d.price) write(ctx, fit(ctx, d.price, { max: 104, min: 60, width: 540, lines: 1, space: -0.05 }), 52, 1032, 1, '#fff')
   } else {
     const violet = style === 'violet'; const wide = ratio >= 1.2; const tall = !violet && ratio < 0.7
-    ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, TOP); if (violet) { ctx.fillStyle = VIOLET; ctx.fillRect(0, 0, W, 560) }
-    const ink = violet ? '#fff' : INK; logo(ctx, ink, violet ? INK : VIOLET)
+    const page = d.night ? INK : PAPER; const words = d.night ? '#fff' : INK
+    ctx.fillStyle = page; ctx.fillRect(0, 0, W, TOP); if (violet) { ctx.fillStyle = VIOLET; ctx.fillRect(0, 0, W, 560) }
+    const ink = violet ? '#fff' : words; const put = (box) => { if (d.night) lamp(ctx, box, violet ? 560 : 0); return stand(ctx, subject, box, d.night) }; logo(ctx, ink, violet ? INK : VIOLET)
     if (tall) {
-      const y = write(ctx, fit(ctx, head, { ...HEAD, max: 140, min: 64, width: 500, lines: 3 }), 52, 150, 0.98, INK)
-      write(ctx, fit(ctx, d.sub, { weight: 700, max: 41, min: 28, width: 480, lines: 4, space: -0.02 }), 56, y + 34, 1.45, INK)
-      if (subject) stand(ctx, subject, { x: 556, y: 84, w: 506, h: 1024 })
+      const y = write(ctx, fit(ctx, head, { ...HEAD, max: 140, min: 64, width: 500, lines: 3 }), 52, 150, 0.98, words)
+      write(ctx, fit(ctx, d.sub, { weight: 700, max: 41, min: 28, width: 480, lines: 4, space: -0.02 }), 56, y + 34, 1.45, words)
+      if (subject) put({ x: 556, y: 84, w: 506, h: 1024 })
       if (d.price) badge(ctx, 76, 798, 330, d, VIOLET)
     } else if (wide) {
       const y = write(ctx, fit(ctx, head, { ...HEAD, max: 184, min: 76, width: 976, lines: 2 }), 52, 142, 0.98, ink)
-      const s = fit(ctx, d.sub, { weight: 700, max: 43, min: 30, width: 970, lines: violet ? 2 : 1, space: -0.025 }); const e = write(ctx, s, 56, violet ? 596 : y + 14, 1.3, INK)
-      const at = subject ? stand(ctx, subject, { x: 14, y: e + 24, w: 1052, h: 1092 - e }) : { y: 600 }
+      const s = fit(ctx, d.sub, { weight: 700, max: 43, min: 30, width: 970, lines: violet ? 2 : 1, space: -0.025 }); const e = write(ctx, s, 56, violet ? 596 : y + 14, 1.3, words)
+      const at = subject ? put({ x: 14, y: e + 24, w: 1052, h: 1092 - e }) : { y: 600 }
       if (d.price) badge(ctx, 752, Math.min(Math.max(e - 6, at.y - 60), 780), 300, d, VIOLET)
     } else {
       const y = write(ctx, fit(ctx, head, { ...HEAD, max: 184, min: 76, width: 976, lines: 2 }), 52, 150, 0.98, ink); const from = violet ? 600 : Math.max(y + 40, 540)
-      write(ctx, fit(ctx, d.sub, { weight: 700, max: 44, min: 30, width: 480, lines: 3, space: -0.02 }), 56, from, 1.3, INK)
-      if (subject) stand(ctx, subject, { x: 560, y: violet ? 584 : y + 20, w: 486, h: violet ? 520 : 1096 - y, ax: 0.8 })
-      if (d.price) badge(ctx, 92, 808, 300, d, violet ? INK : VIOLET)
+      write(ctx, fit(ctx, d.sub, { weight: 700, max: 44, min: 30, width: 480, lines: 3, space: -0.02 }), 56, from, 1.3, words)
+      if (subject) put({ x: 560, y: violet ? 584 : y + 20, w: 486, h: violet ? 520 : 1096 - y, ax: 0.8 })
+      if (d.price) badge(ctx, 92, 808, 300, d, violet && !d.night ? INK : VIOLET)
     }
   }
   ctx.restore()
@@ -116,8 +125,8 @@ export function drawPoster(ctx, d, subject) {
 
 // The strip, as it will look on an affiliate's own copy. Only for the preview:
 // the real one is drawn in the academy (zakit.js), with their link.
-export function drawStrip(ctx, { cta, light }) {
-  ctx.save(); ctx.fillStyle = light ? PAPER : INK; ctx.fillRect(0, TOP, W, H - TOP)
+export function drawStrip(ctx, { cta, light, night }) {
+  ctx.save(); ctx.fillStyle = light ? PAPER : INK; ctx.fillRect(0, TOP, W, H - TOP); if (night) { ctx.fillStyle = '#2B3038'; ctx.fillRect(50, TOP, W - 100, 2) }
   ctx.font = posterFont(800, 38); ctx.letterSpacing = '-0.8px'; const w = Math.min(780, ctx.measureText(cta).width + 68); ctx.fillStyle = VIOLET; ctx.beginPath(); ctx.roundRect(50, TOP + 40, w, 78, 39); ctx.fill()
   ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(cta, 84, TOP + 80); ctx.letterSpacing = '0px'
   ctx.fillStyle = light ? INK : '#fff'; ctx.font = posterFont(700, 26); ctx.fillText('Each affiliate’s own link goes here', 52, TOP + 154)

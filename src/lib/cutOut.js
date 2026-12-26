@@ -96,9 +96,28 @@ async function byModel(c, onStage) {
   const t = cropTo(o, boxOf(main, N, N)); return { canvas: t, w: t.width, h: t.height, mode: 'cut' }
 }
 
+// A photo on white, going onto black: the model gives the solid product, and
+// the grey lines it misses (a glass handle) are kept as light lines.
+async function forNight(c, onStage) {
+  const t = fromWhite(c); if (!t) return byModel(c, onStage)
+  const w = t.w; const h = t.h; const pad = canvas(w * 1.12, h * 1.12); const px = read(pad); px.fillStyle = '#fff'; px.fillRect(0, 0, pad.width, pad.height); const ox = Math.round(w * 0.06); const oy = Math.round(h * 0.06); px.drawImage(t.canvas, ox, oy)
+  const m = await see(pad, onStage); const mask = canvas(N, N); const mx = read(mask); const md = mx.createImageData(N, N); const near = grow(Uint8Array.from(m, (v) => (v > 0.25 ? 1 : 0)), N, N, 4)
+  for (let p = 0; p < m.length; p += 1) md.data[p * 4 + 3] = Math.max(0, Math.min(1, (m[p] - 0.5) / 0.4)) * 255; mx.putImageData(md, 0, 0)
+  const big = canvas(w, h); const bx = read(big); bx.imageSmoothingQuality = 'high'; bx.drawImage(mask, -ox, -oy, pad.width, pad.height); const a = bx.getImageData(0, 0, w, h).data
+  const x = read(t.canvas); const img = x.getImageData(0, 0, w, h); const q = img.data
+  for (let p = 0; p < q.length; p += 4) {
+    const solid = a[p + 3] / 255; const low = Math.min(q[p], q[p + 1], q[p + 2]); const y = Math.floor(p / 4 / w) / h
+    const col = p / 4 % w; const cell = Math.floor((y * h + oy) / pad.height * N) * N + Math.floor((col + ox) / pad.width * N)
+    const line = near[cell] ? 0 : Math.min(1, Math.max(0, (246 - low) / 90)) * Math.min(1, Math.max(0, (0.9 - y) / 0.12)); const al = Math.max(solid, line)
+    const k = line > solid ? 1 : 0; for (let n = 0; n < 3; n += 1) q[p + n] += (225 - q[p + n]) * k; q[p + 3] = al * 255
+  }
+  x.putImageData(img, 0, 0); return { canvas: t.canvas, w, h, mode: 'cut' }
+}
+
 export async function liftProduct(photo, { crop, dark, onStage } = {}) {
   const c = cropTo(photo, crop); const white = (x) => { const h = Math.max(8, Math.round(200 * x.height / x.width)); return isOnWhite(small(x, 200, h), 200, h) }
   if (!dark && (white(photo) || white(c))) { const r = fromWhite(c); if (r) return r }
+  if (dark && (white(photo) || white(c))) return forNight(c, onStage)
   return byModel(c, onStage)
 }
 export const wholePhoto = (photo, crop) => { const c = cropTo(photo, crop); return { canvas: c, w: c.width, h: c.height, mode: 'photo' } }

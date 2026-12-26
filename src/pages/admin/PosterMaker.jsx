@@ -55,6 +55,7 @@ function Maker({ p, name, toast, onBack, onDone }) {
   const ideas = useMemo(() => headIdeas(p.name, v), [p, v])
   const words = useMemo(() => priceWords(p, money), [p])
   const [style, setStyle] = useState(car ? 'dark' : isFood(p) ? 'photo' : 'light')
+  const [black, setBlack] = useState(false)
   const [head, setHead] = useState(ideas[0] || '')
   const [sub, setSub] = useState(car ? '' : name)
   const [facts, setFacts] = useState(car ? `${[v.year, v.model, v.variant].filter(Boolean).join(' ') || name}\n${factLine({ ...v, year: '' }, 3).replaceAll(' · ', ', ')}` : '')
@@ -70,6 +71,7 @@ function Maker({ p, name, toast, onBack, onDone }) {
   const [fontOk, setFontOk] = useState(false)
   const canvas = useRef(null)
   const full = style === 'photo'; const dark = style === 'dark'
+  const night = black && !full; const onBlack = dark || night; const lightStrip = dark && !night
 
   useEffect(() => { let on = true; loadPosterFont().then(() => on && setFontOk(true), () => on && setBad('The poster lettering did not load. Refresh the page.')); return () => { on = false } }, [])
   useEffect(() => { let on = true; setPhoto(null); setBad(''); loadPhoto(p.images[at]).then((c) => on && setPhoto(c), (e) => on && setBad(e.message)); return () => { on = false } }, [p, at])
@@ -79,15 +81,15 @@ function Maker({ p, name, toast, onBack, onDone }) {
     if (full) { setSubject(wholePhoto(photo, crop)); return undefined }
     setSubject(null); setStage('Preparing the photo…')
     const t = setTimeout(() => {
-      liftProduct(photo, { crop, dark, onStage: (s) => on && setStage(s) }).then((s) => { if (on) setSubject(s) }, (e) => { if (on) setBad(e.message) }).finally(() => { if (on) setStage('') })
+      liftProduct(photo, { crop, dark: onBlack, onStage: (s) => on && setStage(s) }).then((s) => { if (on) setSubject(s) }, (e) => { if (on) setBad(e.message) }).finally(() => { if (on) setStage('') })
     }, 60)
     return () => { on = false; clearTimeout(t); setStage('') }
-  }, [photo, crop, full, dark])
-  const d = useMemo(() => ({ style, head, sub, facts, ...words }), [style, head, sub, facts, words])
+  }, [photo, crop, full, onBlack])
+  const d = useMemo(() => ({ style, night, head, sub, facts, ...words }), [style, night, head, sub, facts, words])
   useEffect(() => {
     if (!canvas.current || !fontOk) return
-    const c = canvas.current.getContext('2d'); drawPoster(c, d, subject); drawStrip(c, { cta: cta || ' ', light: dark })
-  }, [d, subject, cta, dark, fontOk])
+    const c = canvas.current.getContext('2d'); drawPoster(c, d, subject); drawStrip(c, { cta: cta || ' ', light: lightStrip, night })
+  }, [d, subject, cta, lightStrip, night, fontOk])
 
   const send = async () => {
     if (head.trim().length < 2) return toast('Write the big words first', true)
@@ -96,7 +98,7 @@ function Maker({ p, name, toast, onBack, onDone }) {
     try {
       const o = document.createElement('canvas'); o.width = W; o.height = TOP; drawPoster(o.getContext('2d'), d, subject)
       const blob = await new Promise((ok) => o.toBlob(ok, 'image/jpeg', 0.92))
-      await givePoster(blob, { title: name, caption, cta, slug: p.slug || p.id, car, price: p.price, light: dark })
+      await givePoster(blob, { title: name, caption, cta, slug: p.slug || p.id, car, price: p.price, light: lightStrip, night })
       toast('It is in the academy now'); onDone(); return
     } catch (e) { toast(e.message || 'It could not be sent. Try again.', true) }
     setSending('')
@@ -109,6 +111,7 @@ function Maker({ p, name, toast, onBack, onDone }) {
         <button type="button" className="vx-btn ghost" onClick={onBack} disabled={!!sending}>← Choose another</button>
         <h2>{name}</h2>
         <div className="vx-tabs">{STYLES.map(([k, l]) => <button key={k} type="button" className={style === k ? 'on' : ''} disabled={!!sending} onClick={() => setStyle(k)}>{l}</button>)}</div>
+        {!full && <div className="vx-give"><b>{dark ? 'Bottom strip' : 'Background'}</b><div className="vx-tabs">{[[false, 'White'], [true, 'Black']].map(([k, l]) => <button key={l} type="button" className={black === k ? 'on' : ''} aria-pressed={black === k} disabled={!!sending} onClick={() => setBlack(k)}>{l}</button>)}</div></div>}
         {bad && <p className="vx-ai-note" role="alert">{bad}</p>}
         <label className="vx-give"><b>The big words</b><textarea rows={2} maxLength={48} value={head} onChange={(e) => setHead(e.target.value)} placeholder="Short. Five words or fewer." /></label>
         {ideas.length > 0 && <div className="vx-poster-ideas">{ideas.map((x) => <button key={x} type="button" className={x === head ? 'on' : ''} onClick={() => setHead(x)}>{x}</button>)}</div>}

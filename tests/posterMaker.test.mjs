@@ -29,3 +29,9 @@ test('a photo on white is recognised', () => {
   const px = (v) => { const d = new Uint8ClampedArray(20 * 20 * 4); for (let i = 0; i < d.length; i += 1) d[i] = i % 4 === 3 ? 255 : v; return d }
   assert.equal(isOnWhite(px(255), 20, 20), true); assert.equal(isOnWhite(px(120), 20, 20), false)
 })
+test('the black background reaches the drawing, the cut-out and the academy', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const page = await readFile(new URL('../src/pages/admin/PosterMaker.jsx', import.meta.url), 'utf8')
+  const kit = await readFile(new URL('../src/lib/shareKit.js', import.meta.url), 'utf8')
+  assert.match(page, /dark: onBlack/); assert.match(page, /light: lightStrip, night \}\)/); assert.match(kit, /night: !!night/)
+})
