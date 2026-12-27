@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
+import { affiliateHome } from '../../lib/affiliateLinks'
 import { supabase, q } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import { useAuth } from '../../lib/auth'
@@ -389,7 +390,7 @@ export function Resellers() {
             <div className="between"><Badge status={open.status} />{open.status !== 'pending' && <Link className="btn sm" to={`/admin/earnings/reseller/${open.id}`}>View earnings</Link>}</div>
             <Breakdown items={[['Phone', open.phone], ['Email', open.email || '—'], ['Location', open.location || '—'], ['Wants to sell', open.categories || '—'], ['Agreed to terms', open.agreed_terms ? 'Yes' : 'No'], ['Applied', date(open.created_at)]]} />
             {open.experience && <div className="small"><span className="strong">Experience:</span> {open.experience}</div>}
-            {open.code && <div><div className="tiny muted mb">Referral link</div><CopyLine text={`${window.location.origin}/r/${open.code}`} /></div>}
+            {open.code && <div><div className="tiny muted mb">Referral link</div><CopyLine text={affiliateHome(window.location.origin, open.code)} /></div>}
             {open.status === 'approved' && (
               <div className="card flat stack-sm">
                 <Field label="Academy code (from Al-Halaqa)" hint="Create their account in Al-Halaqa first, then paste the code here. Only this affiliate and staff can see it.">

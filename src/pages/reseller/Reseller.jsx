@@ -1,6 +1,7 @@
 import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import Statements from '../../components/Statements'
+import { affiliateHome } from '../../lib/affiliateLinks'
 import { supabase, q } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import DashboardTrend from '../../components/DashboardTrend'
@@ -94,7 +95,7 @@ export function ResellerHome() {
   if (error) return <div className="card" role="alert">We couldn't load your affiliate dashboard: {error}</div>
   if (loading || !data) return <Loading />
   const { s, recent, products } = data
-  const link = `${window.location.origin}/r/${r.code}`
+  const link = affiliateHome(window.location.origin, r.code)
   return <main className="aff-dash">
     <div className="aff-dash-welcome">
       <span className="aff-home-eyebrow">ZAMARKET · AFFILIATE HUB</span>

@@ -1,6 +1,7 @@
 import { supabase } from './supabase'
 import { detectChannel, storedChannel } from './channel'
 import { trackContact } from './analytics'
+import { shopOrAffiliateName } from './pageNames'
 
 // First-party, anonymous visit counting: which pages people open, which
 // vehicles they look at, and what they tap (WhatsApp, call, enquiry, share).
@@ -67,7 +68,10 @@ export function track(kind, { path = null, product = null, ref = null } = {}) {
   } catch { /* never break the page */ }
 }
 
-export const trackVisit = (path) => {
+// zamarket.shop/<name> is a shop or an affiliate's link. The shop page counts
+// it once it knows (sure), so an affiliate's link is never counted as a page.
+export const trackVisit = (path, sure = false) => {
+  if (!sure && shopOrAffiliateName(path)) return
   if (PRIVATE_PATHS.test(path) || PASS_THROUGH.test(path)) return
   track('visit', { path }); captureVia(path)
 }

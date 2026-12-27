@@ -6,7 +6,7 @@ import VendorStorefront, { anchorFor } from '../../components/storefront/VendorS
 import { Fragment, Suspense, lazy, useEffect, useMemo, useState, useRef } from 'react'
 import { Link, useParams, useNavigate, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { track, arriveWithRef } from '../../lib/traffic'
+import { track, trackVisit, arriveWithRef } from '../../lib/traffic'
 import { useCart, useSentBy } from '../../lib/cart'
 import { withRef } from '../../lib/waRef'
 import { useSaved } from '../../lib/saved'
@@ -1547,8 +1547,18 @@ export function StorePage() {
   // The seller's own sections, in the order they arranged them.
   const [sections, setSections] = useState([])
   useEffect(() => {
+    let live = true
+    setStore(null); setProducts(null)
     const q1 = supabase.from('public_vendors').select('*')
-    ;(slug ? q1.eq('slug', slug) : q1.eq('id', legacyId)).maybeSingle().then(({ data }) => {
+    ;(slug ? q1.eq('slug', slug) : q1.eq('id', legacyId)).maybeSingle().then(async ({ data }) => {
+      if (!live) return
+      // Not a shop: zamarket.shop/<name> can be an affiliate's short link.
+      if (!data && slug) {
+        const { data: affiliate } = await supabase.rpc('affiliate_link_ok', { p_code: slug }).then((r) => r, () => ({}))
+        if (!live) return
+        if (affiliate === true) return nav(`/r/${encodeURIComponent(slug.toLowerCase())}${window.location.search}`, { replace: true })
+      }
+      if (slug) trackVisit(`/${slug}`, true)
       setStore(data || false)
       if (!data) return setProducts([])
       if (legacyId) return nav(`/${data.slug}`, { replace: true })
@@ -1560,6 +1570,7 @@ export function StorePage() {
     supabase.from('public_offers').select('id,product_id,type,name').then(({ data }) => {
       const m = {}; for (const x of data || []) (m[x.product_id] = m[x.product_id] || []).push(x); setOffersBy(m)
     })
+    return () => { live = false }
   }, [slug, legacyId])
   useSeoStore(store)
   useEffect(() => { if (store?.id) supabase.rpc('track_hit', { p_kind: 'store_view', p_vendor: store.id }) }, [store?.id])

@@ -7,7 +7,7 @@ import { money } from '../../lib/format'
 import { commissionLabel } from '../../lib/economics'
 import ShareProduct from '../../components/ShareProduct'
 import { Loading, Empty, CopyLine, useToast } from '../../components/ui'
-import { productShareUrl } from '../../lib/affiliateLinks'
+import { productShareUrl, affiliateHome } from '../../lib/affiliateLinks'
 
 const ROUTES = [
   {
@@ -97,7 +97,7 @@ export default function FindCustomers() {
   const products = data?.products || []
   const product = products.find(p => p.id === productId) || products[0]
   const link = product ? productShareUrl(window.location.origin, product, 'reseller', r?.code) : ''
-  const baseLink = r?.code ? `${window.location.origin}/r/${r.code}` : ''
+  const baseLink = r?.code ? affiliateHome(window.location.origin, r.code) : ''
   const messages = useMemo(() => messagesFor(product, link), [product, link])
   const earned = p => p.offering_type === 'vehicle' ? Number(data?.vehicleRewards?.find(x => x.product_id === p.id)?.estimated_reward || 0) : commissionLabel(p, settings).perUnit
   const active = ROUTES[route] || ROUTES[0]

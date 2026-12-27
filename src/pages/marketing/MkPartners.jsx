@@ -157,7 +157,7 @@ export default function MkPartners() {
             {active.length === 0 && <tr><td colSpan={6} className="muted">No active affiliates yet.</td></tr>}
             {active.map((a) => (
               <tr key={a.id} id={`p-${a.id}`}>
-                <td className="aff-cell"><b>{a.name}</b><div className="tiny muted">{a.code ? `zamarket.shop/r/${a.code}` : ''}{a.location ? ` · ${a.location}` : ''}</div><Contact phone={a.phone} name={a.name} /></td>
+                <td className="aff-cell"><b>{a.name}</b><div className="tiny muted">{a.code ? `zamarket.shop/${a.code}` : ''}{a.location ? ` · ${a.location}` : ''}</div><Contact phone={a.phone} name={a.name} /></td>
                 <td>{a.clicks}</td><td>{a.orders}</td><td>{money(a.sales, { whole: true })}</td>
                 <td className="small">{a.last_sale ? date(a.last_sale) : <span className="warn-text">No sale yet</span>}</td>
                 <td className="small">{a.target ? `${a.target}/month` : '—'}</td>
