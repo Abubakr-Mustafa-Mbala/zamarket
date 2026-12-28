@@ -6,6 +6,8 @@ import { useAuth } from '../lib/auth'
 import { money, n } from '../lib/format'
 import { Loading, Modal, Field, Input, useToast } from './ui'
 import { moneyRules } from '../lib/moneyRules'
+import '../office.css'
+import '../money.css'
 
 // "Are we making money?" One answer, then the sum behind it, line by line.
 // Tap a line to see the rule and the sales it came from.
@@ -98,4 +100,16 @@ export function CostBox({ cost, onClose, onSaved }) {
 export function MoneyRules() {
   const { settings } = useAuth()
   return <dl className="mr-rules">{moneyRules(settings).map(([, who, why], i) => <div key={i}><dt>{who}</dt><dd>{why}</dd></div>)}</dl>
+}
+
+// The whole page, under Payouts and finance: the answer beside the rules.
+export function MoneyPage() {
+  const [stamp, setStamp] = useState(0); const [cost, setCost] = useState(false)
+  return (
+    <div className="mr-page">
+      <section className="card"><MoneyResult stamp={stamp} onCost={() => setCost(true)} /></section>
+      <section className="card"><h3 className="mb">How every payment is worked out</h3><MoneyRules /></section>
+      {cost && <CostBox onClose={() => setCost(false)} onSaved={() => { setCost(false); setStamp((v) => v + 1) }} />}
+    </div>
+  )
 }

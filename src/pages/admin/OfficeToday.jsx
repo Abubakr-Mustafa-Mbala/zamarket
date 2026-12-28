@@ -2,18 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
-import SaleMoney from '../../components/SaleMoney'
-import MoneyResult, { CostBox, MoneyRules } from '../../components/MoneyResult'
-import PeopleToPay, { loadPeople } from '../../components/PeopleToPay'
 import { useAuth } from '../../lib/auth'
 import { money } from '../../lib/format'
 import { waNumber } from '../../lib/phone'
 import { Loading } from '../../components/ui'
 import '../../office.css'
 
-// The founder's desk, in the order he asks: are we making money, who do I pay,
-// what is waiting for me, the last sales, and then visitors. The charts are
-// folded under More numbers. Visitor figures come from office_today (SQL 83).
+// The founder's desk: how the site is doing (visitors and where they come
+// from), whether it sells, who is owed money, and what is waiting. Every
+// figure comes from office_today (SQL 83) in one call.
 const PERIODS = [[7, '7 days'], [28, '28 days'], [90, '90 days']]
 const SOURCE_NAMES = { direct: 'Direct and WhatsApp chats', facebook: 'Facebook', search: 'Google', instagram: 'Instagram', status: 'WhatsApp Status', whatsapp: 'Shared WhatsApp links', tiktok: 'TikTok', email: 'Email' }
 const sourceName = (ch) => SOURCE_NAMES[ch] || ch.charAt(0).toUpperCase() + ch.slice(1)
@@ -110,13 +107,10 @@ export default function OfficeToday() {
     if (e) throw new Error(/office_today|schema cache/i.test(e.message) ? 'Run SQL 83 in Supabase to switch this page on.' : e.message)
     return data
   }, [days])
-  // Any payment or cost saved here brings every figure on the page up to date.
-  const [stamp, setStamp] = useState(0)
-  const [cost, setCost] = useState(false)
-  const refresh = () => setStamp((v) => v + 1)
-  const { data: people, error: peopleError } = useData(() => loadPeople(), [stamp])
-  const { data: cash } = useData(async () => { const { data, error: e } = await supabase.rpc('sale_money', { p_limit: 4 }); if (e) throw new Error(e.message); return data }, [stamp])
-  const sales = Array.isArray(cash?.sales) ? cash.sales : []
+  // The manager's data allowance shows here only while a part is due.
+  const { data: managers } = useData(async () => (await supabase.rpc('manager_allowance_due')).data || [], [])
+  const dataDue = (Array.isArray(managers) ? managers : []).filter((m) => m.due?.length)
+  const dataOwed = dataDue.reduce((t, m) => t + n(m.amount) * m.due.length, 0)
 
   if (loading && !o) return <Loading shape="page" />
   if (error) return <div className="card stack-sm" role="alert"><strong>The overview could not load.</strong><p className="small muted">{error}</p><button type="button" className="btn sm" onClick={reload}>Try again</button></div>
@@ -131,7 +125,7 @@ export default function OfficeToday() {
   const f = o.funnel || {}
   const steps = [['Visited the site', n(f.visits)], ['Opened a product', n(f.products)], ['Added to cart', n(f.carts)], ['Placed an order', n(f.orders)]]
   const apps = o.applications || []
-  const open = apps.length + n(o.to_confirm) + n(o.questions)
+  const open = apps.length + n(o.to_confirm) + n(o.questions) + dataDue.length
   const firstName = (profile?.full_name || '').split(' ')[0]
   const dateLine = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const period = PERIODS.find(([v]) => v === days)[1]
@@ -141,80 +135,37 @@ export default function OfficeToday() {
       <div className="of-head">
         <div><h1>{firstName ? `Hi ${firstName}` : 'Overview'}</h1><p>{dateLine}</p></div>
         <div className="of-acts">
-          <Link className="btn sm primary" to="/admin/orders?new=1">Record a sale</Link>
-          <button type="button" className="btn sm" onClick={() => setCost(true)}>Add a cost</button>
-          <Link className="btn sm" to="/admin/products">Add product</Link>
-          <Link className="btn sm" to="/admin/vehicles">Add car</Link>
-          <Link className="btn sm" to="/admin/videos">Make a video</Link>
-        </div>
-      </div>
-
-      <div className="of-g11 of-first">
-        <section className="of-card">
-          <header><h3>Are we making money?</h3></header>
-          <div className="of-body"><MoneyResult stamp={stamp} onCost={() => setCost(true)} /></div>
-        </section>
-        <div className="of-col">
-          <section className="of-card">
-            <header><h3>Pay these people</h3></header>
-            <div className="of-body">{peopleError ? <div role="alert"><p className="small">The list did not load.</p><button type="button" className="btn sm" onClick={refresh}>Try again</button></div> : people ? <PeopleToPay people={people} onPaid={refresh} /> : <Loading />}</div>
-          </section>
-          <section className="of-card">
-            <header><h3>Waiting for you</h3><span>{open ? `${open} open` : 'All clear'}</span></header>
-            <div className="of-body">
-              {apps.map((a) => (
-                <div className="of-task" key={a.id}>
-                  <div><b>{a.kind === 'seller' ? 'Seller' : 'Affiliate'} application: {a.name}</b><small>{[a.area, a.web ? 'applied on the website, no account yet' : 'waiting for approval'].filter(Boolean).join(', ')}</small></div>
-                  {a.phone
-                    ? <a className="btn sm primary" href={`https://wa.me/${waNumber(a.phone)}?text=${encodeURIComponent(`Hi ${String(a.name || '').split(' ')[0]}, this is ZaMarket.`)}`} target="_blank" rel="noreferrer">WhatsApp</a>
-                    : <Link className="btn sm" to={`/admin/marketing/partners?tab=${a.kind === 'seller' ? 'sellers' : 'affiliates'}`}>Open</Link>}
-                </div>
-              ))}
-              <Link className="of-task" to="/admin/orders?status=pending"><div><b>Orders to confirm</b><small>{n(o.to_confirm) ? `${n(o.to_confirm)} waiting for your call` : 'Nothing waiting'}</small></div><span className={n(o.to_confirm) ? 'of-chip wait' : 'of-chip ok'}>{n(o.to_confirm) || 'Clear'}</span></Link>
-              <Link className="of-task" to="/admin/marketing/questions"><div><b>Questions from shoppers</b><small>{n(o.questions) ? `${n(o.questions)} without an answer` : 'Every question answered'}</small></div><span className={n(o.questions) ? 'of-chip wait' : 'of-chip ok'}>{n(o.questions) || 'Clear'}</span></Link>
-            </div>
-          </section>
-          <section className="of-card">
-            <header><h3>Latest sales</h3><Link className="small" to="/admin/orders">All orders</Link></header>
-            <div className="of-body">
-              {sales.length ? sales.map((x) => (
-                <details key={x.id} className="sm-sale">
-                  <summary><div><b>#{x.number} {x.items || ''}</b><small>{shortDay(String(x.at).slice(0, 10))}{x.customer ? `, ${x.customer}` : ''}</small></div><div><b>{money(x.total)}</b><small>{x.expected ? 'Not finished yet' : `We keep ${money(x.parts.find((y) => y.who === 'zamarket')?.amount)}`}</small></div></summary>
-                  <SaleMoney sale={x} onChange={refresh} />
-                  <Link className="small" to={`/admin/orders/${x.id}`}>Open the order</Link>
-                </details>
-              )) : <p className="small muted">When you record a sale, it shows here with who gets what.</p>}
-            </div>
-          </section>
-        </div>
-      </div>
-
-      <section className="of-card">
-        <header><h3>Visitors</h3>
           <div className="of-seg" role="tablist" aria-label="Period for the charts">
             {PERIODS.map(([v, l]) => <button key={v} type="button" role="tab" aria-selected={days === v} className={days === v ? 'on' : ''} onClick={() => setDays(v)}>{l}</button>)}
           </div>
-        </header>
-        <div className="of-body of-vis">
-          <div className="of-visn">
-            <div><small>Today</small><b>{n(o.today)}</b><span className={vsYesterday == null ? 'of-d' : vsYesterday >= 0 ? 'of-d up' : 'of-d down'}>{n(o.yesterday)} yesterday</span></div>
-            <div><small>Last 7 days</small><b>{n(o.week).toLocaleString()}</b><span className={vsWeek == null ? 'of-d' : vsWeek >= 0 ? 'of-d up' : 'of-d down'}>{n(o.prev_week).toLocaleString()} the week before</span></div>
-          </div>
-          <div className="of-chartcol">
+          <Link className="btn sm" to="/admin/products">Add product</Link>
+          <Link className="btn sm" to="/admin/vehicles">Add car</Link>
+          <Link className="btn sm primary" to="/admin/videos">Make a video</Link>
+        </div>
+      </div>
+
+      <div className="of-kpis">
+        <div className="of-kpi"><div><small>Visitors today</small><b>{n(o.today)}</b>
+          <span className={vsYesterday == null ? 'of-d' : vsYesterday >= 0 ? 'of-d up' : 'of-d down'}>{vsYesterday == null ? 'First visitors of the week' : `${vsYesterday >= 0 ? '+' : ''}${vsYesterday}% vs yesterday (${n(o.yesterday)})`}</span></div>
+          <Spark values={series.slice(-14).map((p) => n(p.v))} /></div>
+        <div className="of-kpi"><div><small>Visitors, last 7 days</small><b>{n(o.week).toLocaleString()}</b>
+          <span className={vsWeek == null ? 'of-d' : vsWeek >= 0 ? 'of-d up' : 'of-d down'}>{vsWeek == null ? 'No visitors last week' : `${vsWeek >= 0 ? '+' : ''}${vsWeek}% vs last week`}</span></div>
+          <Spark values={series.slice(-7).map((p) => n(p.v))} /></div>
+        <div className="of-kpi"><div><small>Sales this month</small><b>{money(o.sales_month)}</b>
+          <span className="of-d">{n(o.orders_month)} order{n(o.orders_month) === 1 ? '' : 's'}, last month {money(o.sales_last_month)}</span></div>
+          <Spark values={(o.sales_series || []).map(n)} /></div>
+        <div className="of-kpi"><div><small>To pay now</small><b>{money(n(o.aff_ready) + n(o.sellers_due) + dataOwed)}</b>
+          <span className={n(o.aff_waiting) > 0 || dataOwed > 0 ? 'of-d wait' : 'of-d up'}>{n(o.aff_waiting) > 0 ? `${money(o.aff_waiting)} more once orders are delivered` : dataOwed > 0 ? `${money(dataOwed)} of it is data for the manager` : 'Everyone is paid'}</span></div></div>
+      </div>
+
+      <div className="of-g21">
+        <section className="of-card">
+          <header><h3>Visitors</h3><span>Daily, last {period}</span></header>
+          <div className="of-body of-chartcol">
             <div className="of-leg"><span><i className="l" />Visitors</span>{usual > 0 && <span><i className="u" />A usual day ({usual})</span>}</div>
             <ChartBox>{(w, h) => series.length > 1 && <VisitorChart series={series} usual={usual} W={w} H={h} />}</ChartBox>
           </div>
-        </div>
-      </section>
-
-      <details className="of-card of-fold">
-        <summary><b>How every payment is worked out</b><small>Every rule that can cost you money, bonuses too</small></summary>
-        <div className="of-body"><MoneyRules /><Link className="btn sm" to="/admin/settings">Change these in Settings</Link></div>
-      </details>
-
-      <details className="of-fold2">
-        <summary className="of-card"><b>More numbers</b><small>Where visitors come from, the most viewed products and pages</small></summary>
-      <div className="of-g11">
+        </section>
         <section className="of-card">
           <header><h3>Traffic sources</h3><span>Last {period}</span></header>
           <div className="of-body">
@@ -227,6 +178,9 @@ export default function OfficeToday() {
             </table>
           </div>
         </section>
+      </div>
+
+      <div className="of-g11">
         <section className="of-card">
           <header><h3>From visit to order</h3><span>Last {period}</span></header>
           <div className="of-body">
@@ -247,6 +201,38 @@ export default function OfficeToday() {
             </div>
           </div>
         </section>
+        <section className="of-card">
+          <header><h3>Needs your attention</h3><span>{open ? `${open} open` : 'All clear'}</span></header>
+          <div className="of-body">
+            {apps.map((a) => (
+              <div className="of-task" key={a.id}>
+                <span className="of-ti">A</span>
+                <div><b>{a.kind === 'seller' ? 'Seller' : 'Affiliate'} application: {a.name}</b><small>{[a.area, a.web ? 'applied on the website, no account yet' : 'waiting for approval'].filter(Boolean).join(', ')}</small></div>
+                {a.phone
+                  ? <a className="btn sm primary" href={`https://wa.me/${waNumber(a.phone)}?text=${encodeURIComponent(`Hi ${String(a.name || '').split(' ')[0]}, this is ZaMarket.`)}`} target="_blank" rel="noreferrer">WhatsApp</a>
+                  : <Link className="btn sm" to={`/admin/marketing/partners?tab=${a.kind === 'seller' ? 'sellers' : 'affiliates'}`}>Open</Link>}
+              </div>
+            ))}
+            {dataDue.map((m) => (
+              <Link className="of-task" key={m.user_id} to="/admin/finance?tab=manager"><span className="of-ti">D</span><div><b>Data for {String(m.name || 'your manager').split(' ')[0]}</b><small>{money(n(m.amount) * m.due.length)} {m.weekly ? (m.due.length > 1 ? `for ${m.due.length} weeks` : 'for this week') : 'for this month'}</small></div><span className="of-chip wait">To pay</span></Link>
+            ))}
+            <Link className="of-task" to="/admin/orders?status=pending"><span className="of-ti">O</span><div><b>Orders to confirm</b><small>{n(o.to_confirm) ? `${n(o.to_confirm)} waiting for your call` : 'Nothing waiting'}</small></div><span className={n(o.to_confirm) ? 'of-chip wait' : 'of-chip ok'}>{n(o.to_confirm) || 'Clear'}</span></Link>
+            <Link className="of-task" to="/admin/marketing/questions"><span className="of-ti">Q</span><div><b>Questions from shoppers</b><small>{n(o.questions) ? `${n(o.questions)} without an answer` : 'Every question answered'}</small></div><span className={n(o.questions) ? 'of-chip wait' : 'of-chip ok'}>{n(o.questions) || 'Clear'}</span></Link>
+            <Link className="of-task" to="/admin/finance?tab=settlements"><span className="of-ti">S</span><div><b>Seller payouts</b><small>{n(o.sellers_due) ? `${money(o.sellers_due)} to pay` : `${money(o.sellers_paid)} paid in total`}</small></div><span className={n(o.sellers_due) ? 'of-chip wait' : 'of-chip ok'}>{n(o.sellers_due) ? 'To pay' : 'Up to date'}</span></Link>
+            <Link className="of-task" to="/admin/finance?tab=owed"><span className="of-ti">P</span><div><b>Affiliate payouts</b><small>{n(o.aff_ready) ? `${money(o.aff_ready)} ready to pay` : n(o.aff_waiting) ? `${money(o.aff_waiting)}, payable 24 hours after delivery` : 'Nothing owed'}</small></div><span className={n(o.aff_ready) ? 'of-chip wait' : n(o.aff_waiting) ? 'of-chip wait' : 'of-chip ok'}>{n(o.aff_ready) ? 'To pay' : n(o.aff_waiting) ? 'Waiting' : 'Up to date'}</span></Link>
+            <div className="of-orders">
+              <div className="of-orders-h"><b>Latest orders</b><Link to="/admin/orders">All orders</Link></div>
+              {(o.latest_orders || []).length ? (
+                <table className="of-table"><tbody>{o.latest_orders.slice(0, 3).map((r) => (
+                  <tr key={r.id}><td><Link to={`/admin/orders/${r.id}`}>#{r.order_number} {r.items || ''}</Link></td><td className="muted">{shortDay(String(r.created_at).slice(0, 10))}</td><td className="num">{money(r.total)}</td><td className="num"><span className={['completed', 'delivered', 'paid'].includes(r.status) ? 'of-chip ok' : 'of-chip wait'}>{String(r.status).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}</span></td></tr>
+                ))}</tbody></table>
+              ) : <p className="small muted">New orders appear here the moment they come in.</p>}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div className="of-g11">
         <section className="of-card">
           <header><h3>Most viewed products</h3><span>Product page views, last {period}</span></header>
           <div className="of-body">
@@ -271,8 +257,6 @@ export default function OfficeToday() {
           </div>
         </section>
       </div>
-      </details>
-      {cost && <CostBox onClose={() => setCost(false)} onSaved={() => { setCost(false); refresh() }} />}
     </div>
   )
 }

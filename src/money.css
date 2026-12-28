@@ -1,0 +1,35 @@
+/* Are we making money? One answer, then the sum behind it. */
+.mr { display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.mr .of-seg { align-self: flex-start; margin: 0; }
+.mr-big b { display: block; font-size: clamp(2.2rem, 7vw, 3rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.mr-big p { margin: 4px 0 0; }
+.mr .ok { color: var(--ok); }
+.mr .bad { color: var(--bad); }
+.mr-line > summary, .mr-flat, .mr-line > a, .mr-cost { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; }
+.mr-sum b { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+.mr-line, .mr-flat { border-top: 1px solid var(--line); }
+.mr-line > summary { padding: 11px 0; cursor: pointer; list-style: none; }
+.mr-line > summary::-webkit-details-marker { display: none; }
+.mr-line > summary span::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 9px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-3px) rotate(45deg); }
+.mr-line[open] > summary span::after { transform: rotate(-135deg); }
+.mr-line > p { margin: 0 0 8px; color: var(--muted); font-size: 0.86rem; max-width: 62ch; }
+.mr-line > a, .mr-cost { padding: 6px 0 6px 12px; font-size: 0.88rem; color: inherit; }
+.mr-line > a:last-child, .mr-cost:last-child { padding-bottom: 12px; }
+.mr-cost span { flex: 1; color: var(--muted); }
+.mr-flat { padding: 11px 0; }
+.mr-flat.strong { border-top: 2px solid var(--line-strong); font-weight: 700; }
+.mr-flat.total { border-top: 2px solid var(--line-strong); font-weight: 700; font-size: 1.1rem; }
+.mr-flat.strong b, .mr-flat.total b { font-weight: 700; }
+.mr-note { margin: 0; padding: 11px 12px; border-radius: 9px; background: var(--coal-2); font-size: 0.88rem; }
+.mr > .btn { align-self: flex-start; }
+.mr-rules { margin: 0 0 14px; columns: 2; column-gap: 36px; }
+.mr-rules > div { break-inside: avoid; padding: 0 0 14px; }
+.mr-rules dt { font-weight: 600; }
+.mr-rules dd { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
+@media (max-width: 760px) {
+  .mr-rules { columns: 1; }
+}
+.mr-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.mr-page .mr-rules { columns: 1; margin: 0; }
+.mr-page summary { color: var(--ink); }
+@media (max-width: 900px) { .mr-page { grid-template-columns: minmax(0, 1fr); } }

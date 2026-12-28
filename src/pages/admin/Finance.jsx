@@ -7,13 +7,14 @@ import Statements from '../../components/Statements'
 import ProfitGuard from './ProfitGuard'
 import ManagerPay from './ManagerPay'
 import PayBox from './PayBox'
+import { MoneyPage } from '../../components/MoneyResult'
 import PeopleToPay from '../../components/PeopleToPay'
 import { useAuth } from '../../lib/auth'
 import { money, date, datetime, n, title } from '../../lib/format'
 import { EXPENSE_CATEGORIES } from '../../lib/statuses'
 import { Badge, Table, Loading, Modal, Field, Input, Select, useToast, Stat, Tabs } from '../../components/ui'
 
-const TABS = [['owed', 'Pay people'], ['manager', 'Marketing Manager'], ['requests', 'Payout requests'], ['commissions', 'Commissions'], ['settlements', 'Vendor payouts'], ['statements', 'Statements'], ['expenses', 'Expenses'], ['capital', 'Founder money'], ['split', 'Our split'], ['guard', 'Profit guard']]
+const TABS = [['owed', 'Pay people'], ['money', 'Are we making money?'], ['manager', 'Marketing Manager'], ['requests', 'Payout requests'], ['commissions', 'Commissions'], ['settlements', 'Vendor payouts'], ['statements', 'Statements'], ['expenses', 'Expenses'], ['capital', 'Founder money'], ['split', 'Our split'], ['guard', 'Profit guard']]
 
 export default function Finance() {
   const [sp, setSp] = useSearchParams()
@@ -23,6 +24,7 @@ export default function Finance() {
       <div className="page-head"><div><h1>Finance</h1><p>Every kwacha owed, to whom, and why.</p></div></div>
       <Tabs tabs={TABS} value={tab} onChange={(v) => setSp({ tab: v })} />
       {tab === 'owed' && <div className="card"><PeopleToPay /></div>}
+      {tab === 'money' && <MoneyPage />}
       {tab === 'requests' && <PayoutRequests />}
       {tab === 'manager' && <ManagerPay />}
       {tab === 'split' && <Split />}

@@ -9,10 +9,11 @@ test('the answer is for the founder only and takes off every cost', () => {
   for (const t of ['manager_salary_for', 'manager_payments', 'marketing_spend', 'expenses']) assert.ok(sql.includes(t), t)
   assert.match(sql, /round\(kept - spent, 2\)/)
 })
-test('home starts with the money, then who to pay', () => {
+test('the money sum has its own tab; the home dashboard stays as the owner likes it', () => {
   const s = read('src/pages/admin/OfficeToday.jsx')
-  const at = ['Are we making money?', 'Pay these people', 'Waiting for you', 'Latest sales', '<h3>Visitors', 'How every payment is worked out', 'More numbers</b>'].map((x) => s.indexOf(x))
-  assert.ok(at.every((x) => x > 0)); assert.deepEqual(at, [...at].sort((a, b) => a - b))
+  for (const x of ['Needs your attention', 'Traffic sources', 'From visit to order', 'Most viewed products']) assert.ok(s.includes(x), x)
+  assert.ok(!s.includes('Are we making money?'))
+  assert.match(read('src/pages/admin/Finance.jsx'), /\['money', 'Are we making money\?'\]/)
 })
 test('every rule that can create a payment is written down, with the live number', async () => {
   const s = read('src/lib/moneyRules.js')

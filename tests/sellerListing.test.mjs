@@ -53,7 +53,7 @@ test("the manager's data shows only while it is due, and the seller buttons pass
   const pay = read('src/pages/admin/ManagerPay.jsx')
   assert.match(pay, /\{part && \(\s*<div className="mp-box">\s*<small>Data allowance/)
   assert.doesNotMatch(pay, /Weeks left/)
-  assert.match(read('src/components/PeopleToPay.jsx'), /for \(const y of d\?\.due \|\| \[\]\)/)
+  assert.match(read('src/pages/admin/OfficeToday.jsx'), /filter\(\(m\) => m\.due\?\.length\)/)
   const sql = read('supabase/migrations/20261226b_sellers_and_weekly_data_REVIEW.sql')
   assert.equal(sql.match(/set_config\('app\.seller_action', '', true\)/g).length, 3)
   assert.match(sql, /::product_status/)

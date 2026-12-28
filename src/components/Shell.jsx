@@ -60,7 +60,7 @@ const STAFF_NAV = [
   { to: '/admin/offers', label: 'Offers', advanced: true },
   { to: '/admin/affiliate-recruiting', label: 'Affiliate recruitment', advanced: true },
   { group: 'Money' },
-  { to: '/admin/finance', label: 'Pay people and finance' },
+  { to: '/admin/finance', label: 'Payouts and finance' },
   { to: '/admin/earnings', label: 'Earnings' },
   { to: '/admin/money', label: 'Money overview' },
   { to: '/admin/delivery-fund', label: 'Delivery fund', advanced: true },

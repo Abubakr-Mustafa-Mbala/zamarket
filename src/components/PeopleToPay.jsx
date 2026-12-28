@@ -20,9 +20,9 @@ const iso = (offset) => { const t = new Date(); return new Date(Date.UTC(t.getFu
 
 export async function loadPeople() {
   const [comms, setts, bonuses, friends, data, last, now] = await Promise.all([
-    q(supabase.from('commissions').select('id,amount,status,eligible_at,reseller_id,reseller:resellers(full_name,phone),order:orders(order_number,status)').in('status', OPEN_C)),
+    q(supabase.from('commissions').select('id,amount,status,eligible_at,reseller_id,reseller:resellers(full_name,phone,is_test),order:orders(order_number,status)').in('status', OPEN_C)),
     q(supabase.from('settlements').select('id,net_payable,status,early,vendor_id,vendor:vendors(business_name,payout_info,phone),order:orders(order_number,status)').in('status', OPEN_S)),
-    q(supabase.from('bonus_credits').select('id,kind,amount,payee_type,reseller_id,vendor_id,reseller:resellers(full_name,phone),vendor:vendors(business_name,payout_info,phone),order:orders(order_number)').eq('status', 'eligible')),
+    q(supabase.from('bonus_credits').select('id,kind,amount,payee_type,reseller_id,vendor_id,reseller:resellers(full_name,phone,is_test),vendor:vendors(business_name,payout_info,phone),order:orders(order_number)').eq('status', 'eligible')),
     q(supabase.from('referrals').select('id,referrer_name,referrer_phone,reward,order:orders(order_number)').eq('status', 'eligible')).catch(() => []),
     supabase.rpc('manager_allowance_due').then((r) => r.data || []),
     supabase.rpc('manager_payroll', { p_month: iso(-1) }).then((r) => r.data?.managers || []),
@@ -40,6 +40,7 @@ export async function loadPeople() {
     if (commissionReady(c)) { x.now += n(c.amount); x.ids.push(c.id); x.why.push([`Commission${order(c)}`, n(c.amount)]) } else x.later.push([`Commission${order(c)}`, n(c.amount), c.order?.status === 'completed' && c.eligible_at ? `from ${day(c.eligible_at)}` : 'after delivery'])
   }
   for (const b of bonuses) {
+    if (b.reseller?.is_test) continue // the owner's own test account is never owed money
     const x = b.payee_type === 'vendor' ? at(`v${b.vendor_id}`, 'Seller', b.vendor?.business_name || 'Seller', b.vendor?.payout_info || b.vendor?.phone, 'settlement') : at(`r${b.reseller_id}`, 'Affiliate', b.reseller?.full_name || 'Affiliate', b.reseller?.phone, 'commission')
     x.now += n(b.amount); x.bonusIds.push(b.id); x.why.push([`${BONUS_WHY[b.kind] || 'Bonus'}${order(b)}`, n(b.amount)])
   }
