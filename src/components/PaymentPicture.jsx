@@ -12,7 +12,7 @@ export default function PaymentPicture({ id, proof, onClose }) {
     ;(async () => {
       let p = proof
       if (!p) { const { data, error } = await supabase.rpc('payment_proofs', { p_id: id }); if (error) throw new Error(error.message); p = data?.[0] }
-      if (!p) throw new Error('This payment went to your own account, so there is no picture. Only payments to other people are proof.')
+      if (!p) throw new Error('This payment went to your own or a test account, so there is no picture. Only payments to other people are proof.')
       const blob = await (await import('../lib/paymentPicture')).paymentPicture(p); url = URL.createObjectURL(blob); if (live) setPic({ blob, url, p })
     })().catch((e) => live && setBad(e.message))
     return () => { live = false; if (url) URL.revokeObjectURL(url) }
