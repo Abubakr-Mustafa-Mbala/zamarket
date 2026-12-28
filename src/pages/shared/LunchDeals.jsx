@@ -347,7 +347,7 @@ function DealEditor({ deal, vendorId, onSaved }) {
           </section>
 
           {isStaff && !isNew && (
-            <section className="ln-section" style={{ borderColor: '#8e6cff' }}>
+            <section className="ln-section" style={{ borderColor: '#7C5CFF' }}>
               <div className="ln-head"><h2>Affiliate rate · private</h2><p>Paid to the affiliate on each lunch delivered to a customer they brought. Up to {cap ?? 10}%, the room already built into the price.</p></div>
               <F label="Affiliate % per lunch"><input inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value.replace(/[^\d.]/g, ''))} /></F>
             </section>

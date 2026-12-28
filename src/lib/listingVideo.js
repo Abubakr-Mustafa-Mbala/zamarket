@@ -173,7 +173,7 @@ export function offerScenes(item, dishPics = []) {
   const week = o.week || []
   const from = item.from ? money(item.from, { whole: true }) : ''
   const photos = [...new Set([...dishPics, item.cover_url].filter(Boolean))].slice(0, 3)
-  const offer = { type: 'offer', fixed: true, slot: 'after', kicker: 'WEEKLY LUNCH OFFER', line: 'A whole week of lunches', week, pkgs: o.pkgs || [], next: !!o.next, photos, photo: photos[0] || null, sfx: 'pop', mood: 'excited',
+  const offer = { type: 'offer', fixed: true, slot: 'after', kicker: 'Weekly lunch', line: 'A whole week of lunches', week, pkgs: o.pkgs || [], next: !!o.next, photos, photo: photos[0] || null, sfx: 'pop', mood: 'excited',
     say: o.pkgs?.length ? `And the best part? A whole week of lunches is just ${money(o.pkgs[0].total, { whole: true })}. Or pick only the days you want.` : 'And the best part? Book the whole week in one go, or only the days you want.' }
   // The real menu, day by day, each day with its own dish photo.
   const menuDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((l) => { const w = week.find((x) => x.label === l); return w ? { label: l, dish: w.dish || '', photo: w.photo || null } : { label: l, open: false } })
@@ -1100,19 +1100,14 @@ function drawRoute(ctx, s, local) {
 
 // ---- The weekly lunch offer card (like the poster) ---------------------------
 function drawOffer(ctx, s, photos, local) {
-  const g = ctx.createLinearGradient(0, 0, W * 0.4, H)
-  g.addColorStop(0, '#1C1C1E'); g.addColorStop(1, '#1C1C1E')
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
-  const glow = ctx.createRadialGradient(W * 0.85, H * 0.1, 10, W * 0.85, H * 0.1, W * 0.8)
-  glow.addColorStop(0, 'rgba(255,255,255,.05)'); glow.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = '#0E1013'; ctx.fillRect(0, 0, W, H)
   const pad = 64
   const t = (d) => ease((local - d) / 0.45)
   // Tag
   ctx.save(); ctx.globalAlpha = t(0.05); ctx.font = '800 30px Inter, Arial, sans-serif'; ctx.textBaseline = 'middle'
-  const tag = s.kicker || 'WEEKLY LUNCH OFFER'
+  const tag = s.kicker || 'Weekly lunch'
   const tw = ctx.measureText(tag).width + 44
-  ctx.fillStyle = '#8A6CFF'; roundRect(ctx, W - pad - tw, 196, tw, 56, 28); ctx.fill()
+  ctx.fillStyle = '#7C5CFF'; roundRect(ctx, W - pad - tw, 196, tw, 56, 28); ctx.fill()
   ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(tag, W - pad - tw + 22, 225); ctx.restore()
   // Dish photos
   let y = 290
@@ -1142,7 +1137,7 @@ function drawOffer(ctx, s, photos, local) {
     const boxH = 70 + rows.length * 66
     ctx.save(); ctx.globalAlpha = a
     ctx.fillStyle = 'rgba(255,255,255,.07)'; roundRect(ctx, pad, y, W - pad * 2, boxH, 28); ctx.fill()
-    ctx.font = '800 28px Inter, Arial, sans-serif'; ctx.fillStyle = '#AEAEB2'; ctx.fillText(s.next ? 'NEXT WEEK’S MENU' : 'THIS WEEK’S MENU', pad + 30, y + 48)
+    ctx.font = '800 28px Inter, Arial, sans-serif'; ctx.fillStyle = '#AEAEB2'; ctx.fillText(s.next ? 'Next week’s menu' : 'This week’s menu', pad + 30, y + 48)
     rows.forEach((r, k) => {
       const ry = y + 104 + k * 66
       ctx.font = '800 36px Inter, Arial, sans-serif'; ctx.fillStyle = '#AEAEB2'; ctx.fillText(r.label, pad + 30, ry)
@@ -1161,8 +1156,8 @@ function drawOffer(ctx, s, photos, local) {
       const a = back((local - 0.7 - k * 0.12) / 0.5); if (a <= 0) return
       const x = pad + k * (cw + gap)
       ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.translate(x + cw / 2, y + chH / 2); ctx.scale(0.85 + 0.15 * a, 0.85 + 0.15 * a); ctx.translate(-(x + cw / 2), -(y + chH / 2))
-      ctx.fillStyle = k === 0 ? 'rgba(138,108,255,.22)' : 'rgba(255,255,255,.07)'; roundRect(ctx, x, y, cw, chH, 26); ctx.fill()
-      ctx.strokeStyle = k === 0 ? '#8A6CFF' : 'rgba(255,255,255,.16)'; ctx.lineWidth = 3; roundRect(ctx, x, y, cw, chH, 26); ctx.stroke()
+      ctx.fillStyle = k === 0 ? 'rgba(124,92,255,.22)' : 'rgba(255,255,255,.07)'; roundRect(ctx, x, y, cw, chH, 26); ctx.fill()
+      ctx.strokeStyle = k === 0 ? '#7C5CFF' : 'rgba(255,255,255,.16)'; ctx.lineWidth = 3; roundRect(ctx, x, y, cw, chH, 26); ctx.stroke()
       ctx.textAlign = 'left'; ctx.font = '700 28px Inter, Arial, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillText(p.title, x + 22, y + 46)
       ctx.font = '900 50px Inter, Arial, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(money(p.total, { whole: true }), x + 22, y + 106)
       ctx.font = '700 24px Inter, Arial, sans-serif'; ctx.fillStyle = p.saving ? '#A892FF' : 'rgba(255,255,255,.6)'

@@ -16,11 +16,10 @@ export const LUNCH_FORMATS = {
 }
 
 const C = {
-  bg1: '#1d1036', bg2: '#2f1763', panel: 'rgba(255,255,255,0.07)', line: 'rgba(255,255,255,0.14)',
-  ink: '#FFFFFF', ink2: 'rgba(255,255,255,0.74)', accent: '#B98CFF', gold: '#FFD166',
+  // ZaMarket's own three colours and nothing else: ink, paper and the logo's violet. No glow, no gradient, no gold.
+  bg: '#0E1013', panel: '#1B1F25', line: '#2B3038', ink: '#FAF9F6', ink2: '#C2C8D0', violet: '#7C5CFF',
 }
 const SANS = '"Plus Jakarta Sans", system-ui, sans-serif'
-const SERIF = '"Fraunces", Georgia, serif'
 
 // What the poster says, worked out from the plan and its real menu.
 export function lunchOfferFacts({ deal, menu, from }) {
@@ -69,23 +68,18 @@ export async function renderLunchPoster({ deal, vendorName, menu, from, link, fo
   const pad = 64
 
   // Ground
-  const g = ctx.createLinearGradient(0, 0, w * 0.4, h)
-  g.addColorStop(0, C.bg1); g.addColorStop(1, C.bg2)
-  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h)
-  const glow = ctx.createRadialGradient(w * 0.85, h * 0.08, 10, w * 0.85, h * 0.08, w * 0.7)
-  glow.addColorStop(0, 'rgba(185,140,255,0.35)'); glow.addColorStop(1, 'rgba(185,140,255,0)')
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h)
 
   // Measure first, so everything fits: the photos take what is left, and
   // menu rows are dropped before the photos get too small.
   const lh = tall ? 88 : 72
-  ctx.font = `700 ${tall ? 78 : 64}px ${SERIF}`
+  ctx.font = `800 ${tall ? 80 : 66}px ${SANS}`
   const lines = wrap(ctx, 'Your lunch, sorted for the week.', w - pad * 2, 2)
   const topY = tall ? 90 : 50
   const topH = (tall ? 110 : 80)
   const headH = lh * lines.length + 10
   ctx.font = `600 ${tall ? 32 : 28}px ${SANS}`
-  const by = `Homemade${vendorName ? ` by ${vendorName}` : ''} · delivered to your office or door`
+  const by = `Homemade${vendorName ? ` by ${vendorName}` : ''}, delivered to your office or door`
   const byLines = wrap(ctx, by, w - pad * 2, 2)
   const byH = 34 + byLines.length * 40 + (tall ? 40 : 22)
   const pk = f.pkgs.slice(0, 3)
@@ -107,11 +101,11 @@ export async function renderLunchPoster({ deal, vendorName, menu, from, link, fo
 
   // Top bar
   let y = topY
-  brandLockup(ctx, pad, y, tall ? 54 : 48, '#FFFFFF', 'ZaMarket', '')
+  brandLockup(ctx, pad, y, tall ? 54 : 48, C.ink, 'ZaMarket', '')
   ctx.font = `800 26px ${SANS}`
-  const tag = 'WEEKLY LUNCH OFFER'
+  const tag = 'Weekly lunch'
   const tw = ctx.measureText(tag).width + 34
-  pill(ctx, tag, w - pad - tw, y + 2, 26, C.gold, '#2a1500')
+  pill(ctx, tag, w - pad - tw, y + 2, 26, C.violet, '#FFFFFF')
   y += topH
 
   // Dish photos
@@ -130,7 +124,7 @@ export async function renderLunchPoster({ deal, vendorName, menu, from, link, fo
 
   // Headline
   ctx.fillStyle = C.ink
-  ctx.font = `700 ${tall ? 78 : 64}px ${SERIF}`
+  ctx.font = `800 ${tall ? 80 : 66}px ${SANS}`
   lines.forEach((l, i) => ctx.fillText(l, pad, y + lh * (i + 0.8)))
   y += lh * lines.length + 10
   ctx.font = `600 ${tall ? 32 : 28}px ${SANS}`
@@ -143,15 +137,15 @@ export async function renderLunchPoster({ deal, vendorName, menu, from, link, fo
   if (rows.length) {
     const boxH = rows.length * rh + 74
     ctx.fillStyle = C.panel; rounded(ctx, pad, y, w - pad * 2, boxH, 28); ctx.fill()
-    ctx.font = `800 24px ${SANS}`; ctx.fillStyle = C.accent
-    ctx.fillText(f.next ? 'NEXT WEEK’S MENU' : 'THIS WEEK’S MENU', pad + 30, y + 46)
+    ctx.font = `800 26px ${SANS}`; ctx.fillStyle = C.ink
+    ctx.fillText(f.next ? 'Next week’s menu' : 'This week’s menu', pad + 30, y + 46)
     const dishImgs = await Promise.all(rows.map((r) => (r.dish?.images?.[0] ? load(r.dish.images[0]) : null)))
     rows.forEach((r, i) => {
       const ry = y + 66 + i * rh
       const s = rh - 18
       if (dishImgs[i]) { ctx.save(); ctx.beginPath(); ctx.arc(pad + 30 + s / 2, ry + s / 2 + 4, s / 2, 0, Math.PI * 2); ctx.clip(); coverRounded(ctx, dishImgs[i], pad + 30, ry + 4, s, s, 0); ctx.restore() }
       const tx = pad + 30 + s + 20
-      ctx.font = `800 ${tall ? 30 : 26}px ${SANS}`; ctx.fillStyle = C.gold
+      ctx.font = `800 ${tall ? 30 : 26}px ${SANS}`; ctx.fillStyle = C.ink2
       ctx.fillText(r.label, tx, ry + s / 2 + 14)
       ctx.font = `600 ${tall ? 30 : 26}px ${SANS}`; ctx.fillStyle = C.ink
       const name = wrap(ctx, r.dish?.name || '', w - pad * 2 - (tx - pad) - 110, 1)[0] || ''
@@ -166,14 +160,14 @@ export async function renderLunchPoster({ deal, vendorName, menu, from, link, fo
     const cw = (w - pad * 2 - gap * (pk.length - 1)) / pk.length
     pk.forEach((p, i) => {
       const x = pad + i * (cw + gap)
-      ctx.fillStyle = i === 0 ? 'rgba(255,209,102,0.16)' : C.panel
+      ctx.fillStyle = i === 0 ? C.violet : C.panel
       rounded(ctx, x, y, cw, chH, 24); ctx.fill()
-      ctx.strokeStyle = i === 0 ? C.gold : C.line; ctx.lineWidth = 2; rounded(ctx, x, y, cw, chH, 24); ctx.stroke()
-      ctx.font = `700 ${tall ? 26 : 23}px ${SANS}`; ctx.fillStyle = C.ink2
+      ctx.strokeStyle = i === 0 ? C.violet : C.line; ctx.lineWidth = 2; rounded(ctx, x, y, cw, chH, 24); ctx.stroke()
+      ctx.font = `700 ${tall ? 26 : 23}px ${SANS}`; ctx.fillStyle = i === 0 ? '#FFFFFF' : C.ink2
       ctx.fillText(p.title, x + 22, y + 44)
       ctx.font = `800 ${tall ? 44 : 38}px ${SANS}`; ctx.fillStyle = C.ink
       ctx.fillText(money(p.total, { whole: true }), x + 22, y + (tall ? 100 : 92))
-      ctx.font = `700 ${tall ? 22 : 20}px ${SANS}`; ctx.fillStyle = p.saving ? C.gold : C.ink2
+      ctx.font = `700 ${tall ? 22 : 20}px ${SANS}`; ctx.fillStyle = i === 0 ? '#FFFFFF' : p.saving ? C.ink : C.ink2
       ctx.fillText(p.saving ? `Save ${money(p.saving, { whole: true })}` : `${p.days} lunch${p.days === 1 ? '' : 'es'}`, x + 22, y + chH - 18)
     })
     y += chH + 22
@@ -181,7 +175,7 @@ export async function renderLunchPoster({ deal, vendorName, menu, from, link, fo
     ctx.fillText('Or choose your own days.', pad, y + 24)
     y += 48
   } else if (f.from > 0) {
-    ctx.font = `800 ${tall ? 54 : 46}px ${SANS}`; ctx.fillStyle = C.gold
+    ctx.font = `800 ${tall ? 54 : 46}px ${SANS}`; ctx.fillStyle = C.ink
     ctx.fillText(`From ${money(f.from, { whole: true })} a lunch`, pad, y + 50)
     y += 80
   }
@@ -189,13 +183,13 @@ export async function renderLunchPoster({ deal, vendorName, menu, from, link, fo
   // Order band with QR
   const by2 = h - bandH - bottom
   ctx.fillStyle = '#FFFFFF'; rounded(ctx, pad, by2, w - pad * 2, bandH, 30); ctx.fill()
-  const qr = await qrImage(link, '#1d1036', '#FFFFFF')
+  const qr = await qrImage(link, C.bg, '#FFFFFF')
   if (qr) qrPanel(ctx, qr, w - pad - 30 - qrS, by2 + 30, qrS, 12)
   const tx = pad + 36; const tmax = w - pad * 2 - qrS - 100
-  ctx.fillStyle = '#1d1036'
+  ctx.fillStyle = C.bg
   ctx.font = `800 ${tall ? 46 : 40}px ${SANS}`
   wrap(ctx, 'Order your weekly lunch', tmax, 2).forEach((l, i) => ctx.fillText(l, tx, by2 + 70 + i * 50))
-  ctx.font = `600 ${tall ? 26 : 23}px ${SANS}`; ctx.fillStyle = '#4b3a6b'
+  ctx.font = `600 ${tall ? 26 : 23}px ${SANS}`; ctx.fillStyle = '#5A616B'
   const small = [`Order by ${f.cutoff}:00 the day before`, f.window ? `Delivered ${f.window}` : '', 'Scan or tap the link'].filter(Boolean)
   small.forEach((l, i) => ctx.fillText(l, tx, by2 + bandH - 30 - (small.length - 1 - i) * 34))
 

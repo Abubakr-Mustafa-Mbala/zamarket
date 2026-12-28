@@ -2463,12 +2463,12 @@ html[data-theme="light"] .ln-btn.ghost {
     border-color: rgba(255,255,255,0.22)
 }
 html[data-theme="light"] .ln-hero-copy > p {
-    color: #765423
+    color: #15171b
 }
 html[data-theme="light"] .ln-hero-facts li {
     background: rgba(255,255,255,0.45);
     border: 1px solid rgba(255,255,255,0.18);
-    color: #765423
+    color: #15171b
 }
 html[data-theme="light"] .ln-hero-facts strong {
     color: #141414
@@ -2505,7 +2505,7 @@ html[data-theme="light"] .ln-done-tick {
     color: #171e1a
 }
 html[data-theme="light"] .ln-index-head p {
-    color: #765423
+    color: #15171b
 }
 html[data-theme="light"] .ln-index-photo {
     background: #f2f2f3
@@ -2587,7 +2587,7 @@ html[data-theme="light"] .ln-offer h2 {
     text-shadow: 0 4px 24px rgba(20,20,30,0.158)
 }
 html[data-theme="light"] .ln-offer h2 span {
-    background: #141416
+    color: #141416
 }
 html[data-theme="light"] .ln-offer-head > p {
     color: #121217;
@@ -2645,7 +2645,7 @@ html[data-theme="light"] .ln-offer-trust svg {
 }
 html[data-theme="light"] .ln-tag {
     background: rgba(20,20,30,0.110);
-    color: #151318
+    color: #15171b
 }
 html[data-theme="light"] .ln-kdays button.on {
     background: rgba(255,255,255,0.07)
@@ -2708,42 +2708,51 @@ html[data-theme="light"] .ln-reviews-dots span.on {
     background: var(--ln-accent, #141416)
 }
 html[data-theme="light"] .ln-order {
-    --ln-gold: #96701b;
-    --ln-gold-soft: rgba(150,112,27,0.28)
+    --ln-gold: #141416;
+    --ln-gold-soft: rgba(20,20,20,0.12)
+}
+html[data-theme="light"] .ln-plan-price .ln-best {
+    color: #30353c
 }
 html[data-theme="light"] .ln-package.on {
-    background: rgba(150,112,27,0.08)
+    background: rgba(20,20,30,0.050)
 }
 html[data-theme="light"] .ln-menu {
-    background: #f2f1f3;
-    box-shadow: inset 0 0 0 4px #f2f1f3, inset 0 0 0 5px rgba(150,112,27,0.14)
+    background: #f5f6f7;
+    box-shadow: inset 0 0 0 4px #f5f6f7, inset 0 0 0 5px rgba(255,255,255,0.12)
+}
+html[data-theme="light"] .ln-menu-wkname {
+    color: #30353c
 }
 html[data-theme="light"] .ln-mrow {
-    border-bottom: 1px dashed rgba(150,112,27,0.18)
+    border-bottom: 1px dashed rgba(255,255,255,0.12)
 }
 html[data-theme="light"] .ln-mrow.on {
     background: rgba(20,20,30,0.040)
 }
 html[data-theme="light"] .ln-mrow-photo {
-    border: 2px solid rgba(150,112,27,0.35);
-    background: #e4e2e6
+    border: 2px solid rgba(255,255,255,0.12);
+    background: #eff0f1
+}
+html[data-theme="light"] .ln-mrow-day {
+    color: #30353c
 }
 html[data-theme="light"] .ln-mrow.on .ln-mrow-tick {
-    color: #181612
+    color: #141414
 }
 html[data-theme="light"] .ln-mrow-alt button.on {
-    background: rgba(150,112,27,0.1)
+    background: rgba(20,20,30,0.070)
 }
 html[data-theme="light"] .ln-order-total {
-    background: rgba(239,238,241,0.94)
+    background: rgba(251,251,251,0.94)
 }
 @media (min-width: 760px) {
     html[data-theme="light"] .ln-mrow-dots {
-        border-bottom: 2px dotted rgba(150,112,27,0.35)
+        border-bottom: 2px dotted rgba(255,255,255,0.12)
     }
 }
 html[data-theme="light"] .ln-menu-pick {
-    background: rgba(150,112,27,0.12)
+    background: rgba(255,255,255,0.12)
 }
 html[data-theme="light"] .ln-progress::before {
     background: rgba(219,219,219,0.18)
@@ -3445,3 +3454,10 @@ html[data-theme="light"] .shop .zsv-hero svg { color: rgba(255,255,255,.85) !imp
 html[data-theme="light"] .shop .co-form .field input, html[data-theme="light"] .shop .co-form .field select, html[data-theme="light"] .shop .co-form .field textarea { background: #FFFFFF !important; border: 1px solid #C7C7CC !important; color: #111114 !important; }
 html[data-theme="light"] .shop .co-form .field input:focus, html[data-theme="light"] .shop .co-form .field select:focus, html[data-theme="light"] .shop .co-form .field textarea:focus { border-color: #111114 !important; box-shadow: 0 0 0 3px rgba(17,17,20,.12) !important; outline: none !important; }
 html[data-theme="light"] .shop .co-preorder { background: #FFFFFF !important; border: 1px solid #E5E5EA !important; }
+
+/* Weekly lunch: words on the black buttons, step numbers and ticks stay white,
+   and the see-through outlines made for dark get a line you can see. */
+html[data-theme="light"] .ln, html[data-theme="light"] .ln-order { --ln-accent-ink: #FFFFFF; }
+html[data-theme="light"] .ln-btn.ghost, html[data-theme="light"] .ln-hero-facts li { border: 1px solid #D1D1D6; }
+html[data-theme="light"] .ln-mrow.on .ln-mrow-tick { color: #FFFFFF; }
+html[data-theme="light"] .ln-offer-ico { color: #FFFFFF; }

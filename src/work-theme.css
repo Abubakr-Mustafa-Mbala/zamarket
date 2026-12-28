@@ -154,8 +154,10 @@
 .shell .gc-ws-screen-head { background: linear-gradient(150deg, color-mix(in srgb, var(--t) 34%, #1c1c1c) 0%, #1c1c1c 80%) !important; }
 .shell .journal-editor-settings .journal-theme-night { background: #242424 !important; color: #ebebeb !important; }
 .shell .ln { --ln-accent: #636366 !important; --ln-accent-2: #a1a1a6 !important; }
-.shell .ln-hero-shade { background: linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.08) 35%, rgba(28,28,28,0.94) 100%) !important; }
-.shell .ln-offer h2 span { background: #ebebeb !important; }
+.shell .ln-hero-copy > p { color: #ebebeb !important; }
+.shell .ln-hero-facts li { color: #ebebeb !important; }
+.shell .ln-index-head p { color: #ebebeb !important; }
+.shell .ln-offer h2 span { color: #ebebeb !important; }
 .shell .ln-offer-head > p { color: #ebebeb !important; }
 .shell .ln-plan-card.is-main { border-color: #484848 !important; box-shadow: 0 0 0 1px rgba(0,0,0,.45) inset, 0 12px 30px rgba(0,0,0,.35) !important; }
 .shell .ln-plan-card.is-main .ln-radio { border-color: #484848 !important; }
@@ -166,10 +168,10 @@
 .shell .ln-review-quote { color: #ebebeb !important; }
 .shell .ln-review-more { color: #ebebeb !important; }
 .shell .ln-reviews-dots span.on { background: var(--ln-accent, #3a3a3a) !important; }
-.shell .ln-menu { background: #242424 !important; box-shadow: inset 0 0 0 4px rgba(0,0,0,.45), inset 0 0 0 5px rgba(242, 195, 91, .14) !important; }
+.shell .ln-order { --ln-gold: #636366 !important; }
+.shell .ln-package.on { background: rgba(255,255,255,0.08) !important; }
 .shell .ln-mrow.on { background: rgba(255,255,255,0.08) !important; }
-.shell .ln-mrow-photo { background: #242424 !important; }
-.shell .ln-order-total { background: rgba(36,36,36,0.94) !important; }
+.shell .ln-mrow-alt button.on { background: rgba(255,255,255,0.08) !important; }
 .shell .vx { --vx-bg: #1c1c1c !important; --vx-panel: #242424 !important; --vx-panel-2: #2c2c2c !important; --vx-line: #2c2c2c !important; --vx-muted: #8e8e93 !important; --vx-accent: #636366 !important; --vx-accent-ink: #242424 !important; }
 .shell .vx-card { --vx-bg: #1c1c1c !important; --vx-panel: #242424 !important; --vx-panel-2: #2c2c2c !important; --vx-line: #2c2c2c !important; --vx-muted: #8e8e93 !important; --vx-accent: #636366 !important; --vx-accent-ink: #242424 !important; }
 .shell .vx-card:hover { border-color: #3a3a3a !important; }
@@ -773,8 +775,8 @@ html[data-work="light"] .shell .journal-editor-settings .journal-theme-night { b
 html[data-work="light"] .shell .ln { --ln-bg: #ffffff !important; --ln-panel: #f2f2f3 !important; --ln-panel-2: #e7e7e8 !important; --ln-line: #dededf !important; --ln-text: #141414 !important; --ln-muted: #4d4d51 !important; --ln-accent: #141416 !important; --ln-accent-2: #141416 !important; --ln-accent-ink: #141414 !important; --ln-ok: #21b557 !important; --ln-warn: #9a7c1b !important; }
 html[data-work="light"] .shell .ln-btn.primary { box-shadow: 0 10px 30px rgba(20,20,30,0.122) !important; }
 html[data-work="light"] .shell .ln-btn.ghost { background: rgba(255,255,255,0.06) !important; border-color: rgba(255,255,255,0.22) !important; }
-html[data-work="light"] .shell .ln-hero-copy > p { color: #765423 !important; }
-html[data-work="light"] .shell .ln-hero-facts li { background: rgba(255,255,255,0.45) !important; border: 1px solid rgba(255,255,255,0.18) !important; color: #765423 !important; }
+html[data-work="light"] .shell .ln-hero-copy > p { color: #15171b !important; }
+html[data-work="light"] .shell .ln-hero-facts li { background: rgba(255,255,255,0.45) !important; border: 1px solid rgba(255,255,255,0.18) !important; color: #15171b !important; }
 html[data-work="light"] .shell .ln-hero-facts strong { color: #141414 !important; }
 html[data-work="light"] .shell .ln-trust li:first-child { border-color: #dbdbdc !important; }
 html[data-work="light"] .shell .ln-dish-photo { background: #fafafa !important; }
@@ -786,7 +788,7 @@ html[data-work="light"] .shell .ln-pick.on .ln-pick-main { background: rgba(255,
 html[data-work="light"] .shell .ln-aff { border-color: #dbdbdc !important; }
 html[data-work="light"] .shell .ln-sheet { background: rgba(255,255,255,0.72) !important; }
 html[data-work="light"] .shell .ln-done-tick { color: #171e1a !important; }
-html[data-work="light"] .shell .ln-index-head p { color: #765423 !important; }
+html[data-work="light"] .shell .ln-index-head p { color: #15171b !important; }
 html[data-work="light"] .shell .ln-index-photo { background: #f2f2f3 !important; }
 @media (max-width: 760px) { html[data-work="light"] .shell .ln-sticky { background: #f2f2f3 !important; box-shadow: 0 -10px 28px rgba(20,20,30,0.140) !important; } }
 html[data-work="light"] .shell .ln-dish-row img, html[data-work="light"] .shell .ln-dish-row .ph { background: #fafafa !important; }
@@ -811,7 +813,7 @@ html[data-work="light"] .shell .ln-offer-brand i { background: rgba(255,255,255,
 html[data-work="light"] .shell .ln-offer-vname { color: #141414 !important; }
 html[data-work="light"] .shell .ln-badge { color: #171512 !important; }
 html[data-work="light"] .shell .ln-offer h2 { text-shadow: 0 4px 24px rgba(20,20,30,0.158) !important; }
-html[data-work="light"] .shell .ln-offer h2 span { background: #141416 !important; }
+html[data-work="light"] .shell .ln-offer h2 span { color: #141416 !important; }
 html[data-work="light"] .shell .ln-offer-head > p { color: #121217 !important; text-shadow: 0 2px 12px rgba(20,20,30,0.175) !important; }
 html[data-work="light"] .shell .ln-offer-chips li { border: 1px solid rgba(255,255,255,0.18) !important; background: rgba(242,242,243,0.72) !important; }
 html[data-work="light"] .shell .ln-offer-chips svg { color: #141414 !important; }
@@ -827,7 +829,7 @@ html[data-work="light"] .shell .ln-best { background: #20b657 !important; color:
 html[data-work="light"] .shell .ln-offer-trust { background: #f2f2f3 !important; }
 html[data-work="light"] .shell .ln-offer-trust svg { color: #141414 !important; }
 @media (min-width: 760px) { html[data-work="light"] .shell .ln-offer-fade { background: linear-gradient(90deg, var(--ln-bg) 30%, rgba(255,255,255,0.65) 48%, rgba(255,255,255,0) 75%), linear-gradient(180deg, transparent 70%, var(--ln-bg)) !important; } }
-html[data-work="light"] .shell .ln-tag { background: rgba(20,20,30,0.110) !important; color: #151318 !important; }
+html[data-work="light"] .shell .ln-tag { background: rgba(20,20,30,0.110) !important; color: #15171b !important; }
 html[data-work="light"] .shell .ln-kdays button.on { background: rgba(255,255,255,0.07) !important; }
 html[data-work="light"] .shell .dc-warm { background: #f8f7f9 !important; }
 html[data-work="light"] .shell .dc-glow { background: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.35)) !important; }
@@ -846,17 +848,20 @@ html[data-work="light"] .shell .ln-review-shot::after { background: linear-gradi
 html[data-work="light"] .shell .ln-review-more { color: #141416 !important; }
 html[data-work="light"] .shell .ln-reviews-dots span { background: rgba(255,255,255,0.25) !important; }
 html[data-work="light"] .shell .ln-reviews-dots span.on { background: var(--ln-accent, #141416) !important; color: #ffffff !important; }
-html[data-work="light"] .shell .ln-order { --ln-gold: #96701b !important; --ln-gold-soft: rgba(150,112,27,0.28) !important; }
-html[data-work="light"] .shell .ln-package.on { background: rgba(150,112,27,0.08) !important; }
-html[data-work="light"] .shell .ln-menu { background: #f2f1f3 !important; box-shadow: inset 0 0 0 4px #f2f1f3, inset 0 0 0 5px rgba(150,112,27,0.14) !important; }
-html[data-work="light"] .shell .ln-mrow { border-bottom: 1px dashed rgba(150,112,27,0.18) !important; }
+html[data-work="light"] .shell .ln-order { --ln-gold: #141416 !important; --ln-gold-soft: rgba(20,20,20,0.12) !important; }
+html[data-work="light"] .shell .ln-plan-price .ln-best { color: #30353c !important; }
+html[data-work="light"] .shell .ln-package.on { background: rgba(20,20,30,0.050) !important; }
+html[data-work="light"] .shell .ln-menu { background: #f5f6f7 !important; box-shadow: inset 0 0 0 4px #f5f6f7, inset 0 0 0 5px rgba(255,255,255,0.12) !important; }
+html[data-work="light"] .shell .ln-menu-wkname { color: #30353c !important; }
+html[data-work="light"] .shell .ln-mrow { border-bottom: 1px dashed rgba(255,255,255,0.12) !important; }
 html[data-work="light"] .shell .ln-mrow.on { background: rgba(20,20,30,0.040) !important; }
-html[data-work="light"] .shell .ln-mrow-photo { border: 2px solid rgba(150,112,27,0.35) !important; background: #e4e2e6 !important; }
-html[data-work="light"] .shell .ln-mrow.on .ln-mrow-tick { color: #181612 !important; }
-html[data-work="light"] .shell .ln-mrow-alt button.on { background: rgba(150,112,27,0.1) !important; }
-html[data-work="light"] .shell .ln-order-total { background: rgba(239,238,241,0.94) !important; }
-@media (min-width: 760px) { html[data-work="light"] .shell .ln-mrow-dots { border-bottom: 2px dotted rgba(150,112,27,0.35) !important; } }
-html[data-work="light"] .shell .ln-menu-pick { background: rgba(150,112,27,0.12) !important; }
+html[data-work="light"] .shell .ln-mrow-photo { border: 2px solid rgba(255,255,255,0.12) !important; background: #eff0f1 !important; }
+html[data-work="light"] .shell .ln-mrow-day { color: #30353c !important; }
+html[data-work="light"] .shell .ln-mrow.on .ln-mrow-tick { color: #141414 !important; }
+html[data-work="light"] .shell .ln-mrow-alt button.on { background: rgba(20,20,30,0.070) !important; }
+html[data-work="light"] .shell .ln-order-total { background: rgba(251,251,251,0.94) !important; }
+@media (min-width: 760px) { html[data-work="light"] .shell .ln-mrow-dots { border-bottom: 2px dotted rgba(255,255,255,0.12) !important; } }
+html[data-work="light"] .shell .ln-menu-pick { background: rgba(255,255,255,0.12) !important; }
 html[data-work="light"] .shell .ln-progress::before { background: rgba(219,219,219,0.18) !important; }
 html[data-work="light"] .shell .ln-progress i { background: #31a570 !important; }
 html[data-work="light"] .shell .vx { --vx-bg: #f6f6f7 !important; --vx-panel: #efeff1 !important; --vx-panel-2: #e9e8ec !important; --vx-line: #dedde2 !important; --vx-text: #131217 !important; --vx-muted: #403c4c !important; --vx-accent: #141416 !important; --vx-accent-ink: #f2f2f4 !important; --vx-wa: #20b658 !important; --vx-wa-ink: #f5f6f5 !important; --vx-ok: #2ca067 !important; --vx-warn: #96631a !important; }
@@ -1498,3 +1503,7 @@ html[data-work="light"] .shell .chip, html[data-work="light"] .shell .pill, html
 html[data-work="light"] .shell h1, html[data-work="light"] .shell h2, html[data-work="light"] .shell h3 { color:#1C1C1E !important; }
 html[data-work="light"] .shell .gc-head-ico, html[data-work="light"] .shell .gc-head-ico svg { color:#FFFFFF !important; }
 html[data-work="light"] .shell .gc-page-head { background:#FFFFFF !important; border:1px solid #E5E5EA !important; }
+html[data-work="light"] .shell .ln { --ln-accent-ink:#FFFFFF !important; }
+html[data-work="light"] .shell .ln-btn.ghost { border:1px solid #D1D1D6 !important; }
+html[data-work="light"] .shell .ln-mrow.on .ln-mrow-tick { color:#FFFFFF !important; }
+html[data-work="light"] .shell .ln-offer-ico { color:#FFFFFF !important; }

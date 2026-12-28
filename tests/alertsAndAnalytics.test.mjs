@@ -190,7 +190,7 @@ test('lunch: edit dish opens under the dish, reviews apart, owner can edit, shar
   assert.match(read('src/components/LunchShop.jsx'), /Edit this offer/)
   // Posters never carry kitchen photos or customer messages.
   assert.doesNotMatch(read('src/lib/lunch.js'), /\.\.\.\(deal\.proof_images \|\| \[\]\)\]\.filter/)
-  assert.match(read('src/lib/lunchPoster.js'), /WEEKLY LUNCH OFFER/)
+  assert.match(read('src/lib/lunchPoster.js'), /Weekly lunch/)
   assert.match(read('supabase/run-in-supabase.sql'), /add column if not exists review_images text\[\]/)
 })
 
@@ -325,4 +325,13 @@ test('lunch video: offer card, booking steps on the booking page, requests on th
   assert.match(sql, /interval '1 hour'\) >= 3/)
   assert.match(read('src/components/OfferHighlights.jsx'), /<StoreRequestForm store=\{store\}/)
   assert.match(read('src/pages/public/Lunch.jsx'), /Need Saturday, Sunday or another day\?/)
+})
+
+test('the lunch offer uses only ZaMarket colours, and its buttons can be read in light mode', () => {
+  const poster = read('src/lib/lunchPoster.js')
+  assert.match(poster, /bg: '#0E1013'/)
+  assert.match(poster, /violet: '#7C5CFF'/)
+  assert.ok(!/createLinearGradient|createRadialGradient|FFD166|2f1763|B98CFF/i.test(poster), 'no purple gradient, glow or gold')
+  assert.ok(!/f2c35b|242, 195, 91|180f2b|a674ff/i.test(read('src/lunch.css')), 'no gold or old purple on the lunch page')
+  assert.match(read('src/light-theme.css'), /--ln-accent-ink: #FFFFFF/)
 })

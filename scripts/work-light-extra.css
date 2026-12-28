@@ -22,3 +22,7 @@ html[data-work="light"] .shell .chip, html[data-work="light"] .shell .pill, html
 html[data-work="light"] .shell h1, html[data-work="light"] .shell h2, html[data-work="light"] .shell h3 { color:#1C1C1E !important; }
 html[data-work="light"] .shell .gc-head-ico, html[data-work="light"] .shell .gc-head-ico svg { color:#FFFFFF !important; }
 html[data-work="light"] .shell .gc-page-head { background:#FFFFFF !important; border:1px solid #E5E5EA !important; }
+html[data-work="light"] .shell .ln { --ln-accent-ink:#FFFFFF !important; }
+html[data-work="light"] .shell .ln-btn.ghost { border:1px solid #D1D1D6 !important; }
+html[data-work="light"] .shell .ln-mrow.on .ln-mrow-tick { color:#FFFFFF !important; }
+html[data-work="light"] .shell .ln-offer-ico { color:#FFFFFF !important; }
