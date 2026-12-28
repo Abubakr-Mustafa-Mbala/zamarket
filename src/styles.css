@@ -3278,6 +3278,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .sm i.w-affiliate { background: #B7791F; }
 .sm i.w-manager { background: #2F855A; }
 .sm i.w-fund { background: #2B6CB0; }
+.sm i.w-friend { background: #7B8794; }
 .sm i.w-cost { background: #9B2C2C; }
 .sm i.w-zamarket { background: var(--brass); }
 .sm ul { list-style: none; margin: 0; padding: 0; }
@@ -3305,3 +3306,18 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .sm-sale > summary small { display: block; color: var(--muted); font-size: 0.82rem; }
 .sm-sale > summary div:last-child { text-align: right; flex: 0 0 auto; }
 .sm-sale[open] { padding-bottom: 14px; }
+
+/* ---------- Pay these people ---------- */
+.pp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 10px; }
+.pp-top b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.pp-row { display: flex; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.pp-row > div:first-child { min-width: 0; }
+.pp-row > div:first-child b { font-weight: 600; overflow-wrap: anywhere; }
+.pp-row small { color: var(--muted); margin-left: 8px; }
+.pp-row span { display: block; color: var(--muted); font-size: 0.86rem; margin-top: 2px; }
+.pp-do { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: 0 0 auto; }
+.pp-do b, .pp-line b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pp-later { border-top: 1px solid var(--line); padding-top: 12px; }
+.pp-later summary { cursor: pointer; font-weight: 600; }
+.pp-line { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; font-size: 0.88rem; }
+.pp-line span { color: var(--muted); }

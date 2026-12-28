@@ -1,0 +1,24 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
+const sql = read('supabase/migrations/20261228b_are_we_making_money_REVIEW.sql')
+
+test('the answer is for the founder only and takes off every cost', () => {
+  assert.match(sql, /if not is_founder\(\) then raise exception/)
+  for (const t of ['manager_salary_for', 'manager_payments', 'marketing_spend', 'expenses']) assert.ok(sql.includes(t), t)
+  assert.match(sql, /round\(kept - spent, 2\)/)
+})
+test('home starts with the money, then who to pay', () => {
+  const s = read('src/pages/admin/OfficeToday.jsx')
+  const at = ['Are we making money?', 'Pay these people', 'Waiting for you', 'Latest sales', '<h3>Visitors', 'How every payment is worked out', 'More numbers</b>'].map((x) => s.indexOf(x))
+  assert.ok(at.every((x) => x > 0)); assert.deepEqual(at, [...at].sort((a, b) => a - b))
+})
+test('every rule that can create a payment is written down, with the live number', async () => {
+  const s = read('src/lib/moneyRules.js')
+  for (const k of ['first_sale_bonus', 'affiliate_repeat_bonus', 'vendor_referral_pct', 'referral_reward', 'manager_direct_goods_pct', 'manager_affiliate_share_pct', 'manager_car_direct_pct', 'delivery_fund_pct', 'lunch_affiliate_pct']) assert.ok(s.includes(k), k)
+})
+test('affiliates and sellers see their bonuses without asking', () => {
+  assert.match(read('src/pages/reseller/Reseller.jsx'), /<BonusList rows=\{bonuses\} \/>/)
+  assert.match(read('src/pages/vendor/Vendor.jsx'), /<BonusList rows=\{bonuses\} \/>/)
+})

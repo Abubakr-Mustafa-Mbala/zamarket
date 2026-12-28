@@ -13,6 +13,7 @@ import { commissionLabel } from '../../lib/economics'
 import { Badge, Table, Loading, CopyLine, Empty, Field, Input } from '../../components/ui'
 import PayoutRequest from '../../components/PayoutRequest'
 import PromoKit from '../../components/PromoKit'
+import BonusList, { AffiliateBonusRules } from '../../components/BonusList'
 import AffiliatePlan from '../../components/AffiliatePlan'
 import Statement from '../../components/Statement'
 import { ManualSale } from '../admin/Orders'
@@ -227,6 +228,7 @@ export function ResellerCommissions() {
         <button className="btn" onClick={() => setStatement(!statement)}>{statement ? 'Back to the list' : 'Statement for a period'}</button>
       </div>
       {statement && <AffiliateStatement who={r} rows={data} bonuses={bonuses || []} />}
+      <BonusList rows={bonuses} />
       <Table rows={data} empty="No commissions yet" cols={[
         { key: 'order', label: 'Order', render: (c) => `#${c.order?.order_number}` },
         { key: 'created_at', label: 'Date', render: (c) => date(c.created_at) },
@@ -234,6 +236,7 @@ export function ResellerCommissions() {
         { key: 'amount', label: 'Amount', num: true, render: (c) => money(c.amount) },
         { key: 'notes', label: 'Note', render: (c) => <span className="tiny muted">{['rejected', 'reversed'].includes(c.status) ? c.notes : c.status === 'paid' ? `Paid ${date(c.paid_at)}` : ''}</span> },
       ]} />
+      <AffiliateBonusRules />
       <p className="tiny muted">Commissions are reversed if an order is cancelled, refunded, returned or flagged as a self-purchase.</p>
     </div>
   )

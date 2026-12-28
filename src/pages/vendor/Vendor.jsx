@@ -1,3 +1,4 @@
+import BonusList from '../../components/BonusList'
 import { PRODUCT_WORD } from '../../lib/statuses'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Statements from '../../components/Statements'
@@ -354,6 +355,7 @@ export function VendorOrders() {
 export function VendorPayouts() {
   const v = useVendor()
   const [statement, setStatement] = useState(false)
+  const { data: bonuses } = useData(() => v ? q(supabase.from('bonus_credits').select('*,order:orders(order_number)').eq('vendor_id', v.id).order('created_at', { ascending: false })) : Promise.resolve([]), [v?.id])
   const { data, loading } = useData(() => v ? q(supabase.from('settlements').select('*').eq('vendor_id', v.id).order('created_at', { ascending: false })) : Promise.resolve([]), [v?.id])
   if (!v) return <Empty title="No vendor profile" />
   if (loading) return <Loading />
@@ -366,6 +368,7 @@ export function VendorPayouts() {
         <button className="btn" onClick={() => setStatement(!statement)}>{statement ? 'Back to the list' : 'Statement for a period'}</button>
       </div>
       {statement && <VendorStatement vendor={v} rows={data} />}
+      <BonusList rows={bonuses} />
       <Table rows={data} empty="No payouts yet" cols={[
         { key: 'order', label: 'Order', render: (s) => `#${s.order_number ?? '—'}` },
         { key: 'gross', label: 'Sale', num: true, render: (s) => money(s.gross) },

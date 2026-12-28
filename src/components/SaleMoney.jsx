@@ -5,7 +5,7 @@ import PayBox from '../pages/admin/PayBox'
 
 // Who gets what from one sale. Every kwacha the customer paid is on exactly
 // one line, so the lines always add up to what was paid.
-const WHO = { seller: 'Seller', affiliate: 'Affiliate', manager: 'Manager', fund: 'Pays for fuel and trips', zamarket: 'Our profit on this sale', cost: 'Cost of goods' }
+const WHO = { seller: 'Seller', affiliate: 'Affiliate', manager: 'Manager', fund: 'Pays for fuel and trips', zamarket: 'Our profit on this sale', cost: 'Cost of goods', friend: 'Customer who brought a friend' }
 const BONUS = { first_sale: 'First-sale bonus', repeat_customer: 'Repeat customer bonus', vendor_referral: 'Referral bonus' }
 const day = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 const hour = (d) => new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -43,6 +43,7 @@ export default function SaleMoney({ sale, onChange, title }) {
                 {word && <small className={tone}>{word}</small>}
                 {p.state === 'ready' && p.who !== 'manager' && (p.ids?.length || p.bonus_ids?.length) ? <button type="button" className="btn sm primary" onClick={() => ask(p)}>Pay</button> : null}
                 {p.state === 'ready' && p.who === 'manager' && <Link className="btn sm primary" to="/admin/finance?tab=manager">Pay</Link>}
+                {p.state === 'ready' && p.who === 'friend' && <Link className="btn sm primary" to="/admin/marketing/referrals">Pay</Link>}
               </div>
             </li>
           )

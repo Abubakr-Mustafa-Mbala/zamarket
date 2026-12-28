@@ -15,6 +15,6 @@ test("the manager's share counts the seller's money for every item, not only one
 })
 test('a bonus can be paid from the sale and from Who we owe, and a recorded sale opens its order', () => {
   assert.match(read('src/pages/admin/PayBox.jsx'), /p_bonus_ids: ask\.bonusIds/)
-  assert.match(read('src/pages/admin/Finance.jsx'), /from\('bonus_credits'\)/)
+  assert.match(read('src/components/PeopleToPay.jsx'), /from\('bonus_credits'\)/)
   assert.match(read('src/pages/admin/Orders.jsx'), /onDone\(made\?\.order_id\)/)
 })

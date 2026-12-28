@@ -1474,6 +1474,7 @@ html[data-work="light"] .shell .sm i.w-seller { background: #d8dade !important; 
 html[data-work="light"] .shell .sm i.w-affiliate { background: #b67920 !important; }
 html[data-work="light"] .shell .sm i.w-manager { background: #389e6b !important; }
 html[data-work="light"] .shell .sm i.w-fund { background: #2a6aac !important; }
+html[data-work="light"] .shell .sm i.w-friend { background: #67727f !important; }
 html[data-work="light"] .shell .sm i.w-cost { background: #a72f2f !important; }
 /* Light work areas, by hand: a soft tinted grey page, white boxes with a
    light grey border, dark text, black main buttons. */

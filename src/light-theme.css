@@ -1315,6 +1315,9 @@ html[data-theme="light"] .sm i.w-manager {
 html[data-theme="light"] .sm i.w-fund {
     background: #2a6aac
 }
+html[data-theme="light"] .sm i.w-friend {
+    background: #67727f
+}
 html[data-theme="light"] .sm i.w-cost {
     background: #a72f2f
 }
