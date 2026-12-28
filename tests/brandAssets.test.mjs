@@ -138,8 +138,7 @@ test('the mark reaches every poster, share card and both receipts', () => {
     ['src/lib/shareCard.js', 'brandLockup(ctx'],
     ['src/lib/promoArt.js', 'brandMark(ctx'],
     ['src/lib/premiumStudio.js', 'brandMark(ctx'],
-    ['src/lib/thermal.js', 'brandMark(ctx'],
-    ['src/pages/admin/Receipt.jsx', '<BrandMark'],
+    ['src/components/EReceipt.jsx', '<BrandMark'],
   ]) {
     assert.ok(read(file).includes(needle), `${file} does not draw the mark`)
   }
@@ -151,22 +150,6 @@ test('the lockup carries zamarket.shop under the name', () => {
   const kit = read('src/lib/posterKit.js')
   assert.match(kit, /domain = 'zamarket\.shop'/)
   assert.match(kit, /ctx\.fillText\(domain/)
-})
-
-test('the mark is dark where it prints on white paper', () => {
-  // Cream on white is all but invisible, and a receipt prints on white.
-  assert.match(read('src/pages/admin/Receipt.jsx'), /<BrandMark[^>]*ink="#1A1420"/)
-  assert.match(read('src/components/BrandMark.jsx'), /fill=\{ink \|\| '#FAF9F6'\}/)
-  // The thermal head has no colour at all, so it gets pure black.
-  assert.match(read('src/lib/thermal.js'), /brandMark\(ctx,[\s\S]{0,120}?'#000000'\)/)
-})
-
-test('the thermal logo is packed the way ESC/POS expects', () => {
-  const t = read('src/lib/thermal.js')
-  assert.match(t, /GS, 0x76, 0x30, 0x00/)        // GS v 0, raster bit image
-  assert.match(t, /Math\.floor\(dots \/ 8\) \* 8/) // width must be byte-aligned
-  assert.match(t, /0x80 >> \(x & 7\)/)            // MSB is the leftmost dot
-  assert.match(t, /lum < 128/)                    // one-bit threshold
 })
 
 test('the maskable icon survives an Android launcher mask', () => {

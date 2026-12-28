@@ -1,0 +1,30 @@
+/* The receipt always looks the same, whatever theme the site is in, so it is
+   kept out of the files the light and work themes are made from. */
+.erc { overflow: hidden; border-radius: 18px; background: #FAF9F6 !important; color: #0E1013 !important; font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; box-shadow: 0 12px 34px rgba(14, 16, 19, .22); }
+.erc header, .erc footer { background: #0E1013 !important; color: #FAF9F6 !important; padding: 24px 26px; }
+.erc header *, .erc footer * { color: inherit; }
+.erc header small, .erc .erc-meta, .erc .erc-brand span, .erc footer span, .erc footer small { color: #AEB5BF !important; }
+.erc-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; }
+.erc-brand b { font-size: 1.2rem; font-weight: 800; flex: 1; }
+.erc-sum { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.erc-sum strong { font-size: clamp(2.2rem, 12vw, 3.6rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.erc .erc-sum i { font-style: normal; font-weight: 800; font-size: 1.4rem; color: #7C5CFF !important; border: 3px solid #7C5CFF; border-radius: 7px; padding: 4px 14px; transform: rotate(-6deg); }
+.erc-meta { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 0.86rem; }
+.erc section { padding: 24px 26px; }
+.erc section * { color: #0E1013 !important; }
+.erc h3 { font: inherit; font-weight: 800; margin: 0; }
+.erc-item { padding: 14px 0; border-bottom: 1px solid #DEDCD6; }
+.erc-item > div { display: flex; justify-content: space-between; gap: 16px; }
+.erc-item b { font-weight: 800; overflow-wrap: anywhere; }
+.erc-item > div b:last-child, .erc-row span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.erc-item small { display: block; margin-top: 2px; }
+.erc .erc-item small, .erc .erc-row:not(.total) span:first-child, .erc dt, .erc .erc-real p { color: #626872 !important; }
+.erc-row { display: flex; justify-content: space-between; gap: 16px; padding-top: 10px; font-size: 0.92rem; }
+.erc-row.total { border-top: 2px solid #0E1013; margin-top: 12px; font-size: 1.2rem; font-weight: 800; }
+.erc dl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin: 20px 0; padding: 18px; border: 1px solid #DEDCD6; border-radius: 12px; background: #FFFFFF !important; }
+.erc dt { font-size: 0.78rem; }
+.erc dd { margin: 0; font-weight: 800; font-size: 0.92rem; overflow-wrap: anywhere; }
+.erc .erc-go { display: block; text-align: center; padding: 15px; border-radius: 12px; background: #7C5CFF !important; color: #FFFFFF !important; font-weight: 800; text-decoration: none; }
+.erc-real { display: flex; gap: 16px; align-items: center; margin-top: 22px; }
+.erc-real p { margin: 2px 0 0; font-size: 0.84rem; }
+.erc footer { display: flex; flex-direction: column; gap: 3px; font-size: 0.88rem; }

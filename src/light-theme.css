@@ -96,11 +96,10 @@ html[data-theme="light"] .cart-bar a {
 html[data-theme="light"] .toast {
     color: #141414
 }
-html[data-theme="light"] .r-rule {
-    border-top: 1px dashed #ffffff
-}
-html[data-theme="light"] .r-line {
-    border-bottom: 1px solid #ffffff
+@media print {
+    html[data-theme="light"] body {
+        background: #ffffff !important
+    }
 }
 html[data-theme="light"] .toggle2 button.on {
     color: #141414

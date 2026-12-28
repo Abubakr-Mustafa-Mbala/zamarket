@@ -5,7 +5,7 @@
 //
 // Plain A4, white paper, ZaMarket's violet, and a QR code that opens the real
 // record on zamarket.shop so anyone can check a document is genuine.
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import { PDFDocument, PDFName, PDFString, StandardFonts, degrees, rgb } from 'pdf-lib'
 import QRCode from 'qrcode'
 import { COMPANY, LEGAL_LINE_PDF } from './company.js'
 
@@ -182,25 +182,68 @@ const method = (m) => METHOD[m] || String(m || 'Mobile money').replace(/_/g, ' '
 // r: { number, order_number, issued_at, method, reference, verify_code,
 //      buyer: { name, phone, email, address }, items: [{ name, seller, qty, price, amount, note }],
 //      subtotal, discount, delivery_fee, total }
+// Receipts are never printed, so this one is made for a phone: one narrow page
+// as long as it needs to be, in ZaMarket's own font and colours, with a button
+// that opens the order. (Agreements and statements stay A4.)
 export async function receiptPdf(r) {
-  const ctx = await start('Receipt', ['No. ' + r.number + '  -  Order ' + r.order_number, 'Paid ' + stamp(r.issued_at)])
-  boxes(ctx, [
-    { label: 'Billed to', lines: [{ t: r.buyer?.name || '', bold: true }, { t: [r.buyer?.phone, r.buyer?.email].filter(Boolean).join('  -  ') }, { t: r.buyer?.address || '' }] },
-    { label: 'Payment', lines: [{ t: method(r.method) }, ...(r.reference ? [{ t: 'Reference ' + r.reference }] : [])], stamp: 'PAID' },
-  ])
-  table(ctx, [
-    { key: 'name', label: 'Item', w: 0.44, bold: true }, { key: 'seller', label: 'Sold by', w: 0.2 },
-    { key: 'qty', label: 'Qty', w: 0.08, right: true }, { key: 'price', label: 'Price', w: 0.14, right: true }, { key: 'amount', label: 'Amount', w: 0.14, right: true },
-  ], (r.items || []).map((i) => ({ name: i.name, seller: i.seller || 'ZaMarket', qty: String(i.qty), price: kwacha(i.price), amount: kwacha(i.amount), note: i.note })))
-  const rows = [['Subtotal', kwacha(r.subtotal)]]
-  if (Number(r.discount) > 0) rows.push(['Discount', '-' + kwacha(r.discount)])
-  rows.push(['Delivery', Number(r.delivery_fee) > 0 ? kwacha(r.delivery_fee) : 'Included'])
-  rows.push(['Total paid', kwacha(r.total), true])
-  totals(ctx, rows)
-  boxes(ctx, [{ label: 'Good to know', lines: [{ t: 'Keep this receipt for returns and questions.' + ((r.items || []).some((i) => i.note) ? ' Your written agreements for the items you ordered ahead or asked us to buy for you come with it.' : ''), size: 9 }, { t: 'If anything is wrong, WhatsApp 096 189 0260 with the order number.', size: 9 }] }])
-  signature(ctx, 'Issued by')
-  await footer(ctx, SITE + '/order/' + r.order_number + (r.verify_code ? '?v=' + r.verify_code : ''), 'This receipt was issued and signed electronically by ZaMarket.')
-  return ctx.doc.save()
+  const [{ default: fontkit }, art] = await Promise.all([import('@pdf-lib/fontkit'), import('./receiptArt.js')])
+  const doc = await PDFDocument.create(); doc.registerFontkit(fontkit)
+  doc.setTitle('ZaMarket receipt ' + r.number); doc.setAuthor(COMPANY.legalName); doc.setCreator('zamarket.shop')
+  const b = await doc.embedFont(b64bytes(art.BODY)), h = await doc.embedFont(b64bytes(art.BOLD))
+  const mark = await doc.embedPng(b64bytes(art.MARK)), sign = await doc.embedPng(b64bytes(SIGNATURE))
+  const url = SITE + '/order/' + r.order_number + (r.verify_code ? '?v=' + r.verify_code : '')
+  const qr = await doc.embedPng(b64bytes((await QRCode.toDataURL(url, { margin: 0, width: 300, color: { dark: '#0E1013', light: '#FFFFFF' } })).split(',')[1]))
+  const c = (x) => rgb(parseInt(x.slice(1, 3), 16) / 255, parseInt(x.slice(3, 5), 16) / 255, parseInt(x.slice(5, 7), 16) / 255)
+  const ink = c('#0E1013'), paper = c('#FAF9F6'), white = c('#FFFFFF'), violet = c('#7C5CFF'), grey = c('#626872'), line = c('#DEDCD6'), soft = c('#AEB5BF')
+  const WW = 430, L = 30, R = WW - L, ops = []; let y = 0
+  const plain = (s) => String(s ?? '').replace(/[^\x20-\x7E\u00A0-\u017F\u2013\u2014\u2018\u2019\u201C\u201D\u2026\u2022]/g, '')
+  const put = (s, x, at, size, font, color, right) => { const t = plain(s); ops.push((p, H) => p.drawText(t, { x: right ? x - font.widthOfTextAtSize(t, size) : x, y: H - at, size, font, color })) }
+  const rect = (x, at, w, ht, o) => ops.push((p, H) => p.drawRectangle({ x, y: H - at - ht, width: w, height: ht, ...o }))
+  const lines = (s, font, size, w) => { const out = []; let l = ''; for (const k of plain(s).split(/\s+/).filter(Boolean)) { const t = l ? l + ' ' + k : k; if (l && font.widthOfTextAtSize(t, size) > w) { out.push(l); l = k } else l = t } if (l) out.push(l); return out }
+  const sum = kwacha(r.total).replace(/\.00$/, '')
+
+  const round = (x, at, w, ht, r, o) => ops.push((p, H) => p.drawSvgPath(`M${r},0 H${w - r} Q${w},0 ${w},${r} V${ht - r} Q${w},${ht} ${w - r},${ht} H${r} Q0,${ht} 0,${ht - r} V${r} Q0,0 ${r},0 Z`, { x, y: H - at, ...o }))
+
+  // the top: who, how much, paid
+  rect(0, 0, WW, 232, { color: ink })
+  ops.push((p, H) => p.drawImage(mark, { x: L, y: H - 28 - 30 * mark.height / mark.width * 1.9, width: 57, height: 57 * mark.height / mark.width }))
+  put('ZaMarket', L + 68, 52, 19, h, paper); put('Receipt', R, 51, 14, b, soft, true)
+  let big = 58; while (h.widthOfTextAtSize(sum, big) > 250) big -= 2
+  put('Total paid', L, 112, 14, b, soft); put(sum, L - 2, 170, big, h, paper)
+  ops.push((p, H) => { const t = 'PAID', s = 23, w = h.widthOfTextAtSize(t, s) + 30, a = 6 * Math.PI / 180, x = R - w - 4, yy = H - 172; p.drawRectangle({ x, y: yy, width: w, height: 42, borderColor: violet, borderWidth: 3, rotate: degrees(6) }); p.drawText(t, { x: x + 15 * Math.cos(a) - 13 * Math.sin(a), y: yy + 13 * Math.cos(a) + 15 * Math.sin(a), size: s, font: h, color: violet, rotate: degrees(6) }) })
+  put(stamp(r.issued_at), L, 206, 13, b, soft); put('No. ' + r.number, R, 206, 13, b, soft, true)
+  y = 232
+
+  // what was bought
+  y += 34; put((r.items || []).length === 1 ? 'What you bought' : 'What you bought (' + (r.items || []).length + ')', L, y, 14, h, ink); y += 12
+  for (const [n, i] of (r.items || []).entries()) {
+    const name = lines(i.name, h, 14, 250); y += n ? 24 : 18
+    name.forEach((t, k) => put(t, L, y + k * 18, 14, h, ink)); put(kwacha(i.amount), R, y, 14, h, ink, true); y += name.length * 18
+    const more = [(Number(i.qty) > 1 ? i.qty + ' x ' + kwacha(i.price) + ', ' : '') + (Number(i.qty) > 1 ? 'sold by ' : 'Sold by ') + (i.seller || 'ZaMarket'), i.note].filter(Boolean)
+    more.flatMap((t) => lines(t, b, 11.5, 320)).forEach((t) => { put(t, L, y - 1, 11.5, b, grey); y += 15 })
+    rect(L, y, R - L, 1, { color: line })
+  }
+  const row = (a, v) => { y += 21; put(a, L, y, 13, b, grey); put(v, R, y, 13, b, ink, true) }
+  y += 6; row('Items', kwacha(r.subtotal)); if (Number(r.discount) > 0) row('Discount', '-' + kwacha(r.discount)); row('Delivery', Number(r.delivery_fee) > 0 ? kwacha(r.delivery_fee) : 'Included')
+  y += 15; rect(L, y, R - L, 2, { color: ink }); y += 27; put('Total', L, y, 18, h, ink); put(kwacha(r.total), R, y, 18, h, ink, true)
+
+  // who paid, and how
+  y += 26; const left = [['For', r.buyer?.name], ['Phone', r.buyer?.phone], ['Deliver to', r.buyer?.address]].filter((x) => x[1]), right = [['Paid by', method(r.method)], ['Reference', r.reference], ['Order', '#' + r.order_number]].filter((x) => x[1])
+  const col = (list, x) => { let k = 24; const out = []; for (const [a, v] of list) { out.push([a, x, k, 11, b, grey]); k += 16; for (const t of lines(v, h, 13, 152).slice(0, 3)) { out.push([t, x, k, 13, h, ink]); k += 16 } k += 8 } return [out, k] }
+  const [A, ha] = col(left, L + 16), [B, hb] = col(right, L + 201), bh = Math.max(ha, hb) + 2
+  round(L, y, R - L, bh, 10, { color: white, borderColor: line, borderWidth: 1 }); for (const q of [...A, ...B]) put(q[0], q[1], y + q[2], q[3], q[4], q[5]); y += bh
+
+  // the button, and the proof
+  y += 20; const by = y; round(L, y, R - L, 48, 10, { color: violet }); { const t = 'See your order', w = h.widthOfTextAtSize(t, 16); put(t, (WW - w) / 2, y + 30, 16, h, white) } y += 48
+  y += 24; ops.push((p, H) => p.drawImage(qr, { x: L, y: H - y0 - 84, width: 84, height: 84 })); const y0 = y
+  put('Is this receipt real?', L + 102, y + 14, 13, h, ink); lines('Scan this code or tap the button. It opens the order on zamarket.shop, not a copy.', b, 11.5, 262).forEach((t, k) => put(t, L + 102, y + 31 + k * 15, 11.5, b, grey))
+  const sw = 84, sh = sw * sign.height / sign.width; ops.push((p, H) => p.drawImage(sign, { x: R - sw - 4, y: H - y0 - 106, width: sw, height: sh })); put(SIGNER.name + ', ' + SIGNER.role.replace(', ZaMarket', ''), R, y + 119, 10.5, b, grey, true)
+  y += 142; rect(0, y, WW, 78, { color: ink }); put('Something not right? WhatsApp 096 189 0260', L, y + 30, 12, h, paper); put('hello@zamarket.shop', L, y + 47, 11, b, soft); put(LEGAL_LINE_PDF.replace('  -  ', ', '), L, y + 63, 9.5, b, soft); y += 78
+
+  const p = doc.addPage([WW, y]); p.drawRectangle({ x: 0, y: 0, width: WW, height: y, color: paper }); ops.forEach((f) => f(p, y))
+  const tap = (x, at, w, ht, uri) => doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [x, y - at - ht, x + w, y - at], Border: [0, 0, 0], A: { Type: 'Action', S: 'URI', URI: PDFString.of(uri) } }))
+  p.node.set(PDFName.of('Annots'), doc.context.obj([tap(L, by, R - L, 48, url), tap(L, y0, 84, 84, url), tap(0, y - 78, WW, 38, 'https://wa.me/260961890260?text=' + encodeURIComponent('Hi, about my order #' + r.order_number))]))
+  return doc.save()
 }
 
 // --- agreement -------------------------------------------------------------

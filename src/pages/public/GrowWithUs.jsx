@@ -30,7 +30,7 @@ const review = [
 const faq = [
   ['Do I pay anything to join?', 'No. There is no joining fee and no monthly fee. ZaMarket earns only from sales that actually happen.'],
   ['How much do I receive when something sells?', 'Exactly the amount you set for that item. You see it when you add the product, and it is never reduced.'],
-  ['When am I paid?', 'When we collect the order from you, as agreed with you when you join.'],
+  ['When am I paid?', 'Once the customer has the item. You receive the full amount you set, with a statement showing what it is for.'],
   ['Who delivers?', 'ZaMarket collects the order from you and delivers it to the customer in Lusaka. You prepare it; we do the rest.'],
   ['Can anyone join?', 'No. Every seller is reviewed first, so customers can trust everyone on ZaMarket. We look at where you work from, your products and whether you can prepare orders on time. Car sellers join by invitation only.'],
   ['What if my products do not sell?', 'You have lost nothing: there was no fee. Your Monday report shows where people stop (seeing, asking or ordering), and we change the photos, the description or the way we promote it.'],
@@ -39,7 +39,7 @@ const faq = [
 
 export default function GrowWithUs() {
   useSeo({
-    title: 'Sell on ZaMarket | We bring you customers, no monthly fee',
+    title: 'Sell on ZaMarket in Lusaka | Free to join, no monthly fee',
     description: 'Sell on ZaMarket in Lusaka. We make videos of your products, share them, contact customers and deliver. No joining fee, no monthly fee: you receive the full amount you set. Every seller is reviewed.',
     canonical: '/grow',
   })
@@ -48,10 +48,10 @@ export default function GrowWithUs() {
       <div className="affiliate-glow" aria-hidden="true" />
       <div className="affiliate-hero-inner">
         <p className="affiliate-eyebrow">For businesses in Lusaka</p>
-        <h1>We bring you customers. <em>We only earn when you sell.</em></h1>
-        <p className="affiliate-intro">Marketing agencies charge every month, whether you sell or not. ZaMarket works the other way: we make the videos, share your products, contact customers and deliver, and you pay no joining fee and no monthly fee. You set the amount you receive for each item, and you get it in full every time it sells.</p>
+        <h1>You set your price. <em>You get all of it.</em></h1>
+        <p className="affiliate-intro">There is no joining fee and no monthly fee. We only earn when you sell, and never from the amount you asked for. We make videos of your products, share them, collect each order from you and deliver it in Lusaka.</p>
         <div className="affiliate-actions"><Link to="/apply/vendor" className="affiliate-button affiliate-button-primary">Apply to sell <span aria-hidden="true">↗</span></Link><a href="#what-we-do" className="affiliate-button affiliate-button-outline">What we do for you</a></div>
-        <p className="affiliate-disclosure">Every seller is reviewed before joining. Sales depend on your products and on real customers; nobody can promise a number, but you will see every number, every week.</p>
+        <p className="affiliate-disclosure">We are new, and we cannot promise you sales. Every seller is reviewed before joining.</p>
         <div className="affiliate-metrics" aria-label="The offer"><div><strong>K0</strong><span>to join</span></div><div><strong>K0</strong><span>a month</span></div><div><strong>100%</strong><span>of your price to you</span></div><div><strong>Mon</strong><span>your real numbers</span></div></div>
       </div>
     </section>
@@ -86,6 +86,6 @@ export default function GrowWithUs() {
     </section>
 
     <section className="affiliate-section affiliate-faq"><div className="affiliate-heading"><span>GOOD TO KNOW</span><h2>Questions sellers ask us</h2></div><div>{faq.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div></section>
-    <section className="affiliate-final"><h2>Let us bring you customers.</h2><p>No joining fee, no monthly fee, and every number shown to you. Apply, and we will be in touch to review your business.</p><Link to="/apply/vendor" className="affiliate-button affiliate-button-primary">Apply to sell <span aria-hidden="true">↗</span></Link></section>
+    <section className="affiliate-final"><h2>Do you sell good things in Lusaka?</h2><p>No joining fee, no monthly fee, and every number shown to you. Apply, and we will be in touch to review your business.</p><Link to="/apply/vendor" className="affiliate-button affiliate-button-primary">Apply to sell <span aria-hidden="true">↗</span></Link></section>
   </div>
 }

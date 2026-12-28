@@ -146,7 +146,7 @@ export function OrderDetail() {
           {o.needed_by && <p className="strong copper">Needed by {niceDate(o.needed_by)}</p>}
         </div>
         <div className="btn-row">
-          <Link to={`/admin/orders/${id}/receipt`} className="btn">Print receipt</Link>
+          <Link to={`/admin/orders/${id}/receipt`} className="btn">Receipt</Link>
           <Link to="/admin/orders" className="btn ghost">All orders</Link>
         </div>
       </div>
@@ -310,7 +310,7 @@ function NextStep({ o, next, advanced, onMove, onPay, onReview, reason, setReaso
             )}
             <div className="btn-row">
               <button className="btn buy" onClick={onReview}>Ask for a review</button>
-              <a className="btn" href={`/admin/orders/${o.id}/receipt`}>Print receipt</a>
+              <a className="btn" href={`/admin/orders/${o.id}/receipt`}>Receipt</a>
             </div>
           </div>
         ) : action ? (

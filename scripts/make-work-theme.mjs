@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flipValue, fixContrast, ON_PHOTO } from './make-light-theme.mjs'
 
-const SKIP = /light-theme\.css$|dark-shop\.css$|work-theme\.css$|shop-dark-auto\.css$/
+const SKIP = /receipt\.css$|light-theme\.css$|dark-shop\.css$|work-theme\.css$|shop-dark-auto\.css$/
 export function sources(dir = 'src') {
   const out = []
   for (const f of readdirSync(dir).sort()) {
