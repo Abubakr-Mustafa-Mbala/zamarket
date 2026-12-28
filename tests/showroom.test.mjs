@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { ICONS, iconFor } from '../src/lib/carIcons.js'
-import { blobs, groundLine, isRoom, letterRow, plateSized, platesIn, roomCut, roomFacts, roomScenes, wantsRing } from '../src/lib/showroom.js'
+import { blobs, groundLine, isRoom, letterRow, plateSized, platesIn, roomCut, roomFacts, roomScenes, wantsRing, belongs, lookFit } from '../src/lib/showroom.js'
 
 let n = 0; const id = () => `s${n += 1}`
 const v = { seats: '7 seats', drive: '4x4', transmission: 'Automatic', engine: '2.0L Petrol', fuel: 'Petrol', mileage_km: '109800', papers: 'Zambian registered', location: 'Lusaka' }
@@ -16,7 +16,7 @@ test('the walk goes front, side, inside, back, with only what the listing says',
   assert.equal(s[0].line, '2017 Land Rover.\n109,800 km.'); assert.equal(s[0].say, 'This is the 2017 Land Rover, with 109,800 kilometres on the clock.')
   assert.deepEqual(s[1].rows, [['Mileage', '109,800 km'], ['Gearbox', 'Automatic'], ['Engine', '2.0L petrol'], ['Drive', '4x4']]); assert.equal(s[1].say, 'Automatic, four by four, with a 2.0 litre petrol engine, and seven seats.')
   assert.equal(s.at(-1).line, 'Zambian registered.\nK550,000.'); assert.equal(s.at(-1).say, 'Zambian registered. 550,000 kwacha.')
-  assert.equal(s[3].line, 'Navigation.'); assert.ok(!s.some((x) => /leather/i.test(x.line)), 'a feature the check was not sure of is not claimed')
+  assert.equal(s[3].line, 'The dashboard.', 'navigation cannot be seen in a photo, so it is not named over one'); assert.ok(!s.some((x) => /leather/i.test(x.line)), 'a feature the check was not sure of is not claimed')
   assert.ok(s.every((x) => x.shot !== 'side' || !x.ticks), 'no feature is named over a photo that does not show it')
   assert.match(s[0].note, /^Virtual showroom\. The car is in Lusaka\.$/); assert.ok(isRoom(s))
 })
@@ -76,21 +76,25 @@ test('the ring is only for what a buyer could miss', () => {
   for (const f of ['Panoramic sunroof.', 'Panoramic roof.', 'Leather seats.', 'Alloy wheels.', 'Touchscreen.', 'LED headlights.', 'Power tailgate.']) assert.ok(!ring(f), f)
   assert.ok(ring('Leather seats.', { ring: true })); assert.ok(!ring('Push start.', { ring: false })); assert.ok(!wantsRing({ line: 'Push start.' }))
 })
-test('the showroom tour walks round the car and looks around inside every photo, going up to each feature', () => {
+test('the showroom tour shows every photo whole and never points at anything', () => {
   const spot = { x: 0.7, y: 0.5, w: 0.05, h: 0.05 }; const m = { ...match, features: [{ feature: 'Navigation', photo: 3, sure: 'yes' }, { feature: 'Push start', photo: 3, sure: 'yes', spot }] }
   const s = roomScenes({ v, title: '2017 Land Rover', price: 'K550,000', images, match: m, listed: ['Navigation', 'Sunroof', 'Airbags', 'Tow bar'], tour: true, id })
-  assert.ok(!s.some((x) => x.shot === 'photo'), 'no flat framed photos'); assert.deepEqual([...new Set(s.map((x) => x.photo))].sort(), [...images].sort(), 'no photo is left out')
-  assert.deepEqual(s.map((x) => x.shot), ['dark', 'front', 'side', 'inside', 'inside', 'inside', 'list', 'rear'])
+  assert.ok(!s.some((x) => x.spot), 'nothing is pointed at'); assert.deepEqual([...new Set(s.map((x) => x.photo))].sort(), [...images].sort(), 'no photo is left out')
   assert.equal(s[0].say, '2017 Land Rover. 109,800 kilometres.'); assert.equal(s[1].rows[0][1], '109,800 km')
-  const push = s.find((x) => x.line === 'Push start.'); assert.deepEqual(push.spot, spot); assert.equal(push.say, 'Push start.'); assert.ok(push.look); assert.equal(push.turn, 1, 'turns towards the feature')
-  assert.ok(s.filter((x) => x.shot === 'inside').every((x) => x.look)); assert.equal(s.at(-2).line, 'Navigation.\nSunroof.\nAirbags.\nTow bar.', 'what was not gone up to is still named')
+  const push = s.find((x) => x.line === 'Push start.'); assert.equal(push.say, 'Push start. Press the button and it starts. No key to turn.'); assert.equal(push.sub, 'Press the button and it starts. No key to turn.'); assert.ok(push.look)
+  assert.deepEqual([...s.filter((x) => x.shot === 'list').flatMap((x) => x.line.split('\n'))].sort(), ['Airbags.', 'Navigation.', 'Sunroof.', 'Tow bar.'], 'what no photo shows is still named')
   assert.equal(s.at(-1).say, 'Zambian registered. 550,000 kwacha.'); assert.equal(roomCut(s, 6).length, 6)
 })
-test('the tour goes up to two features on a photo, and keeps the outside in the room', () => {
-  const spot = (x) => ({ x, y: 0.5, w: 0.1, h: 0.1 }); const pics = Array.from({ length: 12 }, (_, i) => `https://x/${i}.jpg`)
-  const m = { cover: 0, photos: pics.map((_, i) => ({ index: i, kind: i === 0 ? 'exterior_front' : i < 9 ? 'exterior_side' : i === 9 ? 'dashboard' : 'seats' })), features: [{ feature: 'Push start', photo: 9, sure: 'yes', spot: spot(0.8) }, { feature: 'Touchscreen', photo: 9, sure: 'yes', spot: spot(0.4) }] }
-  const s = roomScenes({ v, title: 'x', price: 'K1', images: pics, match: m, listed: [], tour: true, id })
-  assert.equal(s.filter((x) => x.whole).length, 5); const two = s.filter((x) => x.photo === pics[9] && x.spot); assert.equal(two.length, 2); assert.ok(two[0].look && !two[1].look); assert.ok(two[1].turn)
+test('a feature is only named over a photo that can show it', () => {
+  for (const [f, kind] of [['Rotary gear selector', 'seats'], ['Rotary gear selector', 'interior_rear'], ['Parking sensors', 'exterior_rear'], ['Meridian premium sound system', 'dashboard'], ['Navigation', 'dashboard'], ['Climate control', 'seats'], ['Third-row seats', 'interior_front'], ['3 USB ports', 'exterior_front'], ['Something unusual', 'seats']]) assert.ok(!belongs(f, kind), `${f} on ${kind}`)
+  for (const [f, kind] of [['Rotary gear selector', 'dashboard'], ['Leather seats', 'seats'], ['Third-row seats', 'interior_rear'], ['Push start button', 'close_up'], ['Alloy wheels', 'exterior_side'], ['360-degree camera', 'dashboard']]) assert.ok(belongs(f, kind), `${f} on ${kind}`)
+  const pics = Array.from({ length: 20 }, (_, i) => `https://x/${i}.jpg`); const m = { cover: 0, photos: pics.map((_, i) => ({ index: i, kind: i === 0 ? 'exterior_front' : i < 9 ? 'exterior_side' : i === 9 ? 'dashboard' : 'seats' })), features: [{ feature: 'Rotary gear selector', photo: 12, sure: 'yes', spot: { x: 0.5, y: 0.5, w: 0.1, h: 0.1 } }, { feature: 'Touchscreen', photo: 9, sure: 'yes' }] }
+  const s = roomScenes({ v, title: 'x', price: 'K1', images: pics, match: m, listed: ['Rotary gear selector'], tour: true, id })
+  assert.ok(s.filter((x) => x.photo === pics[12]).every((x) => !/gear/i.test(x.line))); assert.match(s.find((x) => x.shot === 'list').line, /gear selector/)
+  assert.ok(s.filter((x) => x.whole).length <= 4); assert.ok(s.filter((x) => x.look || x.whole).length <= 12)
+})
+test('a photo in the tour keeps its shape, and most of it is on screen at once', () => {
+  for (const [w, h] of [[1431, 1816], [857, 731], [1600, 900], [1080, 1920], [720, 1600]]) { const f = lookFit(w, h); assert.ok(Math.abs(f.w / f.h - w / h) < 1e-6); assert.ok(f.w >= 1079.9); assert.ok(1080 / f.w >= 0.69, `${w}x${h}`) }
 })
 test('the photo check says where the headlights are, and only the opening uses them', async () => {
   const { safePhotoMatch } = await import('../netlify/functions/ai-assist.js'); const box = { left: 100, top: 400, right: 250, bottom: 480 }

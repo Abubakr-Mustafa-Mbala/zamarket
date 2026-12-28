@@ -230,8 +230,9 @@ export default function VideoMaker({ affiliate = false }) {
   const roomy = (style === 'room' || roomTour) && kind === 'vehicle'
   const shownStyle = (style === 'tour' || style === 'room' || style === 'roomtour') && kind !== 'vehicle' ? 'ad' : style
   // The walk reads best at 3 seconds a scene; its pace is kept on its own.
-  const paceKey = roomy ? 'zm-video-pace-room' : 'zm-video-pace'
-  useEffect(() => { try { setSecs(Number(localStorage.getItem(paceKey)) || (roomy ? 3 : 4)) } catch { setSecs(roomy ? 3 : 4) } }, [paceKey, roomy])
+  // The tour takes its time: 5 seconds, so each photo can be looked at.
+  const paceKey = roomTour ? 'zm-video-pace-roomtour' : roomy ? 'zm-video-pace-room' : 'zm-video-pace'; const usual = roomTour ? 5 : roomy ? 3 : 4
+  useEffect(() => { try { setSecs(Number(localStorage.getItem(paceKey)) || usual) } catch { setSecs(usual) } }, [paceKey, usual])
   // How a lunch video opens (remembered on this phone).
   const [opening, setOpening] = useState(() => { try { return localStorage.getItem('zm-video-opening-v2') || 'busy' } catch { return 'busy' } })
   const chooseOpening = (v) => { setOpening(v); try { localStorage.setItem('zm-video-opening-v2', v) } catch { /* ignore */ } }
@@ -275,7 +276,7 @@ export default function VideoMaker({ affiliate = false }) {
     let h = 0; for (let i = 0; i < t.length; i += 1) h = (h * 31 + t.charCodeAt(i)) | 0
     return `-s${(h >>> 0).toString(36)}`
   }, [kind, parts])
-  const draftKey = pick ? `zm-video-v10-${kind}-${pick.id}${scriptMark}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}${cookPhoto ? '-p' : ''}${praise ? '-a' : ''}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : touring ? '-tour' : roomTour ? '-roomtour' : roomy ? '-room' : ''}` : ''
+  const draftKey = pick ? `zm-video-v11-${kind}-${pick.id}${scriptMark}${showSeller ? '-named' : ''}${kind === 'lunch' ? `-${opening}${cookPhoto ? '-p' : ''}${praise ? '-a' : ''}` : ''}${explaining ? '-explain' : pitching ? '-pitch' : touring ? '-tour' : roomTour ? '-roomtour' : roomy ? '-room' : ''}` : ''
   const [editing, setEditing] = useState(false)
   const [motion, setMotionState] = useState(() => defaultMotion(kind))
   // The full video, or the ~30-second ad cut of it.

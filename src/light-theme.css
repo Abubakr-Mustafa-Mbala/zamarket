@@ -1303,6 +1303,21 @@ html[data-theme="light"] .ap-new > span {
     background: #f9f8f7;
     color: #121417
 }
+html[data-theme="light"] .sm i.w-seller {
+    background: #d8dade
+}
+html[data-theme="light"] .sm i.w-affiliate {
+    background: #b67920
+}
+html[data-theme="light"] .sm i.w-manager {
+    background: #389e6b
+}
+html[data-theme="light"] .sm i.w-fund {
+    background: #2a6aac
+}
+html[data-theme="light"] .sm i.w-cost {
+    background: #a72f2f
+}
 html[data-theme="light"] {
     --black: #fdfdfd;
     --coal: #f2f3f4;

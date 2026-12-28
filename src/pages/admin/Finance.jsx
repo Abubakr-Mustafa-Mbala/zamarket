@@ -6,6 +6,7 @@ import Split from './Split'
 import Statements from '../../components/Statements'
 import ProfitGuard from './ProfitGuard'
 import ManagerPay from './ManagerPay'
+import PayBox from './PayBox'
 import { useAuth } from '../../lib/auth'
 import { money, date, datetime, n, title } from '../../lib/format'
 import { EXPENSE_CATEGORIES } from '../../lib/statuses'
@@ -34,46 +35,55 @@ export default function Finance() {
   )
 }
 
+// Everyone we owe, one line a person: what to send now (one tap, one
+// statement) and what comes later. Bonuses are part of it.
 function Owed() {
-  const { data, loading } = useData(async () => {
-    const [comms, setts, purchases] = await Promise.all([
-      q(supabase.from('commissions').select('amount,status,eligible_at,reseller:resellers(full_name,phone)').in('status', ['pending', 'verified', 'approved'])),
-      q(supabase.from('settlements').select('net_payable,status,vendor:vendors(business_name,payout_info)').in('status', ['pending', 'eligible', 'approved'])),
+  const [pay, setPay] = useState(null)
+  const { data, loading, reload } = useData(async () => {
+    const [comms, setts, bonuses, shares, purchases] = await Promise.all([
+      q(supabase.from('commissions').select('id,amount,status,eligible_at,reseller_id,reseller:resellers(full_name,phone),order:orders(order_number,status)').in('status', OPEN_C)),
+      q(supabase.from('settlements').select('id,net_payable,status,early,vendor_id,vendor:vendors(business_name,payout_info,phone),order:orders(order_number,status)').in('status', OPEN_S)),
+      q(supabase.from('bonus_credits').select('id,amount,payee_type,reseller_id,vendor_id,reseller:resellers(full_name,phone),vendor:vendors(business_name,payout_info,phone),order:orders(order_number)').eq('status', 'eligible')),
+      supabase.rpc('sale_money', { p_limit: 1 }).then((r) => r.data?.owed || {}),
       q(supabase.from('purchases').select('amount_paid,status,supplier:suppliers(name),items:purchase_items(quantity,unit_price)').neq('status', 'cancelled')),
     ])
-    const group = (rows, key, amt, ready) => Object.values(rows.reduce((m, r) => { const k = key(r); m[k] = m[k] || { id: k, name: k, ready: 0, waiting: 0, note: r.note }; if (ready(r)) m[k].ready += amt(r); else m[k].waiting += amt(r); return m }, {}))
-    const resellers = group(comms, (c) => c.reseller?.full_name || '?', (c) => n(c.amount), (c) => ['verified', 'approved'].includes(c.status) || new Date(c.eligible_at) < new Date())
-    const vendors = group(setts.map((s) => ({ ...s, note: s.vendor?.payout_info })), (s) => s.vendor?.business_name || '?', (s) => n(s.net_payable), (s) => s.status !== 'pending')
-    const suppliers = purchases.map((p) => ({ name: p.supplier?.name || '?', owed: p.items.reduce((t, i) => t + i.quantity * n(i.unit_price), 0) - n(p.amount_paid) })).filter((s) => s.owed > 0)
-      .reduce((m, s) => { m[s.name] = m[s.name] || { id: s.name, name: s.name, ready: 0, waiting: 0 }; m[s.name].ready += s.owed; return m }, {})
-    return { resellers, vendors, suppliers: Object.values(suppliers) }
+    const people = (kind) => {
+      const by = new Map()
+      const at = (id, name, to) => { if (!by.has(id)) by.set(id, { id, name, to, now: 0, later: 0, ids: [], bonusIds: [], orders: [] }); return by.get(id) }
+      if (kind === 'commission') for (const c of comms) { const x = at(c.reseller_id, c.reseller?.full_name || 'Affiliate', c.reseller?.phone); if (commissionReady(c)) { x.now += n(c.amount); x.ids.push(c.id); x.orders.push(c.order?.order_number) } else x.later += n(c.amount) }
+      else for (const c of setts) { const x = at(c.vendor_id, c.vendor?.business_name || 'Seller', c.vendor?.payout_info || c.vendor?.phone); if (payoutReady(c)) { x.now += n(c.net_payable); x.ids.push(c.id); x.orders.push(c.order?.order_number) } else x.later += n(c.net_payable) }
+      for (const b of bonuses.filter((z) => (kind === 'commission' ? z.payee_type === 'reseller' : z.payee_type === 'vendor'))) { const x = kind === 'commission' ? at(b.reseller_id, b.reseller?.full_name || 'Affiliate', b.reseller?.phone) : at(b.vendor_id, b.vendor?.business_name || 'Seller', b.vendor?.payout_info || b.vendor?.phone); x.now += n(b.amount); x.bonusIds.push(b.id); x.orders.push(b.order?.order_number) }
+      return [...by.values()].map((x) => ({ ...x, kind, orders: [...new Set(x.orders.filter(Boolean))] })).sort((a, b) => b.now - a.now || b.later - a.later)
+    }
+    const owe = {}
+    for (const p of purchases) { const left = p.items.reduce((t, i) => t + i.quantity * n(i.unit_price), 0) - n(p.amount_paid); if (left > 0) owe[p.supplier?.name || 'Supplier'] = (owe[p.supplier?.name || 'Supplier'] || 0) + left }
+    return { sellers: people('settlement'), affiliates: people('commission'), manager: shares, suppliers: Object.entries(owe).map(([name, now]) => ({ id: name, name, now, later: 0 })) }
   }, [])
-  if (loading || !data) return <Loading />
-  const total = (rows) => rows.reduce((t, r) => t + r.ready, 0)
-  const all = (rows) => rows.reduce((t, r) => t + r.ready + r.waiting, 0)
-  const sub = (rows, later) => (all(rows) - total(rows) > 0 ? `${money(total(rows))} to pay now · ${money(all(rows) - total(rows))} ${later}` : 'to pay now')
-  const Block = ({ title: t, rows, hint }) => (
-    <div className="card">
-      <div className="card-title"><h3>{t}</h3><span className="strong money copper">{money(all(rows))}</span></div>
-      {rows.length === 0 ? <p className="small muted">Nothing owed.</p> : rows.map((r) => (
-        <div key={r.id} className="between small" style={{ padding: '4px 0' }}>
-          <span>{r.name}{r.note && <span className="tiny muted"> · {r.note}</span>}</span>
-          <span className="row"><span className="money strong">{money(r.ready + r.waiting)}</span>{r.waiting > 0 && <span className="tiny muted">{money(r.waiting)} {hint}</span>}</span>
+  if (loading && !data) return <Loading />
+  const sum = (rows, k = 'now') => rows.reduce((t, r) => t + r[k], 0)
+  const manager = [{ id: 'manager', name: 'Marketing Manager', now: n(data.manager.manager), later: n(data.manager.manager_later), manager: true }].filter((x) => x.now || x.later)
+  const Block = ({ title: t, rows, empty }) => (
+    <section className="card">
+      <div className="card-title"><h3>{t}</h3><span className="strong money">{money(sum(rows))}</span></div>
+      {rows.length === 0 ? <p className="small muted">{empty}</p> : <div className="mini-table">{rows.map((r) => (
+        <div key={r.id} className="mini-row">
+          <span className="grow"><strong>{r.name}</strong><span className="tiny muted">{[r.orders?.length ? `Order${r.orders.length > 1 ? 's' : ''} ${r.orders.map((x) => `#${x}`).join(', ')}` : '', r.bonusIds?.length ? 'includes a bonus' : '', r.later > 0 ? `${money(r.later)} more later` : ''].filter(Boolean).join(', ')}</span></span>
+          <span className="strong money">{money(r.now)}</span>
+          {r.now > 0 && r.kind && <button type="button" className="btn sm primary" onClick={() => setPay({ kind: r.kind, ids: r.ids, bonusIds: r.bonusIds, text: `You have sent ${money(r.now)} to ${r.name}${r.to ? ` (${r.to})` : ''}${r.orders.length ? ` for ${r.orders.map((x) => `#${x}`).join(', ')}` : ''}. They get one statement.`, confirm: `Yes, ${money(r.now)} is sent` })}>Pay</button>}
+          {r.now > 0 && r.manager && <Link className="btn sm primary" to="/admin/finance?tab=manager">Pay</Link>}
         </div>
-      ))}
-    </div>
+      ))}</div>}
+    </section>
   )
+  const now = sum(data.sellers) + sum(data.affiliates) + sum(manager)
   return (
     <div className="stack">
-      <div className="grid-3">
-        <Stat label="Owed to affiliates" value={money(all(data.resellers))} sub={sub(data.resellers, 'after the grace period')} />
-        <Stat label="Owed to vendors" value={money(all(data.vendors))} sub={sub(data.vendors, 'after the return window')} />
-        <Stat label="Owed to suppliers" value={money(total(data.suppliers))} sub="unpaid purchases" />
-      </div>
-      <Block title="Affiliates" rows={data.resellers} hint="still in the grace period" />
-      <Block title="Vendors" rows={data.vendors} hint="still in the return window" />
-      <Block title="Suppliers" rows={data.suppliers} />
-      <p className="tiny muted">Pay people, then mark items as paid in the Commissions and Vendor payouts tabs so the numbers stay honest.</p>
+      <div className="card"><div className="card-title"><h3>To pay now</h3><span className="strong money">{money(now)}</span></div><p className="small muted">{now > 0 ? 'Send the money, then tap Pay to record it. They get a statement by email.' : 'Nobody is waiting for money today.'}</p></div>
+      <Block title="Sellers" rows={data.sellers} empty="Every seller is paid." />
+      <Block title="Affiliates" rows={data.affiliates} empty="Every affiliate is paid." />
+      <Block title="Manager, from sales" rows={manager} empty="Nothing from sales right now. Salary and data are in the Marketing Manager tab." />
+      {data.suppliers.length > 0 && <Block title="Suppliers" rows={data.suppliers} />}
+      {pay && <PayBox ask={pay} onClose={() => setPay(null)} onPaid={reload} />}
     </div>
   )
 }
@@ -156,40 +166,6 @@ function Decide({ ask, onClose, onDone }) {
   )
 }
 
-// Paying money: say how it was sent and the transaction reference. ZaMarket
-// then writes a numbered payout statement and emails it as a PDF.
-const METHODS = ['Airtel Money', 'MTN Mobile Money', 'Zamtel Money', 'Bank transfer', 'Cash']
-function Pay({ ask, onClose, onPaid }) {
-  const toast = useToast()
-  const [method, setMethod] = useState(METHODS[0])
-  const [reference, setReference] = useState('')
-  const [busy, setBusy] = useState(false)
-  // Cash has no reference; for the others it is optional (it goes on the statement when given).
-  const cash = method === 'Cash'
-  const go = async () => {
-    setBusy(true)
-    const { data, error } = await supabase.rpc('pay_out', { p_kind: ask.kind, p_ids: ask.ids, p_method: method, p_reference: cash ? null : reference.trim() || null })
-    setBusy(false)
-    if (error) return toast(error.message, true)
-    toast(`Paid. Statement ${data.number}${data.emailed ? ' emailed to them' : ' saved (they have no email on file)'}`)
-    onPaid(); onClose()
-  }
-  return (
-    <Modal title="Mark as paid" onClose={onClose}>
-      <div className="stack-sm">
-        <p>{ask.text}</p>
-        <Field label="How did you send it?"><Select value={method} onChange={setMethod}>{METHODS.map((m) => <option key={m}>{m}</option>)}</Select></Field>
-        {!cash && <Field label="Transaction reference (optional)" hint="From the confirmation message, if you have it. It goes on their payout statement."><Input value={reference} onChange={setReference} placeholder="e.g. MP241215.1142.A1" /></Field>}
-        <p className="tiny muted">Paid items cannot be changed. A numbered statement is emailed to them as a PDF, with a copy to hello@zamarket.shop.</p>
-        <div className="btn-row">
-          <button className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn primary" disabled={busy} onClick={go}>{busy ? 'Saving…' : ask.confirm}</button>
-        </div>
-      </div>
-    </Modal>
-  )
-}
-
 const OPEN_C = ['pending', 'verified', 'approved']
 const commissionReady = (c) => (!c.order || c.order.status === 'completed') && (!c.eligible_at || new Date(c.eligible_at) <= new Date())
 
@@ -228,7 +204,7 @@ function Commissions() {
         ]} />
       )}
       {ask && <Decide ask={ask} onClose={() => setAsk(null)} onDone={(r) => move(ask.c, ask.status, r)} />}
-      {pay && <Pay ask={pay} onClose={() => setPay(null)} onPaid={reload} />}
+      {pay && <PayBox ask={pay} onClose={() => setPay(null)} onPaid={reload} />}
     </div>
   )
 }
@@ -282,7 +258,7 @@ function Settlements() {
           ) },
         ]} />
       )}
-      {pay && <Pay ask={pay} onClose={() => setPay(null)} onPaid={reload} />}
+      {pay && <PayBox ask={pay} onClose={() => setPay(null)} onPaid={reload} />}
     </div>
   )
 }

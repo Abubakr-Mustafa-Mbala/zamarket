@@ -235,3 +235,13 @@
 .md-one { display: block; }
 .md-gadd { display: flex; gap: 8px; }
 .md-gadd input { flex: 1; min-width: 0; min-height: 38px; padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--coal); color: var(--ink); font: inherit; font-size: 0.9rem; }
+
+.of-first { align-items: stretch; }
+.of-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.of-col > .of-card:last-child { flex: 1; }
+@media (max-width: 720px) {
+  .of-kpis { grid-template-columns: 1fr 1fr; }
+  .of-kpi { padding: 13px 14px; }
+  .of-kpi svg { display: none; }
+  .of-kpi b { font-size: 1.35rem; }
+}

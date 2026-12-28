@@ -46,6 +46,54 @@ const DETAILS = 'The details'
 const NAMED = /^(Apple|Android|Bluetooth|Meridian|Bose|Harman|ISOFIX|Isofix|Mercedes|AMG|COMAND|LED|USB)\b/
 const listOf = (xs) => { const l = xs.map((x) => (NAMED.test(x) ? x : x.replace(/\b[A-Z][a-z]+\b/g, (w) => w.toLowerCase()))); return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` }
 
+// The tour names a feature over a photo only when that kind of photo can show
+// it: a gear selector is never named over a seat. Things nobody can see in a
+// photo (navigation, a sound system, sensors that beep) go in the list instead.
+const CABIN = ['dashboard', 'interior_front', 'close_up', 'detail']
+const PLACES = [
+  [/navig|bluetooth|sound|speaker|audio|stereo|meridian|\bbose\b|harman|abs\b|airbag|traction|stability|assist|isofix|central lock|alarm|immobili|keyless entry|parking sensor|blind spot|lane|rain sens|auto(matic)? (light|head|wip)|cruise|hill|service|spare key/i, []],
+  [/third[- ]row|3rd[- ]row|(7|seven|8|eight)[- ]seat/i, ['interior_rear', 'boot']],
+  [/rear seat|back seat/i, ['interior_rear']],
+  [/gear|selector|shifter|paddle|transmission/i, CABIN],
+  [/steering|start|touch ?screen|\bscreen\b|display|infotainment|climate|air ?con|instrument|cluster|gauge|dial|head[- ]?up/i, CABIN],
+  [/camera/i, CABIN],
+  [/\busb\b|charg|cup ?holder|arm ?rest|console/i, [...CABIN, 'interior_rear']],
+  [/seat|leather|upholster/i, ['seats', 'interior_front', 'interior_rear']],
+  [/sun ?roof|panoramic|glass roof|moon ?roof/i, ['interior_front', 'interior_rear', 'dashboard', 'close_up', 'detail', 'exterior_front', 'exterior_side', 'exterior_rear']],
+  [/wheel|rim|tyre/i, ['wheel', 'exterior_side', 'exterior_front', 'close_up', 'detail']],
+  [/head ?light|\bdrl\b|daytime|fog/i, ['exterior_front', 'close_up', 'detail']],
+  [/tail ?light|tow|tail ?gate|power boot/i, ['exterior_rear', 'boot', 'close_up', 'detail']],
+  [/boot|luggage|load/i, ['boot', 'exterior_rear']],
+  [/engine|turbo/i, ['engine']],
+  [/roof rail|side step|running board|mirror/i, ['exterior_front', 'exterior_side', 'exterior_rear', 'close_up', 'detail']],
+]
+export function belongs(feature, kind) { const rule = PLACES.find(([re]) => re.test(feature)); return rule ? rule[1].includes(kind) : ['close_up', 'detail'].includes(kind) }
+// What a feature does for the driver, in a few plain words that are true of it
+// on any car. Nothing is said about this car's condition.
+const MEANS = [
+  [/push|start[- /]?stop|start button|keyless start/i, 'Press the button and it starts. No key to turn.'],
+  [/steering/i, 'Change the volume or the song without letting go of the wheel.'],
+  [/paddle/i, 'Change gear with your fingertips.'],
+  [/gear|selector/i, 'Turn it or move it to drive, reverse or park.'],
+  [/360|surround/i, 'See all round the car when you park.'],
+  [/camera/i, 'See what is behind you when you reverse.'],
+  [/touch ?screen|\bscreen\b|display|infotainment/i, 'Music, calls and settings, all in one place.'],
+  [/climate|air ?con/i, 'Set the temperature you want and it keeps it there.'],
+  [/heated/i, 'Warm seats on cold mornings.'],
+  [/leather/i, 'Comfortable, and easy to wipe clean.'],
+  [/third[- ]row|3rd[- ]row|(7|seven)[- ]seat/i, 'Extra seats for the family, and they fold away.'],
+  [/rear seat|back seat/i, 'Room for the family in the back.'],
+  [/panoramic|sun ?roof|glass roof|moon ?roof/i, 'A bright cabin, with the sky above you.'],
+  [/\busb\b|charg/i, 'Keep every phone charged on the road.'],
+  [/alloy|wheel|rim/i, 'Lighter than steel wheels.'],
+  [/led|xenon|head ?light/i, 'A clear, bright view of the road at night.'],
+  [/tow/i, 'Ready to pull a trailer.'],
+  [/power(ed)? (tail ?gate|boot)|electric (tail ?gate|boot)/i, 'Opens and closes by itself.'],
+  [/roof rail/i, 'Carry more on the roof.'],
+  [/engine/i, ''],
+]
+export const meaning = (feature) => MEANS.find(([re]) => re.test(feature))?.[1] || ''
+
 // match: the photo check (which photo shows the front, the side, the seats…).
 // Some things nobody misses: a glass roof, the seats, the wheels, the big
 // screen. They are shown whole, with their name. The ring is only for what a
@@ -53,7 +101,7 @@ const listOf = (xs) => { const l = xs.map((x) => (NAMED.test(x) ? x : x.replace(
 const PLAIN_TO_SEE = /panoramic|sun ?roof|glass roof|\broof\b|seats?\b|leather|wheels?$|\brims?\b|touch ?screen|\bscreen\b|display|infotainment|headlight|\blights?\b|\blamps?\b|tailgate|\bboot\b|canopy|bull bar|nudge|side steps|tow bar|spoiler|trim|interior|dashboard|spare (wheel|tyre)/i
 export const wantsRing = (s) => !!s?.spot && (typeof s.ring === 'boolean' ? s.ring : /steering|heated|button|control|memory|switch/i.test(s.line || '') || !PLAIN_TO_SEE.test(String(s.line || '').replace(/[.]$/, '')))
 const TOUR = ['exterior_front', 'exterior_side', 'wheel', 'close_up', 'detail', 'dashboard', 'interior_front', 'seats', 'interior_rear', 'boot', 'engine', 'exterior_rear']
-const VIEWS = { exterior_front: 'Front', exterior_side: 'Side', exterior_rear: 'Back', wheel: 'Wheels', close_up: 'Up close', detail: 'Up close', interior_front: 'Inside', dashboard: 'Dashboard', seats: 'Seats', interior_rear: 'Back seats', boot: 'Boot', engine: 'Engine' }
+const VIEWS = { exterior_front: 'Front', exterior_side: 'Side', exterior_rear: 'Back', wheel: 'Wheels', interior_front: 'Inside', dashboard: 'Dashboard', seats: 'Seats', interior_rear: 'Back seats', boot: 'Boot', engine: 'Engine' }
 const SEEN_AT = { exterior_front: 'front', exterior_side: 'side', exterior_rear: 'rear' }
 export function roomScenes({ v, title, price, images, match, extra = [], listed = [], weight = () => 2.5, tour = false, id, most = 7 }) {
   const pics = (images || []).filter(Boolean)
@@ -73,42 +121,43 @@ export function roomScenes({ v, title, price, images, match, extra = [], listed 
   // Every feature a photo really shows, once, the ones buyers care about most first.
   const seen = []
   for (const f of [...(match?.features || []).filter((x) => x.sure === 'yes'), ...extra]) if (Number.isInteger(f.photo) && pics[f.photo] && f.feature && !seen.some((x) => same(x.feature, f.feature))) seen.push(f)
-  const best = seen.map((f, n) => ({ ...f, n, rank: weight(f.feature) })).sort((a, b) => a.rank - b.rank || a.n - b.n).slice(0, most)
+  // Moving in on a part is kept for close photos; over a whole cabin a small mistake would land on a seat.
+  const near = (f) => (/^interior|seats/.test(kinds.get(f.photo) || '') ? { ...f, spot: null } : f)
+  const best = seen.filter((f) => !match || belongs(f.feature, kinds.get(f.photo))).map(near).map((f, n) => ({ ...f, n, rank: weight(f.feature) })).sort((a, b) => a.rank - b.rank || a.n - b.n).slice(0, most)
   // The walk: outside first, then inside; photo by photo, the best photo first.
   const walk = (list) => { const order = [...new Set(list.map((f) => f.photo))]; return order.flatMap((i) => list.filter((f) => f.photo === i)) }
   const outside = walk(best.filter((f) => SEEN_AT[kinds.get(f.photo)])); const within = walk(best.filter((f) => !SEEN_AT[kinds.get(f.photo)]))
   let first = true; const close = (f) => { const shot = SEEN_AT[kinds.get(f.photo)] || 'inside'; const inside = shot === 'inside' && /interior|dashboard|seats/.test(kinds.get(f.photo) || ''); const say = `${inside && first ? 'Inside: ' : ''}${inside && first ? listOf([f.feature]) : f.feature}`; if (inside) first = false; return scene(shot, f.photo, stop(f.feature), stop(say), { ticks: true, spot: f.spot || null, feature: true, checked: true, feats: [f.feature] }) }
 
-  // The tour: you walk round the car in the room, get in, and look around. In
-  // every photo the view turns across it, the way you turn your head, and moves
-  // up to each feature as it is named; the rest comes in a list.
+  // The tour: you walk round the car in the room, get in, and look at each
+  // photo, whole and just as it was taken. It stays long enough to see it, its
+  // name comes up, and in one sentence what it is good for. Nothing is pointed
+  // at, so nothing can be pointed at wrongly.
   if (tour) {
-    const featsOn = (i) => seen.filter((f) => f.photo === i).map((f) => ({ ...f, rank: weight(f.feature) })).sort((a, b) => a.rank - b.rank)
     const order = TOUR.flatMap((k) => (k === 'exterior_rear' ? [] : of(k))).concat(pics.map((_, i) => i).filter((i) => !TOUR.includes(kinds.get(i)) && kinds.get(i) !== 'document')).filter((i) => i !== cover)
     const backs = of('exterior_rear'); const told = []; let inRoom = 0; let turn = 1
-    // The outside is only ever seen in the room, five views at most: a yard behind the car would break the walk.
-    const seenAt = (match ? [...order, ...backs.slice(1)] : pics.map((_, i) => i).filter((i) => i !== cover)).filter((i) => !SEEN_AT[kinds.get(i)] || (inRoom += 1) <= 5).slice(0, 14)
-    // Every photo has its scene; what is left of about twenty goes to second features, the best first.
-    const second = new Set(seenAt.map((i) => ({ i, f: featsOn(i).filter((f) => f.spot)[1] })).filter((x) => x.f).sort((a, b) => a.f.rank - b.f.rank).slice(0, Math.max(0, 20 - seenAt.length)).map((x) => x.i))
-    const stops = seenAt.flatMap((i) => {
-      const k = kinds.get(i); const shot = SEEN_AT[k]; const on = featsOn(i); const near = on.filter((f) => f.spot).slice(0, second.has(i) ? 2 : 1)
-      const plainOnes = near.length && !shot ? [] : on.filter((f) => !f.spot).slice(0, 2)
-      told.push(...near, ...plainOnes); const names = plainOnes.map((f) => f.feature); const say = names.length ? stop(listOf(names).replace(/^./, (c) => c.toUpperCase())) : ''
-      const up = (f, more = {}) => scene(shot || 'inside', i, stop(f.feature), stop(f.feature), { ticks: true, spot: f.spot, ...more })
-      if (shot) { turn = -turn; return [scene(shot, i, names.map(stop), say, { ticks: true, whole: true, turn }), ...near.map((f) => up(f))] }
-      // turn towards the first feature, from the far side of the photo
-      turn = near.length ? (near[0].spot.x >= 0.5 ? 1 : -1) : -turn
-      return near.length ? near.map((f, n) => up(f, { turn, ...(n ? {} : { look: true }) })) : [scene('inside', i, names.length ? names.map(stop) : VIEWS[k] ? stop(VIEWS[k]) : '', say, { ticks: names.length > 0, look: true, turn })]
+    const right = seen.filter((f) => belongs(f.feature, kinds.get(f.photo))).map((f) => ({ ...f, rank: weight(f.feature) })).sort((x, y) => x.rank - y.rank)
+    const featsOn = (i) => right.filter((f) => f.photo === i)
+    // The outside is only ever seen in the room; twelve photos at most, the ones with something to name first to stay.
+    const all = (match ? [...order, ...backs.slice(1)] : pics.map((_, i) => i).filter((i) => i !== cover)).filter((i) => !SEEN_AT[kinds.get(i)] || (inRoom += 1) <= 4)
+    const keep = new Set([...all].map((i, n) => ({ i, n, has: featsOn(i).length ? 0 : 1 })).sort((x, y) => x.has - y.has || x.n - y.n).slice(0, 12).map((x) => x.i))
+    const stops = all.filter((i) => keep.has(i)).map((i) => {
+      const k = kinds.get(i); const shot = SEEN_AT[k]; const on = featsOn(i).filter((f) => !told.some((x) => same(x.feature, f.feature))).slice(0, 2); told.push(...on)
+      const names = on.map((f) => f.feature); const why = names.map(meaning); turn = -turn
+      const say = names.length ? names.map((x, n) => [stop(x), why[n]].filter(Boolean).join(' ')).join(' ') : VIEWS[k] && !shot ? stop(VIEWS[k]) : ''
+      const more = { ticks: names.length > 0, turn, sub: names.length === 1 ? why[0] : '' }
+      return shot ? scene(shot, i, names.map(stop), say, { ...more, whole: true }) : scene('inside', i, names.length ? names.map(stop) : VIEWS[k] ? stop(VIEWS[k]) : '', say, { ...more, look: true })
     })
+    // What no photo shows is said together, the ones buyers ask about most, ten at most.
     const known = [...listed, ...seen.map((f) => f.feature).filter((f) => !listed.some((x) => same(x, f)))]
-    const rest = known.filter((f) => !/[()]/.test(f) && !told.some((x) => same(x.feature, f)) && !(backs.length && featsOn(backs[0]).some((x) => same(x.feature, f)))).slice(0, 15); const per = Math.ceil(rest.length / Math.ceil(rest.length / 5) || 1); const lists = []
+    const rest = known.filter((f) => !/[()]/.test(f) && !told.some((x) => same(x.feature, f))).map((f, n) => ({ f, n, rank: weight(f) })).sort((x, y) => x.rank - y.rank || x.n - y.n).map((x) => x.f).slice(0, 10); const per = Math.ceil(rest.length / Math.ceil(rest.length / 5) || 1); const lists = []
     for (let n = 0; n < rest.length; n += per) { const five = rest.slice(n, n + per); lists.push(scene('list', of('dashboard')[0] ?? order.at(-1) ?? cover, five.map(stop), `${n ? 'And' : 'It also has'} ${listOf(five)}.`, { ticks: true, kicker: 'Also has' })) }
-    const lastLines = [...(backs.length ? featsOn(backs[0]).slice(0, 1).map((f) => stop(f.feature)) : []), facts.papers, price ? stop(price) : ''].filter(Boolean)
+    const lastLines = [facts.papers, price ? stop(price) : ''].filter(Boolean)
     return [
       scene('dark', cover, [name, facts.km && stop(facts.km)], stop([stop(title).slice(0, -1), facts.km.replace(' km', ' kilometres')].filter(Boolean).join('. ')), { note: where, ...lamps }),
       ...(facts.rows.length ? [scene('front', cover, DETAILS, facts.say, { rows: facts.rows, ...lamps })] : []),
       ...stops, ...lists,
-      ...(backs.length ? [scene('rear', backs[0], lastLines, [...lastLines.slice(0, -1), price ? `${price.replace(/^K\s?/, '')} kwacha.` : lastLines.at(-1) || ''].join(' '), { ticks: true })] : []),
+      ...(backs.length ? [scene('rear', backs[0], lastLines, [facts.papers, price ? `${price.replace(/^K\s?/, '')} kwacha.` : ''].filter(Boolean).join(' '), { ticks: true })] : []),
     ]
   }
 
@@ -533,13 +582,15 @@ function marked(c, s, t, fade) {
   if (!list.some((x) => x.name)) return false
   let big = 74; c.save(); c.textAlign = 'left'; c.textBaseline = 'middle'; const marks = list.filter((x) => x.name)
   c.font = font(800, big); while (marks.some((x) => c.measureText(x.text).width > 800) && big > 62) { big -= 2; c.font = font(800, big) }
-  const heightOf = (x) => (x.name ? 124 : 128); let y = 1752 - list.reduce((a, x) => a + heightOf(x), 0)
+  const heightOf = (x) => (x.name ? 124 : 128); let small = 46; if (s.sub && list.length === 1) while (small > 38 && rows(c, s.sub, small, 600, 850).length > 1) small -= 1
+  const why = s.sub && list.length === 1 ? rows(c, s.sub, small, 600, rows(c, s.sub, small, 600, 850).length > 1 ? 700 : 850).slice(0, 2) : []; c.font = font(800, big); let y = 1752 - list.reduce((a, x) => a + heightOf(x), 0) - why.length * 58
   if (s.kicker && s.shot !== 'photo') { c.save(); c.globalAlpha *= fade * part(t, 0, 0.3); c.font = font(800, 84); c.fillStyle = '#fff'; c.fillText(s.kicker, 60, y - 74); c.restore() }
   list.forEach((x, i) => {
     const at = i * 0.22; const a = part(t, at, 0.4); const h = heightOf(x); c.save(); c.globalAlpha *= fade * soft(a); const slide = (1 - out(a)) * 60
     if (x.name) { tile(c, x.name, 60, y + 12, 100, back(part(t, at, 0.45))); let own = big; c.font = font(800, own); while (c.measureText(x.text).width > 830 && own > 34) { own -= 2; c.font = font(800, own) } c.fillStyle = '#fff'; c.fillText(x.text, 190 + slide, y + 64) } else { let size = 104; c.font = font(800, size); while (c.measureText(x.text).width > 950 && size > 48) { size -= 2; c.font = font(800, size) } if ('letterSpacing' in c) c.letterSpacing = `${-0.03 * size}px`; c.fillStyle = '#fff'; c.fillText(x.text, 60 + slide, y + 60) }
     c.restore(); y += h
   })
+  why.forEach((l, i) => { c.save(); c.globalAlpha *= fade * part(t, 0.6 + i * 0.12, 0.45); c.font = font(600, small); c.fillStyle = 'rgba(255,255,255,.92)'; c.fillText(l, 190, y + 22 + i * 58); c.restore() })
   c.restore(); return true
 }
 function words(c, s, t, fade = 1) {
@@ -599,50 +650,29 @@ function ringAt(c, s, x, y, w, h, p) {
   c.globalAlpha *= soft(b); c.translate(0, (1 - out(b)) * (below ? 40 : -40)); c.fillStyle = 'rgba(14,16,19,.92)'; c.beginPath(); c.roundRect(bx, by, bw, bh, 34); c.fill(); c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 2; c.stroke()
   tile(c, iconFor(text) || 'check', bx + 20, by + 20, 88, back(b)); c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = font(800, size); c.fillStyle = '#fff'; c.fillText(text, bx + 132, by + bh / 2 + 2); c.restore()
 }
-// Looking around inside a photo: it is bent round you like the inside of a
-// drum, so turning the view feels like turning your head, not sliding a card.
-// view: { k: pixels per photo pixel, u and v: the point of the photo you face }.
-const EYES = 860; const HZ = 900; const HALF = EYES * Math.atan(W / 2 / EYES)
-const baseOf = (img) => Math.max(H / img.height, (2 * HALF + 40) / img.width)
-function settle(img, view) {
-  const k = Math.max(view.k, baseOf(img)); const w = img.width * k; const h = img.height * k
-  return { k, u: clamp(view.u, HALF / w, 1 - HALF / w), v: clamp(view.v, HZ / h, 1 - (H - HZ) / h) }
-}
-function viewOf(img, spot, ring) {
-  const base = baseOf(img); if (!spot) return settle(img, { k: base * 1.04, u: 0.5, v: 0.5 })
-  const k = base * reach({ w: spot.w * img.width * base, h: spot.h * img.height * base }, ring)
-  return settle(img, { k, u: spot.x, v: spot.y + (HZ - AIM[1]) / (img.height * k) })
-}
-// Where the turn starts: up to a screen and a half away, never so far that it rushes.
-function startOf(img, to, turn) { const base = baseOf(img) * 1.02; const far = Math.min(1500, img.width * base) / (img.width * base); return settle(img, { k: base, u: to.u - turn * far, v: 0.5 }) }
-const between = (a, b, q, z = q) => ({ k: a.k * (b.k / a.k) ** z, u: mix(a.u, b.u, q), v: mix(a.v, b.v, z) })
-function around(c, img, view0) {
-  const view = settle(img, view0); const { k, u, v } = view; const step = 6
-  c.fillStyle = INK; c.fillRect(0, 0, W, H); c.save(); c.imageSmoothingQuality = 'high'
-  for (let x = 0; x < W; x += step) {
-    const a0 = Math.atan((x - W / 2) / EYES); const a1 = Math.atan((x + step - W / 2) / EYES); const tall = img.height * k / Math.cos((a0 + a1) / 2)
-    const sx = u * img.width + a0 * EYES / k; const sw = (a1 - a0) * EYES / k; const from = clamp(sx, 0, img.width - sw)
-    c.drawImage(img, from, 0, Math.min(sw * 1.25, img.width - from), img.height, x, HZ - v * tall, step * 1.25, tall)
-  }
-  c.restore()
-  const at = (b) => { const a = clamp((b.x - u) * img.width * k / EYES, -1.2, 1.2); const s = k / Math.cos(a); return { x: W / 2 + Math.tan(a) * EYES, y: HZ + (b.y - v) * img.height * s, w: b.w * img.width * s, h: b.h * img.height * s } }
-  return at
-}
 const topShade = (c) => { const g = c.createLinearGradient(0, 0, 0, 380); g.addColorStop(0, 'rgba(10,11,13,.85)'); g.addColorStop(1, 'rgba(10,11,13,0)'); c.fillStyle = g; c.fillRect(0, 0, W, 380); corner(c) }
-// One scene of looking: turn to the feature and go up to it, or, with no
-// feature, turn across the whole photo. b4: the scene before on the same photo.
+// Looking at one photo. It is never bent, stretched or zoomed into: a tall
+// photo fills the screen, a wide one is shown big with its own soft colours
+// above and below, and the view moves across it slowly from one side to the
+// other, so every part of it is seen as it was taken.
+const softOf = new WeakMap()
+function softly(img) {
+  if (softOf.has(img)) return softOf.get(img)
+  const small = canvas(27, 48); const c = pen(small); const k = Math.max(27 / img.width, 48 / img.height); c.drawImage(img, (27 - img.width * k) / 2, (48 - img.height * k) / 2, img.width * k, img.height * k)
+  softOf.set(img, small); return small
+}
+export function lookFit(iw, ih) {
+  const full = H / ih; const wide = W / 0.7 / iw // at least 70% of the photo's width is on screen at once
+  const k = Math.max(W / iw, Math.min(full, wide)); const h = ih * k
+  return { k, w: iw * k, h, y: h >= H - 1 ? (H - h) / 2 : clamp(H * 0.43 - h / 2, 0, H - h) }
+}
 function lookShot(c, img, s, b4, p, held) {
-  const ring = wantsRing(s); const turn = s.turn || 1; const q = clamp(p); let view
-  if (s.spot) {
-    const to = viewOf(img, s.spot, ring); const from = b4 ? viewOf(img, b4.spot, wantsRing(b4)) : startOf(img, to, turn)
-    view = b4 ? between(from, to, move(q)) : between(from, to, soft(part(q, 0, 0.46)), soft(part(q, 0.16, 0.34)))
-    view.k *= 1 + 0.035 * soft(part(q, 0.45, 0.55)) + 0.008 * Math.min(4, held)
-  } else {
-    const mid = { u: 0.5 + turn * 0.5, v: 0.5 }; const to = settle(img, { k: baseOf(img) * 1.1, ...mid }); view = between(startOf(img, to, turn), to, mix(q, soft(q), 0.6)); view.k *= 1 + 0.008 * Math.min(4, held)
-  }
-  view.v += 0.0035 * Math.sin((q + held / 3) * 5) // a hand, not a tripod
-  const at = around(c, img, view); topShade(c)
-  if (ring) { const b = at(s.spot); ringAt(c, s, b.x, b.y, b.w, b.h, b4 ? p : p - 0.18) } else if (s.line) shade(c)
+  const { w, h, y } = lookFit(img.width, img.height); const q = clamp(p); const go = clamp(mix(q, soft(q), 0.7) + Math.min(0.02, held * 0.01)); const way = (s.turn || 1) > 0 ? go : 1 - go; const x = -(w - W) * way
+  c.fillStyle = INK; c.fillRect(0, 0, W, H); c.save(); c.imageSmoothingQuality = 'high'
+  if (h < H - 1) { c.drawImage(softly(img), 0, 0, W, H); c.fillStyle = 'rgba(8,9,11,.5)'; c.fillRect(0, 0, W, H) }
+  c.drawImage(img, x, y, w, h); c.restore()
+  if (h < H - 1) for (const [at, to] of [[y, y - 90], [y + h, y + h + 90]]) { const g = c.createLinearGradient(0, at, 0, to); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, Math.min(at, to), W, 90) }
+  topShade(c); if (s.line) shade(c)
 }
 function inside(c, img, p) {
   c.fillStyle = INK; c.fillRect(0, 0, W, H); if (!img) return room(c, { x: 0, z: 1, h: 2.1 }, ON)
@@ -657,7 +687,7 @@ function picture(c, slides, imgs, i, local, D) {
   const s = slides[i]; const img = Array.isArray(imgs[i]) ? imgs[i][0] : imgs[i]; const p = local / D
   if (s.type === 'room' && s.spot !== undefined && img) {
     const b4 = slides[i - 1]; const from = b4 && b4.photo === s.photo && b4.spot ? { ...b4.spot, ring: wantsRing(b4) } : null; const ring = wantsRing(s); const at = OUTSIDE.includes(s.shot) ? roomCar(img, s.shot) : null
-    if (!at) { if (s.look || s.turn) lookShot(c, cleanPhoto(img), s, from && b4, p, Math.max(0, local - D)); else featureShot(c, cleanPhoto(img), s, from, p); return null }
+    if (!at) { featureShot(c, cleanPhoto(img), s, from, p); return null }
     // on the car in the room: the camera walks to where that part is in view, and up to it
     const still = { ...s, spot: undefined }; const draw = (w) => picture(c, [still], [img], 0, w * D, D)
     const stand = (b) => { let best = 0.6; let off = 1e9; for (const w of [0, 0.2, 0.4, 0.6, 0.8, 1]) { draw(w); const o = spotOnCar(at, b); if (o && Math.abs(o.x - 540) < off) { off = Math.abs(o.x - 540); best = w } } return best }

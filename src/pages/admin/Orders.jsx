@@ -11,6 +11,7 @@ import { useLocations } from '../public/Checkout'
 import { niceDate } from '../../lib/madeToOrder'
 import Icon from '../../lib/icons'
 import { useWhoSent, whoSentNote } from '../../lib/whoSent'
+import SaleMoney from '../../components/SaleMoney'
 
 const FILTERS = [['', 'All'], ['pending', 'New'], ['active', 'In progress'], ['completed', 'Completed'], ['problem', 'Problems']]
 const ACTIVE = ['confirmed', 'payment_pending', 'paid', 'processing', 'ready_for_dispatch', 'out_for_delivery', 'delivered']
@@ -50,20 +51,20 @@ export function OrdersList() {
             { key: 'where', label: 'Where', render: (r) => <span>{r.district?.name || '—'}{!r.is_local && r.district && <span className="badge warn" style={{ marginLeft: 6 }}>Outside zone</span>}</span> },
             { key: 'status', label: 'Status', render: (r) => <span className="row"><Badge status={r.status} />{r.risk_flags?.length > 0 && <span className="badge bad" title={r.risk_flags.join(', ')}>!</span>}</span> },
             { key: 'payment_status', label: 'Payment', render: (r) => <Badge status={r.payment_status === 'paid' ? 'paid' : 'pending'}>{title(r.payment_status)}</Badge> },
-            { key: 'seller', label: 'Seller', render: (r) => r.reseller ? r.reseller.full_name : 'Founder' },
+            { key: 'seller', label: 'Brought by', render: (r) => r.reseller ? r.reseller.full_name : 'ZaMarket' },
             { key: 'total', label: 'Total', num: true, render: (r) => money(r.total) },
             { key: 'created_at', label: 'Placed', render: (r) => <span className="tiny muted">{datetime(r.created_at)}</span> },
           ]}
         />
       )}
-      {manual && <ManualSale onClose={() => setManual(false)} onDone={() => { setManual(false); reload() }} />}
+      {manual && <ManualSale onClose={() => setManual(false)} onDone={(id) => { setManual(false); if (id) nav(`/admin/orders/${id}`); else reload() }} />}
     </div>
   )
 }
 
 export function OrderDetail() {
   const { id } = useParams()
-  const { advanced, settings } = useAuth()
+  const { advanced, settings, isFounder } = useAuth()
   const toast = useToast()
   const [pay, setPay] = useState(false)
   const [review, setReview] = useState(false)
@@ -73,6 +74,9 @@ export function OrderDetail() {
     supabase.from('orders').select('*,customer:customers(*),province:provinces(name),district:districts(name),reseller:resellers(code,full_name,phone),items:order_items(*,product:products(name,owner_type,fulfilment),vendor:vendors(business_name),offer:offers(name)),agreements:sale_agreements(ref,view_key,kind,order_item_id),payments(*),delivery:deliveries(*),commissions(*),settlements(*,vendor:vendors(business_name))').eq('id', id).single()
   ), [id])
   const { data: log } = useData(() => advanced ? q(supabase.from('audit_logs').select('*').eq('entity_id', id).order('created_at')) : Promise.resolve([]), [id, advanced])
+
+  // Who gets what from this sale, down to the last ngwee. Only the founder sees it.
+  const { data: split, reload: reloadSplit } = useData(async () => (isFounder ? (await supabase.rpc('sale_money', { p_order: id })).data?.sales?.[0] || null : null), [id, isFounder, o?.status, o?.payment_status, o?.total])
 
   if (loading || !o) return <Loading />
   const next = ORDER_NEXT[o.status] || []
@@ -147,6 +151,8 @@ export function OrderDetail() {
         </div>
       </div>
 
+      {split && <div className="card"><h3 className="mb">Who gets what</h3><SaleMoney sale={split} onChange={() => { reloadSplit(); reload() }} /></div>}
+
       <div className="grid-2 tight">
         <div className="card stack-sm">
           <h3>Customer</h3>
@@ -159,8 +165,8 @@ export function OrderDetail() {
           {o.risk_flags?.includes('not_enough_stock') && <span className="badge warn">Ordered more than was in stock. Check stock before confirming.</span>}
         </div>
         <div className="card stack-sm">
-          <h3>Attribution</h3>
-          <Breakdown items={[['Source', title(o.source)], ['Channel', title(o.channel)], ['Seller', o.reseller ? `${o.reseller.full_name} (${o.reseller.code})` : 'Founder']]} />
+          <h3>How it came in</h3>
+          <Breakdown items={[['Brought by', o.reseller ? `${o.reseller.full_name} (affiliate)` : 'ZaMarket, no affiliate'], ['Ordered on', title(o.channel)], ['Sold by', [...new Set(o.items.map((i) => i.vendor?.business_name || 'ZaMarket'))].join(', ')]]} />
         </div>
       </div>
 
@@ -178,7 +184,7 @@ export function OrderDetail() {
             {(i.sold_as === 'salam' || i.sold_as === 'wakala') && !(o.agreements || []).some((g) => g.order_item_id === i.id) && <span className="tiny muted">The written agreement is made and emailed when payment is marked paid.</span>}
             {i.choices && Object.keys(i.choices).length > 0 && <div className="tiny">{Object.entries(i.choices).map(([k, v]) => `${k}: ${v}`).join(' · ')}</div>}
             {i.note && <div className="tiny">Message: <span className="strong">“{i.note}”</span></div>}
-            {i.vendor_id && (
+            {i.vendor_id && !['completed', 'cancelled', 'refunded', 'returned'].includes(o.status) && (
               <div className="between tiny">
                 <span className="muted">Vendor: <Badge tone={{ new: 'warn', preparing: 'info', ready: 'ok', collected: 'ok' }[i.vendor_status]}>{{ new: 'Not started', preparing: 'Preparing', ready: 'Ready for collection', collected: 'Collected' }[i.vendor_status]}</Badge></span>
                 {i.vendor_status === 'ready' && <button className="btn sm" onClick={() => markCollected(i.id)}>Mark collected</button>}
@@ -202,8 +208,8 @@ export function OrderDetail() {
 
       <div className="grid-2 tight">
         <div className="card">
-          <h3 className="mb">Money on this order</h3>
-          <Breakdown
+          <h3 className="mb">{split ? 'Delivery trip' : 'Money on this order'}</h3>
+          {!split && <Breakdown
             items={[
               ['Customer paid for goods', n(o.subtotal)],
               ['Delivery fee charged', n(o.delivery_fee)],
@@ -213,19 +219,20 @@ export function OrderDetail() {
               delivCost ? [guessedTrip ? 'Delivery (assumed, no cost recorded)' : 'Delivery & fuel cost', -delivCost, 'bad'] : null,
             ]}
             total={[o.status === 'completed' ? 'Profit' : 'Projected profit', profit, profit >= 0 ? 'ok' : 'bad']}
-          />
-          {fees > 0 && <p className="tiny muted mt">Includes {money(fees)} marketplace fee kept from vendor sales.</p>}
+          />}
+          {split && realTrip > 0 && <p className="small">This trip cost {money(realTrip)}, paid from the delivery fund.</p>}
+          {fees > 0 && !split && <p className="tiny muted mt">Includes {money(fees)} marketplace fee kept from vendor sales.</p>}
           {!realTrip && o.status !== 'cancelled' && (o.collection
             ? <p className="small mt">No trip: the customer collected it, so delivery cost nothing. <button className="btn sm ghost" onClick={() => setNoTrip(false)}>Undo</button></p>
-            : o.delivery && <div className="mt stack-sm"><p className="small muted">No delivery cost recorded, so {money(settings.assumed_delivery_cost ?? 25)} is assumed. Did it cost nothing?</p><button className="btn sm" onClick={() => setNoTrip(true)}>Customer collected, no trip</button></div>)}
+            : o.delivery && <div className="mt stack-sm"><p className="small muted">{split ? `No trip cost is recorded, so ${money(settings.assumed_delivery_cost ?? 25)} is taken from the delivery fund.` : `No delivery cost recorded, so ${money(settings.assumed_delivery_cost ?? 25)} is assumed.`} Did it cost nothing?</p><button className="btn sm" onClick={() => setNoTrip(true)}>Customer collected, no trip</button></div>)}
         </div>
         <div className="card stack-sm">
           <h3>Payments</h3>
           {o.payments.length === 0 ? <p className="muted small">No payment recorded yet.</p> : o.payments.map((p) => (
             <div key={p.id} className="between small"><span>{title(p.method)} {p.reference && <span className="muted">· {p.reference}</span>}</span><span className="money">{money(p.amount)}</span></div>
           ))}
-          {o.commissions.length > 0 && <><h3 className="mt">Commission</h3>{o.commissions.map((c) => <div key={c.id} className="between small"><span>{o.reseller?.full_name}</span><span className="row"><Badge status={c.status} /><span className="money">{money(c.amount)}</span></span></div>)}</>}
-          {o.settlements.length === 0 && projected.rows.length > 0 && (
+          {!split && o.commissions.length > 0 && <><h3 className="mt">Commission</h3>{o.commissions.map((c) => <div key={c.id} className="between small"><span>{o.reseller?.full_name}</span><span className="row"><Badge status={c.status} /><span className="money">{money(c.amount)}</span></span></div>)}</>}
+          {!split && o.settlements.length === 0 && projected.rows.length > 0 && (
             <>
               <h3 className="mt">Money on this order</h3>
               {projected.rows.map((r) => (
@@ -237,7 +244,7 @@ export function OrderDetail() {
               <p className="tiny muted mt">Expected, not yet owed. Nothing is payable until the order is completed.</p>
             </>
           )}
-          {o.settlements.length > 0 && <><h3 className="mt">Vendor payout</h3>{o.settlements.map((s) => <div key={s.id} className="between small"><span>{s.vendor?.business_name}</span><span className="row"><Badge status={s.status} /><span className="money">{money(s.net_payable)}</span></span></div>)}</>}
+          {!split && o.settlements.length > 0 && <><h3 className="mt">Vendor payout</h3>{o.settlements.map((s) => <div key={s.id} className="between small"><span>{s.vendor?.business_name}</span><span className="row"><Badge status={s.status} /><span className="money">{money(s.net_payable)}</span></span></div>)}</>}
         </div>
       </div>
 
@@ -436,7 +443,7 @@ export function ManualSale({ onClose, onDone, resellerCode }) {
     e.preventDefault()
     const clean = items.filter((i) => i.product_id)
     if (!clean.length) return toast('Add at least one product', true)
-    const { error } = await supabase.rpc('place_order', {
+    const { data: made, error } = await supabase.rpc('place_order', {
       payload: {
         customer: { full_name: f.full_name, phone: f.phone, province_id: f.province_id || null, district_id: f.district_id || null, area: f.area, address: f.address },
         items: clean.map((i) => (i.offer_id ? { product_id: i.product_id, offer_id: i.offer_id, deals: Number(i.quantity) || 1 } : { product_id: i.product_id, quantity: Number(i.quantity) || 1 })),
@@ -445,7 +452,7 @@ export function ManualSale({ onClose, onDone, resellerCode }) {
       },
     })
     if (error) return toast(error.message, true)
-    toast('Sale recorded'); onDone()
+    toast('Sale recorded'); onDone(made?.order_id)
   }
 
   return (
