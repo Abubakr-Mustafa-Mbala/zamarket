@@ -22,3 +22,12 @@ test('affiliates and sellers see their bonuses without asking', () => {
   assert.match(read('src/pages/reseller/Reseller.jsx'), /<BonusList rows=\{bonuses\} \/>/)
   assert.match(read('src/pages/vendor/Vendor.jsx'), /<BonusList rows=\{bonuses\} \/>/)
 })
+test('a payment picture never receives the name, and only the founder side can pay', () => {
+  const s = read('supabase/migrations/20261228c_payment_pictures_REVIEW.sql')
+  const fn = s.slice(s.indexOf('function public.payment_proofs'))
+  for (const k of ['payee_name', 'payee_phone', 'payee_email', 'reference', 'order_number']) assert.ok(!fn.includes(k), k)
+  const pic = read('src/lib/paymentPicture.js')
+  assert.ok(!/payee_name|payee_phone/.test(pic))
+  assert.match(read('src/pages/marketing/Proof.jsx'), /<PaymentProofs \/>/)
+  assert.ok(!/pay_out/.test(read('src/components/PaymentPicture.jsx')))
+})

@@ -3,6 +3,7 @@ import { supabase, q } from '../../lib/supabase'
 import { useData } from '../../lib/useData'
 import { date } from '../../lib/format'
 import { Loading, Empty, useToast, Problem, Badge } from '../../components/ui'
+import { PaymentProofs } from '../../components/PaymentPicture'
 import Icon from '../../lib/icons'
 
 // Every completed order can leave something behind: a real sentence, a real photo,
@@ -49,6 +50,8 @@ export default function Proof() {
           <p className="small">Publish the honest ones, good and bad. Hiding bad reviews is the fastest way to lose the trust this whole thing is built on.</p>
         </div>
       )}
+
+      <PaymentProofs />
 
       <div className="chips wrap">
         {[['all', 'Everything'], ['waiting', 'Waiting'], ['shareable', 'Ready to share'], ['photos', 'With photos']].map(([k, l]) => (
